@@ -319,34 +319,21 @@ html, body {
 .erp-gwrap-left {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
+  flex: 1;
+  overflow: hidden;
 }
-.erp-gwrap-tabs {
+.erp-gwrap-title {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 10px;
-  background: var(--bg-soft);
-  border: 1px solid var(--border);
-}
-.erp-gwrap-tab {
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  font-size: 11.5px;
+  gap: 5px;
+  font-size: 13px;
   font-weight: 700;
-  cursor: pointer;
-}
-.erp-gwrap-tab.active {
-  background: var(--electric);
-  color: #ffffff;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .erp-gwrap-zoom {
   display: inline-flex;

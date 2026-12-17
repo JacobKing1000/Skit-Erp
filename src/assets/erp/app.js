@@ -158,23 +158,42 @@
 
   let googleWorkspaceBooted = false;
 
-  function buildGoogleWorkspaceThemeCss() {
+  function buildGoogleWorkspaceThemeCss(service = State.route) {
     const resolved = getResolvedTheme();
     const isDark = resolved === 'dark';
     const pal = State.themePalette || 'classic';
     const animeAccents = { swords: '#e11d48', cars: '#ea580c', mecha: '#0284c7', ninja: '#7c3aed' };
     let bg = isDark ? '#000000' : '#f4f7fc';
+    let cardBg = isDark ? '#0e1017' : '#ffffff';
+    let border = isDark ? '#27272a' : '#e2e8f0';
     let accent = isDark ? '#3b82f6' : '#0066ff';
 
     if (pal === 'apple') {
       bg = isDark ? '#050a19' : '#eef4ff';
+      cardBg = isDark ? 'rgba(17, 24, 42, 0.9)' : 'rgba(255, 255, 255, 0.92)';
       accent = isDark ? '#38bdf8' : '#007aff';
     } else if (pal === 'anime') {
       accent = animeAccents[State.animeStyle] || '#e11d48';
       bg = isDark ? '#0b0614' : '#fffbf0';
+      cardBg = isDark ? '#150e24' : '#ffffff';
+      border = isDark ? accent : '#18181b';
     }
 
-    // Surgical, non-destructive theme CSS: relies on WebView AlgorithmicDarkening + clean GM3 tokens + hides promo/app banners
+    const gmailSkin = service === 'gmail' ? `
+      /* Modernized Material-3 mobile Gmail polish without desktop squeezing */
+      header, [role="banner"] {
+        background: ${cardBg} !important;
+        border-bottom: 1px solid ${border} !important;
+        box-shadow: none !important;
+      }
+      a[href*="#compose"], button[aria-label*="Compose"] {
+        background: ${accent} !important;
+        color: #ffffff !important;
+        border-radius: 16px !important;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22) !important;
+      }
+    ` : '';
+
     return `
       :root {
         color-scheme: ${isDark ? 'dark' : 'light'} !important;
@@ -184,15 +203,15 @@
       }
       html, body {
         background-color: ${bg};
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       }
       a[href*="play.google.com/store/apps"],
       [aria-label*="Get the Gmail app"],
       [aria-label*="Get the Classroom app"],
-      [data-promo-id],
-      .bq9,
-      .brC-aT5-aOt-Jw {
+      [data-promo-id] {
         display: none !important;
       }
+      ${gmailSkin}
       ::-webkit-scrollbar { width: 0; height: 0; display: none; }
     `;
   }
@@ -200,7 +219,8 @@
   function syncNativeGoogleView() {
     if (!root.SKITAndroid || typeof root.SKITAndroid.showGoogleView !== 'function') return;
     const isGoogleRoute = State.route === 'gmail' || State.route === 'classroom';
-    const hiddenByOverlay = !!State.modal || !!document.getElementById('erp-nyan-overlay') || !State.isOnline;
+    const devOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const hiddenByOverlay = !!State.modal || !!document.getElementById('erp-nyan-overlay') || devOffline;
     if (!isGoogleRoute || hiddenByOverlay || !State.isLive) {
       if (typeof root.SKITAndroid.hideGoogleView === 'function') {
         try { root.SKITAndroid.hideGoogleView(); } catch (_) {}
@@ -214,11 +234,11 @@
     const vh = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : (rect.bottom || 800);
     const topPx = Math.max(0, Math.round(rect.top * dpr));
     const bottomPx = Math.max(0, Math.round((vh - rect.bottom) * dpr));
-    const url = stageEl.getAttribute('data-google-url') || (State.route === 'classroom' ? 'https://classroom.google.com/' : 'https://mail.google.com/mail/u/0/?nocheckbrowser=1#inbox');
+    const url = stageEl.getAttribute('data-google-url') || (State.route === 'classroom' ? 'https://classroom.google.com/' : 'https://mail.google.com/mail/mu/');
     const isDark = getResolvedTheme() === 'dark';
     googleWorkspaceBooted = true;
     try {
-      root.SKITAndroid.showGoogleView(State.route, url, topPx, bottomPx, isDark, buildGoogleWorkspaceThemeCss());
+      root.SKITAndroid.showGoogleView(State.route, url, topPx, bottomPx, isDark, buildGoogleWorkspaceThemeCss(State.route));
     } catch (_) {}
   }
 
@@ -394,22 +414,22 @@
     if (netCheckInFlight) return netCheckInFlight;
     netCheckInFlight = (async () => {
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 3500) : null;
+      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 7500) : null;
       try {
-        await fetch(`https://erp.skit.ac.in/?_net=${Date.now()}`, {
+        await fetch(`https://erp.skit.ac.in/dashboard/index?_net=${Date.now()}`, {
           method: 'HEAD',
           cache: 'no-store',
-          credentials: 'omit',
-          redirect: 'manual',
+          credentials: 'include',
           signal: ctrl ? ctrl.signal : undefined
         });
         setOnlineState(true);
-        if (showToast) toast('Online — Connected to SKIT ERP');
+        if (showToast) toast('Online — Connected');
         return true;
       } catch (_) {
-        setOnlineState(false);
+        const navOn = typeof navigator === 'undefined' || navigator.onLine !== false;
+        if (!navOn || showToast) setOnlineState(false);
         if (showToast) toast('Offline — No internet connection');
-        return false;
+        return navOn ? State.isOnline : false;
       } finally {
         if (timer) clearTimeout(timer);
         netCheckInFlight = null;
@@ -458,6 +478,7 @@
 
   async function loadRouteData(routeId, force = false) {
     if (!State.isLive) return;
+    if (routeId === 'gmail' || routeId === 'classroom') return;
     if (State.loading[routeId]) return;
 
     const alreadyLoaded = {

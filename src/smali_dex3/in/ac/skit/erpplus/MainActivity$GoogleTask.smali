@@ -150,24 +150,20 @@
 
     invoke-virtual {v3, v5}, Landroid/webkit/WebSettings;->setSupportMultipleWindows(Z)V
 
-    if-eqz v1, :cond_gmail_ua
-
-    const-string v6, "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
+    const-string v6, "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
     invoke-virtual {v3, v6}, Landroid/webkit/WebSettings;->setUserAgentString(Ljava/lang/String;)V
 
-    const/16 v6, 0x52
+    if-eqz v1, :cond_gmail_scale
+
+    const/16 v6, 0x4e
 
     invoke-virtual {v2, v6}, Landroid/webkit/WebView;->setInitialScale(I)V
 
     goto :goto_cookies
 
-    :cond_gmail_ua
-    const-string v6, "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-
-    invoke-virtual {v3, v6}, Landroid/webkit/WebSettings;->setUserAgentString(Ljava/lang/String;)V
-
-    const/16 v6, 0x46
+    :cond_gmail_scale
+    const/16 v6, 0x62
 
     invoke-virtual {v2, v6}, Landroid/webkit/WebView;->setInitialScale(I)V
 

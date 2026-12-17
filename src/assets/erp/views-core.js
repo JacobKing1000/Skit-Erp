@@ -158,11 +158,8 @@
       <div class="erp-gwrap-shell">
         <div class="erp-gwrap-bar">
           <div class="erp-gwrap-left">
-            <button class="erp-btn erp-btn-sm ${canBack ? '' : 'is-dim'}" type="button" data-google-nav="back" aria-label="Back" ${canBack ? '' : 'disabled'}>&larr;</button>
-            <div class="erp-gwrap-tabs" role="tablist" aria-label="Google Workspace">
-              <button class="erp-gwrap-tab ${serviceKey === 'gmail' ? 'active' : ''}" type="button" data-route="gmail">${ERP.icon('gmail', 14)}<span>Gmail</span></button>
-              <button class="erp-gwrap-tab ${serviceKey === 'classroom' ? 'active' : ''}" type="button" data-route="classroom">${ERP.icon('classroom', 14)}<span>Classroom</span></button>
-            </div>
+            <button class="erp-btn erp-btn-sm ${canBack ? '' : 'is-dim'}" type="button" data-google-nav="back" aria-label="Back" ${canBack ? '' : 'disabled'}>&larr; Back</button>
+            <span class="erp-gwrap-title">${ERP.icon(serviceKey, 15)} <span>${esc(title)}</span></span>
           </div>
           <div class="erp-gwrap-actions">
             <div class="erp-gwrap-zoom">
@@ -174,23 +171,23 @@
           </div>
         </div>
         <div class="erp-gwrap-stage" data-google-stage="${esc(serviceKey)}" data-google-url="${esc(url)}">
-          ${!ctx.isOnline ? `
-            <div class="erp-empty" style="margin:auto;">
-              <div style="font-weight:700;margin-bottom:6px;">${esc(title)} requires an internet connection</div>
-              <div class="erp-subtitle" style="margin-bottom:10px;">Reconnect to Wi-Fi or mobile data and tap Reload.</div>
-              <button class="erp-btn erp-btn-primary erp-btn-sm" type="button" data-check-network>Check Network</button>
+          ${!isDeviceOffline(ctx) ? (isAndroidBridge ? `
+            <div class="erp-card erp-empty" style="margin:auto;max-width:300px;">
+              <div>Loading ${esc(title)}...</div>
             </div>
-          ` : (!isAndroidBridge ? `
-            <div class="erp-empty" style="margin:auto;">
+          ` : `
+            <div class="erp-card erp-empty" style="margin:auto;max-width:310px;">
               <div style="font-weight:700;margin-bottom:6px;">${esc(title)} Workspace</div>
               <div class="erp-subtitle" style="margin-bottom:12px;">Integrated directly inside SKIT ERP++ on Android with active ${esc(palName)} ${esc(resolvedMode)} theming.</div>
               <a class="erp-btn erp-btn-primary erp-btn-sm" href="${esc(url)}" target="_blank" rel="noopener">${ERP.icon('external', 14)} Open ${esc(title)}</a>
             </div>
-          ` : `
-            <div class="erp-empty" style="margin:auto;">
-              <div>Loading ${esc(title)}...</div>
+          `) : `
+            <div class="erp-card erp-empty" style="margin:auto;max-width:300px;">
+              <div style="font-weight:700;margin-bottom:6px;">No internet connection</div>
+              <div class="erp-subtitle" style="margin-bottom:10px;">Turn on Wi-Fi or mobile data and tap Retry.</div>
+              <button class="erp-btn erp-btn-primary erp-btn-sm" type="button" data-check-network>Check Network</button>
             </div>
-          `)}
+          `}
         </div>
       </div>
     `;
@@ -200,8 +197,12 @@
 
   const Views = (ERP.Views = ERP.Views || {});
 
+  function isDeviceOffline() {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+  }
+
   Views.gmail = function (ctx) {
-    return renderGoogleWorkspaceView(ctx, 'gmail', 'Gmail', 'https://mail.google.com/mail/u/0/?nocheckbrowser=1#inbox');
+    return renderGoogleWorkspaceView(ctx, 'gmail', 'Gmail', 'https://mail.google.com/mail/mu/');
   };
 
   Views.classroom = function (ctx) {

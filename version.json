@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2.0",
+  "versionCode": 4,
+  "versionName": "1.2.1",
   "apkUrl": "https://github.com/JacobKing1000/Skit-Erp/raw/main/SKIT-ERP-Plus.apk",
-  "notes": "Modern Gmail Material interface, removed app-promo banners, zoomed-out Classroom, integrated Gmail/Classroom switcher and A-/A+ zoom controls.",
+  "notes": "Fixed Gmail/Classroom Offline/Failed-to-fetch error on tab switch, restored mobile Chrome 131 Gmail without unsupported-browser notice, fixed top workspace bar overlap.",
   "publishedAt": "2026-12-17"
 }
