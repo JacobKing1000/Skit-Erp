@@ -379,20 +379,42 @@
       toast('No update package URL found.');
       return;
     }
-    if (root.SKITAndroid && typeof root.SKITAndroid.downloadAndInstallUpdate === 'function') {
-      if (u.status === 'permission' && typeof root.SKITAndroid.installPendingUpdate === 'function') {
-        root.SKITAndroid.installPendingUpdate();
-        return;
-      }
-      State.updateState = { ...u, status: 'downloading', progress: 2, statusText: 'Starting download...' };
-      render();
+    State.updateState = { ...u, status: 'available', progress: 100, statusText: 'Opening download in browser — tap Open & Update when done.' };
+    render();
+    if (root.SKITAndroid && typeof root.SKITAndroid.openExternalUrl === 'function') {
       try {
-        root.SKITAndroid.downloadAndInstallUpdate(u.remote.apkUrl, u.remote.versionName || '');
-      } catch (err) {
-        toast('Could not launch updater');
+        root.SKITAndroid.openExternalUrl(u.remote.apkUrl);
+        return;
+      } catch (_) {}
+    }
+    window.open(u.remote.apkUrl, '_blank', 'noopener');
+  }
+
+  let lastKeepAliveAt = 0;
+  let keepAliveInFlight = false;
+  async function keepSessionAlive(force = false) {
+    if (!State.isLive || ERP.Parser.isLoginOrBypassPath()) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const now = Date.now();
+    if (keepAliveInFlight || (!force && now - lastKeepAliveAt < 45000)) return;
+    keepAliveInFlight = true;
+    lastKeepAliveAt = now;
+    try {
+      const res = await fetch(`https://erp.skit.ac.in/dashboard/index?_ka=${now}`, {
+        credentials: 'include',
+        cache: 'no-store'
+      });
+      if (res && res.ok) {
+        setOnlineState(true);
+        if (!res.url || !res.url.includes('/signin/index')) {
+          if (ERP.Parser && typeof ERP.Parser.notifySessionAlive === 'function') {
+            ERP.Parser.notifySessionAlive(true);
+          }
+        }
       }
-    } else {
-      window.open(u.remote.apkUrl, '_blank', 'noopener');
+    } catch (_) {
+    } finally {
+      keepAliveInFlight = false;
     }
   }
 
@@ -942,10 +964,9 @@
             <div style="font-size:13.5px;font-weight:800;color:var(--text);">App Update Available · v${esc(rem.versionName)}</div>
             <span class="erp-pill primary">New</span>
           </div>
-          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(rem.notes || 'Tap below to download and install the latest build from GitHub.')}</div>
-          ${up.status === 'downloading' ? `<div style="font-size:11.5px;font-weight:700;color:var(--electric);margin-bottom:8px;">Downloading... ${Number(up.progress) || 0}%</div>` : ''}
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(rem.notes || 'Tap below to download the latest APK update from GitHub in your browser.')}</div>
           <button class="erp-btn erp-btn-primary erp-btn-sm erp-btn-block" type="button" data-install-update>
-            ${ERP.icon('download', 14)} ${up.status === 'permission' ? 'Allow &amp; Install Update' : (up.status === 'downloading' ? 'Downloading...' : 'Download &amp; Install Update')}
+            ${ERP.icon('download', 14)} Download Update v${esc(rem.versionName)}
           </button>
         </div>
       ` : ''}
@@ -2584,29 +2605,44 @@
       }, 1500);
     }
 
-    // Network online/offline listeners + active connectivity probe
+    // Network online/offline listeners + active connectivity probe + session persistence
     if (!root.__SKIT_NET_BOUND__) {
       root.__SKIT_NET_BOUND__ = true;
-      window.addEventListener('online', () => { checkConnectivity(); });
+      window.addEventListener('online', () => { checkConnectivity(); keepSessionAlive(true); });
       window.addEventListener('offline', () => { setOnlineState(false); });
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) checkConnectivity(); });
-      window.addEventListener('focus', () => { checkConnectivity(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (ERP.Parser && typeof ERP.Parser.notifySessionAlive === 'function') ERP.Parser.notifySessionAlive(true);
+        } else {
+          checkConnectivity();
+          keepSessionAlive(false);
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        if (ERP.Parser && typeof ERP.Parser.notifySessionAlive === 'function') ERP.Parser.notifySessionAlive(true);
+      });
+      window.addEventListener('focus', () => { checkConnectivity(); keepSessionAlive(false); });
       window.addEventListener('resize', () => { if (State.route === 'gmail' || State.route === 'classroom') syncNativeGoogleView(); });
     }
     checkConnectivity();
+    if (State.isLive && ERP.Parser && typeof ERP.Parser.notifySessionAlive === 'function') {
+      ERP.Parser.notifySessionAlive(true);
+    }
     if (!root.__SKIT_UPDATER_INIT__) {
       root.__SKIT_UPDATER_INIT__ = true;
       setTimeout(() => { checkForAppUpdate(false); }, 1800);
     }
 
-    // Start 15s live ticker for Green/Yellow/Red class colors + 4-min lock-screen notifications
+    // Start 15s live ticker for Green/Yellow/Red class colors + 4-min lock-screen notifications + 2.5m session keep-alive
     if (State.isLive && !root.__SKIT_TICKER__) {
+      let kaCounter = 0;
       const tick = () => {
         checkConnectivity();
-    if (!root.__SKIT_UPDATER_INIT__) {
-      root.__SKIT_UPDATER_INIT__ = true;
-      setTimeout(() => { checkForAppUpdate(false); }, 1800);
-    }
+        kaCounter += 1;
+        if (kaCounter >= 10) {
+          kaCounter = 0;
+          keepSessionAlive(true);
+        }
         const routine = State.data.routine || [];
         ERP.Schedule.checkPreClassNotifications(routine, State.alertsEnabled, (msg) => toast(msg));
         if ((State.route === 'dashboard' || State.route === 'routine') && !State.modal) {

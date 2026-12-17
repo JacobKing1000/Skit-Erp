@@ -389,8 +389,8 @@
   ERP.WALLPAPERS = ERP.ANIME_STYLES;
 
   ERP.APP_UPDATE = {
-    versionCode: 10,
-    versionName: '1.3.1',
+    versionCode: 11,
+    versionName: '1.3.2',
     defaultRepo: 'JacobKing1000/Skit-Erp',
     branch: 'main'
   };
@@ -1167,7 +1167,39 @@
     return { headers, rows };
   }
 
+  let lastPersistAt = 0;
+  function notifySessionAlive(force = false) {
+    const now = Date.now();
+    if (!force && now - lastPersistAt < 15000) return;
+    lastPersistAt = now;
+    if (typeof root !== 'undefined' && root.SKITAndroid && typeof root.SKITAndroid.persistSessionCookies === 'function') {
+      try { root.SKITAndroid.persistSessionCookies(); } catch (_) {}
+    }
+  }
+
+  function hasLoginHtml(html) {
+    return typeof html === 'string' && (html.includes('id="login-box"') || html.includes('name="username"'));
+  }
+
+  async function confirmSessionExpired(originPath) {
+    if (String(originPath || '').includes('/dashboard')) return true;
+    try {
+      const checkRes = await fetch(absUrl('/dashboard/index?_chk=' + Date.now()), {
+        credentials: 'include',
+        cache: 'no-store'
+      });
+      if (!checkRes || !checkRes.ok) return false;
+      if (checkRes.url && checkRes.url.includes('/signin/index')) return true;
+      const body = await checkRes.text();
+      return hasLoginHtml(body);
+    } catch (_) {
+      return false;
+    }
+  }
+
   const Parser = {
+    notifySessionAlive,
+
     isErpOrigin() {
       return typeof location !== 'undefined' && location.hostname === 'erp.skit.ac.in';
     },
@@ -1193,7 +1225,7 @@
       const url = absUrl(path);
       let res;
       try {
-        res = await fetch(url, { credentials: 'include' });
+        res = await fetch(url, { credentials: 'include', cache: 'no-store' });
       } catch (err) {
         if (typeof ERP.setOnline === 'function') ERP.setOnline(false);
         throw err;
@@ -1201,9 +1233,13 @@
       if (typeof ERP.setOnline === 'function') ERP.setOnline(true);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const html = await res.text();
-      if (res.url && res.url.includes('/signin/index')) {
-        throw new Error('SESSION_EXPIRED');
+      if ((res.url && res.url.includes('/signin/index')) || hasLoginHtml(html)) {
+        if (await confirmSessionExpired(path)) {
+          throw new Error('SESSION_EXPIRED');
+        }
+        throw new Error('Page currently unavailable');
       }
+      notifySessionAlive();
       return { doc: parseDoc(html), finalUrl: res.url || url, html };
     },
 
@@ -1219,9 +1255,13 @@
       if (typeof ERP.setOnline === 'function') ERP.setOnline(true);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const html = await res.text();
-      if (res.url && res.url.includes('/signin/index')) {
-        throw new Error('SESSION_EXPIRED');
+      if ((res.url && res.url.includes('/signin/index')) || hasLoginHtml(html)) {
+        if (await confirmSessionExpired(path)) {
+          throw new Error('SESSION_EXPIRED');
+        }
+        throw new Error('Request rejected without session');
       }
+      notifySessionAlive();
       return { doc: parseDoc(html), finalUrl: res.url || url, html };
     },
 
@@ -1237,8 +1277,12 @@
       if (typeof ERP.setOnline === 'function') ERP.setOnline(true);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       if (res.url && res.url.includes('/signin/index')) {
-        throw new Error('SESSION_EXPIRED');
+        if (await confirmSessionExpired(urlOrPath)) {
+          throw new Error('SESSION_EXPIRED');
+        }
+        throw new Error('File unavailable');
       }
+      notifySessionAlive();
       const contentType = (res.headers.get('content-type') || '').toLowerCase();
       const buffer = await res.arrayBuffer();
       return { contentType, buffer, finalUrl: res.url || url };
@@ -3903,17 +3947,9 @@
                   <button class="erp-btn erp-btn-sm ${u.checking ? '' : 'erp-btn-primary'}" type="button" data-check-update ${u.checking ? 'disabled' : ''}>${u.checking ? 'Checking...' : 'Check Now'}</button>
                 </div>
               </div>
-              ${u.status === 'downloading' || u.status === 'installing' ? `
-                <div style="margin-bottom:10px;">
-                  <div class="erp-progress-track" style="height:8px;border-radius:999px;background:var(--bg-muted);overflow:hidden;">
-                    <div style="height:100%;width:${pct}%;background:var(--electric);transition:width 0.2s ease;"></div>
-                  </div>
-                  <div style="font-size:11.5px;color:var(--text-subtle);margin-top:4px;">${pct}% · ${esc(u.statusText || 'Downloading update...')}</div>
-                </div>
-              ` : ''}
               ${u.available ? `
                 <button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-install-update style="margin-bottom:10px;">
-                  ${ERP.icon('download', 15)} ${u.status === 'permission' ? 'Allow &amp; Install Update' : (u.status === 'downloading' ? 'Downloading...' : `Download &amp; Install v${esc((rem && rem.versionName) || '')}`)}
+                  ${ERP.icon('download', 15)} Download Update v${esc((rem && rem.versionName) || '')}
                 </button>
               ` : ''}
               <div style="display:flex;gap:8px;align-items:center;">
@@ -4334,20 +4370,42 @@
       toast('No update package URL found.');
       return;
     }
-    if (root.SKITAndroid && typeof root.SKITAndroid.downloadAndInstallUpdate === 'function') {
-      if (u.status === 'permission' && typeof root.SKITAndroid.installPendingUpdate === 'function') {
-        root.SKITAndroid.installPendingUpdate();
-        return;
-      }
-      State.updateState = { ...u, status: 'downloading', progress: 2, statusText: 'Starting download...' };
-      render();
+    State.updateState = { ...u, status: 'available', progress: 100, statusText: 'Opening download in browser — tap Open & Update when done.' };
+    render();
+    if (root.SKITAndroid && typeof root.SKITAndroid.openExternalUrl === 'function') {
       try {
-        root.SKITAndroid.downloadAndInstallUpdate(u.remote.apkUrl, u.remote.versionName || '');
-      } catch (err) {
-        toast('Could not launch updater');
+        root.SKITAndroid.openExternalUrl(u.remote.apkUrl);
+        return;
+      } catch (_) {}
+    }
+    window.open(u.remote.apkUrl, '_blank', 'noopener');
+  }
+
+  let lastKeepAliveAt = 0;
+  let keepAliveInFlight = false;
+  async function keepSessionAlive(force = false) {
+    if (!State.isLive || ERP.Parser.isLoginOrBypassPath()) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    const now = Date.now();
+    if (keepAliveInFlight || (!force && now - lastKeepAliveAt < 45000)) return;
+    keepAliveInFlight = true;
+    lastKeepAliveAt = now;
+    try {
+      const res = await fetch(`https://erp.skit.ac.in/dashboard/index?_ka=${now}`, {
+        credentials: 'include',
+        cache: 'no-store'
+      });
+      if (res && res.ok) {
+        setOnlineState(true);
+        if (!res.url || !res.url.includes('/signin/index')) {
+          if (ERP.Parser && typeof ERP.Parser.notifySessionAlive === 'function') {
+            ERP.Parser.notifySessionAlive(true);
+          }
+        }
       }
-    } else {
-      window.open(u.remote.apkUrl, '_blank', 'noopener');
+    } catch (_) {
+    } finally {
+      keepAliveInFlight = false;
     }
   }
 
@@ -4897,10 +4955,9 @@
             <div style="font-size:13.5px;font-weight:800;color:var(--text);">App Update Available · v${esc(rem.versionName)}</div>
             <span class="erp-pill primary">New</span>
           </div>
-          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(rem.notes || 'Tap below to download and install the latest build from GitHub.')}</div>
-          ${up.status === 'downloading' ? `<div style="font-size:11.5px;font-weight:700;color:var(--electric);margin-bottom:8px;">Downloading... ${Number(up.progress) || 0}%</div>` : ''}
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(rem.notes || 'Tap below to download the latest APK update from GitHub in your browser.')}</div>
           <button class="erp-btn erp-btn-primary erp-btn-sm erp-btn-block" type="button" data-install-update>
-            ${ERP.icon('download', 14)} ${up.status === 'permission' ? 'Allow &amp; Install Update' : (up.status === 'downloading' ? 'Downloading...' : 'Download &amp; Install Update')}
+            ${ERP.icon('download', 14)} Download Update v${esc(rem.versionName)}
           </button>
         </div>
       ` : ''}
@@ -6539,29 +6596,44 @@
       }, 1500);
     }
 
-    // Network online/offline listeners + active connectivity probe
+    // Network online/offline listeners + active connectivity probe + session persistence
     if (!root.__SKIT_NET_BOUND__) {
       root.__SKIT_NET_BOUND__ = true;
-      window.addEventListener('online', () => { checkConnectivity(); });
+      window.addEventListener('online', () => { checkConnectivity(); keepSessionAlive(true); });
       window.addEventListener('offline', () => { setOnlineState(false); });
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) checkConnectivity(); });
-      window.addEventListener('focus', () => { checkConnectivity(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (ERP.Parser && typeof ERP.Parser.notifySessionAlive === 'function') ERP.Parser.notifySessionAlive(true);
+        } else {
+          checkConnectivity();
+          keepSessionAlive(false);
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        if (ERP.Parser && typeof ERP.Parser.notifySessionAlive === 'function') ERP.Parser.notifySessionAlive(true);
+      });
+      window.addEventListener('focus', () => { checkConnectivity(); keepSessionAlive(false); });
       window.addEventListener('resize', () => { if (State.route === 'gmail' || State.route === 'classroom') syncNativeGoogleView(); });
     }
     checkConnectivity();
+    if (State.isLive && ERP.Parser && typeof ERP.Parser.notifySessionAlive === 'function') {
+      ERP.Parser.notifySessionAlive(true);
+    }
     if (!root.__SKIT_UPDATER_INIT__) {
       root.__SKIT_UPDATER_INIT__ = true;
       setTimeout(() => { checkForAppUpdate(false); }, 1800);
     }
 
-    // Start 15s live ticker for Green/Yellow/Red class colors + 4-min lock-screen notifications
+    // Start 15s live ticker for Green/Yellow/Red class colors + 4-min lock-screen notifications + 2.5m session keep-alive
     if (State.isLive && !root.__SKIT_TICKER__) {
+      let kaCounter = 0;
       const tick = () => {
         checkConnectivity();
-    if (!root.__SKIT_UPDATER_INIT__) {
-      root.__SKIT_UPDATER_INIT__ = true;
-      setTimeout(() => { checkForAppUpdate(false); }, 1800);
-    }
+        kaCounter += 1;
+        if (kaCounter >= 10) {
+          kaCounter = 0;
+          keepSessionAlive(true);
+        }
         const routine = State.data.routine || [];
         ERP.Schedule.checkPreClassNotifications(routine, State.alertsEnabled, (msg) => toast(msg));
         if ((State.route === 'dashboard' || State.route === 'routine') && !State.modal) {

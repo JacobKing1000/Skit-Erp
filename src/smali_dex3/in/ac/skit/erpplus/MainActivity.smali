@@ -110,6 +110,8 @@
 
 .field public classroomWebView:Landroid/webkit/WebView;
 
+.field public erpSignedOut:Z
+
 .field public gmailWebView:Landroid/webkit/WebView;
 
 .field public googleActiveService:Ljava/lang/String;
@@ -2162,6 +2164,309 @@
 .end method
 
 
+.method public final clearErpSessionCookies()V
+    .registers 4
+
+    const/4 v0, 0x1
+
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->erpSignedOut:Z
+
+    :try_start_0
+    const-string v0, "skit_erp_session"
+
+    const/4 v1, 0x0
+
+    invoke-virtual {p0, v0, v1}, Lin/ac/skit/erpplus/MainActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+
+    move-result-object v0
+
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v0
+
+    const-string v2, "erp_cookies"
+
+    invoke-interface {v0, v2}, Landroid/content/SharedPreferences$Editor;->remove(Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v0
+
+    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->commit()Z
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    :catchall_0
+    return-void
+.end method
+
+.method public final persistErpSessionCookies()V
+    .registers 11
+
+    :try_start_0
+    iget-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->erpSignedOut:Z
+
+    if-eqz v0, :cond_ok
+
+    return-void
+
+    :cond_ok
+    invoke-static {}, Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;
+
+    move-result-object v0
+
+    if-nez v0, :cond_cm_ok
+
+    return-void
+
+    :cond_cm_ok
+    invoke-virtual {v0}, Landroid/webkit/CookieManager;->flush()V
+
+    const-string v1, "https://erp.skit.ac.in"
+
+    invoke-virtual {v0, v1}, Landroid/webkit/CookieManager;->getCookie(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v2
+
+    if-nez v2, :cond_c_nonnull
+
+    return-void
+
+    :cond_c_nonnull
+    invoke-virtual {v2}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object v2
+
+    invoke-virtual {v2}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v3
+
+    if-eqz v3, :cond_c_valid
+
+    return-void
+
+    :cond_c_valid
+    const-string v3, "skit_erp_session"
+
+    const/4 v4, 0x0
+
+    invoke-virtual {p0, v3, v4}, Lin/ac/skit/erpplus/MainActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+
+    move-result-object v3
+
+    invoke-interface {v3}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v3
+
+    const-string v5, "erp_cookies"
+
+    invoke-interface {v3, v5, v2}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    move-result-object v3
+
+    invoke-interface {v3}, Landroid/content/SharedPreferences$Editor;->commit()Z
+
+    const-string v3, ";"
+
+    invoke-virtual {v2, v3}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
+
+    move-result-object v3
+
+    array-length v5, v3
+
+    :goto_loop
+    if-ge v4, v5, :cond_flush2
+
+    aget-object v6, v3, v4
+
+    if-eqz v6, :cond_next
+
+    invoke-virtual {v6}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object v6
+
+    invoke-virtual {v6}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v7
+
+    if-nez v7, :cond_next
+
+    const-string v7, "="
+
+    invoke-virtual {v6, v7}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result v7
+
+    if-eqz v7, :cond_next
+
+    new-instance v7, Ljava/lang/StringBuilder;
+
+    invoke-direct {v7}, Ljava/lang/StringBuilder;-><init>()V
+
+    invoke-virtual {v7, v6}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    const-string v8, "; Path=/; Max-Age=2592000; Secure"
+
+    invoke-virtual {v7, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v7}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v7
+
+    invoke-virtual {v0, v1, v7}, Landroid/webkit/CookieManager;->setCookie(Ljava/lang/String;Ljava/lang/String;)V
+
+    :cond_next
+    add-int/lit8 v4, v4, 0x1
+
+    goto :goto_loop
+
+    :cond_flush2
+    invoke-virtual {v0}, Landroid/webkit/CookieManager;->flush()V
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    :catchall_0
+    return-void
+.end method
+
+.method public final restoreErpSessionCookies()V
+    .registers 13
+
+    :try_start_0
+    const-string v0, "skit_erp_session"
+
+    const/4 v1, 0x0
+
+    invoke-virtual {p0, v0, v1}, Lin/ac/skit/erpplus/MainActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+
+    move-result-object v0
+
+    const-string v2, "erp_cookies"
+
+    const/4 v3, 0x0
+
+    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    if-nez v0, :cond_s_nonnull
+
+    return-void
+
+    :cond_s_nonnull
+    invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v2
+
+    if-eqz v2, :cond_s_valid
+
+    return-void
+
+    :cond_s_valid
+    invoke-static {}, Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;
+
+    move-result-object v2
+
+    if-nez v2, :cond_cm_ok
+
+    return-void
+
+    :cond_cm_ok
+    const-string v3, "https://erp.skit.ac.in"
+
+    invoke-virtual {v2, v3}, Landroid/webkit/CookieManager;->getCookie(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v4
+
+    const-string v5, ";"
+
+    invoke-virtual {v0, v5}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
+
+    move-result-object v5
+
+    array-length v6, v5
+
+    const/4 v7, 0x0
+
+    :goto_loop
+    if-ge v1, v6, :cond_done
+
+    aget-object v8, v5, v1
+
+    if-eqz v8, :cond_next
+
+    invoke-virtual {v8}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    move-result-object v8
+
+    invoke-virtual {v8}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v9
+
+    if-nez v9, :cond_next
+
+    const/16 v9, 0x3d
+
+    invoke-virtual {v8, v9}, Ljava/lang/String;->indexOf(I)I
+
+    move-result v9
+
+    if-lez v9, :cond_next
+
+    add-int/lit8 v9, v9, 0x1
+
+    const/4 v10, 0x0
+
+    invoke-virtual {v8, v10, v9}, Ljava/lang/String;->substring(II)Ljava/lang/String;
+
+    move-result-object v9
+
+    if-eqz v4, :cond_set_cookie
+
+    invoke-virtual {v4, v9}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result v10
+
+    if-nez v10, :cond_next
+
+    :cond_set_cookie
+    new-instance v10, Ljava/lang/StringBuilder;
+
+    invoke-direct {v10}, Ljava/lang/StringBuilder;-><init>()V
+
+    invoke-virtual {v10, v8}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    const-string v11, "; Path=/; Max-Age=2592000; Secure"
+
+    invoke-virtual {v10, v11}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v10}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v10
+
+    invoke-virtual {v2, v3, v10}, Landroid/webkit/CookieManager;->setCookie(Ljava/lang/String;Ljava/lang/String;)V
+
+    const/4 v7, 0x1
+
+    :cond_next
+    add-int/lit8 v1, v1, 0x1
+
+    goto :goto_loop
+
+    :cond_done
+    if-eqz v7, :cond_ret
+
+    invoke-virtual {v2}, Landroid/webkit/CookieManager;->flush()V
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    :cond_ret
+    :catchall_0
+    return-void
+.end method
+
 # virtual methods
 .method protected onActivityResult(IILandroid/content/Intent;)V
     .registers 6
@@ -2749,6 +3054,8 @@
 
     .line 461
     :cond_1a6
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->restoreErpSessionCookies()V
+
     iget-object v1, p0, Lin/ac/skit/erpplus/MainActivity;->webView:Landroid/webkit/WebView;
 
     if-nez v1, :cond_1ae
@@ -2766,5 +3073,25 @@
     invoke-virtual {v2, v1}, Landroid/webkit/WebView;->loadUrl(Ljava/lang/String;)V
 
     .line 462
+    return-void
+.end method
+
+.method protected onPause()V
+    .registers 1
+
+    invoke-super {p0}, Landroid/app/Activity;->onPause()V
+
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->persistErpSessionCookies()V
+
+    return-void
+.end method
+
+.method protected onStop()V
+    .registers 1
+
+    invoke-super {p0}, Landroid/app/Activity;->onStop()V
+
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->persistErpSessionCookies()V
+
     return-void
 .end method

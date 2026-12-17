@@ -75,7 +75,39 @@
     return { headers, rows };
   }
 
+  let lastPersistAt = 0;
+  function notifySessionAlive(force = false) {
+    const now = Date.now();
+    if (!force && now - lastPersistAt < 15000) return;
+    lastPersistAt = now;
+    if (typeof root !== 'undefined' && root.SKITAndroid && typeof root.SKITAndroid.persistSessionCookies === 'function') {
+      try { root.SKITAndroid.persistSessionCookies(); } catch (_) {}
+    }
+  }
+
+  function hasLoginHtml(html) {
+    return typeof html === 'string' && (html.includes('id="login-box"') || html.includes('name="username"'));
+  }
+
+  async function confirmSessionExpired(originPath) {
+    if (String(originPath || '').includes('/dashboard')) return true;
+    try {
+      const checkRes = await fetch(absUrl('/dashboard/index?_chk=' + Date.now()), {
+        credentials: 'include',
+        cache: 'no-store'
+      });
+      if (!checkRes || !checkRes.ok) return false;
+      if (checkRes.url && checkRes.url.includes('/signin/index')) return true;
+      const body = await checkRes.text();
+      return hasLoginHtml(body);
+    } catch (_) {
+      return false;
+    }
+  }
+
   const Parser = {
+    notifySessionAlive,
+
     isErpOrigin() {
       return typeof location !== 'undefined' && location.hostname === 'erp.skit.ac.in';
     },
@@ -101,7 +133,7 @@
       const url = absUrl(path);
       let res;
       try {
-        res = await fetch(url, { credentials: 'include' });
+        res = await fetch(url, { credentials: 'include', cache: 'no-store' });
       } catch (err) {
         if (typeof ERP.setOnline === 'function') ERP.setOnline(false);
         throw err;
@@ -109,9 +141,13 @@
       if (typeof ERP.setOnline === 'function') ERP.setOnline(true);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const html = await res.text();
-      if (res.url && res.url.includes('/signin/index')) {
-        throw new Error('SESSION_EXPIRED');
+      if ((res.url && res.url.includes('/signin/index')) || hasLoginHtml(html)) {
+        if (await confirmSessionExpired(path)) {
+          throw new Error('SESSION_EXPIRED');
+        }
+        throw new Error('Page currently unavailable');
       }
+      notifySessionAlive();
       return { doc: parseDoc(html), finalUrl: res.url || url, html };
     },
 
@@ -127,9 +163,13 @@
       if (typeof ERP.setOnline === 'function') ERP.setOnline(true);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const html = await res.text();
-      if (res.url && res.url.includes('/signin/index')) {
-        throw new Error('SESSION_EXPIRED');
+      if ((res.url && res.url.includes('/signin/index')) || hasLoginHtml(html)) {
+        if (await confirmSessionExpired(path)) {
+          throw new Error('SESSION_EXPIRED');
+        }
+        throw new Error('Request rejected without session');
       }
+      notifySessionAlive();
       return { doc: parseDoc(html), finalUrl: res.url || url, html };
     },
 
@@ -145,8 +185,12 @@
       if (typeof ERP.setOnline === 'function') ERP.setOnline(true);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       if (res.url && res.url.includes('/signin/index')) {
-        throw new Error('SESSION_EXPIRED');
+        if (await confirmSessionExpired(urlOrPath)) {
+          throw new Error('SESSION_EXPIRED');
+        }
+        throw new Error('File unavailable');
       }
+      notifySessionAlive();
       const contentType = (res.headers.get('content-type') || '').toLowerCase();
       const buffer = await res.arrayBuffer();
       return { contentType, buffer, finalUrl: res.url || url };

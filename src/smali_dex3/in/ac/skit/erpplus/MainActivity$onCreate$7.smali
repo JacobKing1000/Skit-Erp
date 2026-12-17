@@ -202,7 +202,56 @@
 
     invoke-virtual {v0}, Landroid/webkit/CookieManager;->flush()V
 
-    .line 445
+    if-eqz p2, :cond_cookie_done
+
+    const-string v0, "/signin/signout"
+
+    invoke-virtual {p2, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_check_erp
+
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$onCreate$7;->this$0:Lin/ac/skit/erpplus/MainActivity;
+
+    invoke-virtual {v0}, Lin/ac/skit/erpplus/MainActivity;->clearErpSessionCookies()V
+
+    goto :cond_cookie_done
+
+    :cond_check_erp
+    const-string v0, "https://erp.skit.ac.in"
+
+    invoke-virtual {p2, v0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_cookie_done
+
+    const-string v0, "/signin/"
+
+    invoke-virtual {p2, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_cookie_done
+
+    const-string v0, "/reset/"
+
+    invoke-virtual {p2, v0}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result v0
+
+    if-nez v0, :cond_cookie_done
+
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$onCreate$7;->this$0:Lin/ac/skit/erpplus/MainActivity;
+
+    const/4 v1, 0x0
+
+    iput-boolean v1, v0, Lin/ac/skit/erpplus/MainActivity;->erpSignedOut:Z
+
+    invoke-virtual {v0}, Lin/ac/skit/erpplus/MainActivity;->persistErpSessionCookies()V
+
+    :cond_cookie_done
     iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$onCreate$7;->this$0:Lin/ac/skit/erpplus/MainActivity;
 
     const/4 v1, 0x0
@@ -357,5 +406,24 @@
     .line 433
     :cond_48
     :goto_48
+    invoke-virtual {v1}, Landroid/net/Uri;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    if-eqz v0, :cond_ret_false
+
+    const-string v4, "/signin/signout"
+
+    invoke-virtual {v0, v4}, Ljava/lang/String;->contains(Ljava/lang/CharSequence;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_ret_false
+
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$onCreate$7;->this$0:Lin/ac/skit/erpplus/MainActivity;
+
+    invoke-virtual {v0}, Lin/ac/skit/erpplus/MainActivity;->clearErpSessionCookies()V
+
+    :cond_ret_false
     return v2
 .end method

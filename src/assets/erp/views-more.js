@@ -785,17 +785,9 @@
                   <button class="erp-btn erp-btn-sm ${u.checking ? '' : 'erp-btn-primary'}" type="button" data-check-update ${u.checking ? 'disabled' : ''}>${u.checking ? 'Checking...' : 'Check Now'}</button>
                 </div>
               </div>
-              ${u.status === 'downloading' || u.status === 'installing' ? `
-                <div style="margin-bottom:10px;">
-                  <div class="erp-progress-track" style="height:8px;border-radius:999px;background:var(--bg-muted);overflow:hidden;">
-                    <div style="height:100%;width:${pct}%;background:var(--electric);transition:width 0.2s ease;"></div>
-                  </div>
-                  <div style="font-size:11.5px;color:var(--text-subtle);margin-top:4px;">${pct}% · ${esc(u.statusText || 'Downloading update...')}</div>
-                </div>
-              ` : ''}
               ${u.available ? `
                 <button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-install-update style="margin-bottom:10px;">
-                  ${ERP.icon('download', 15)} ${u.status === 'permission' ? 'Allow &amp; Install Update' : (u.status === 'downloading' ? 'Downloading...' : `Download &amp; Install v${esc((rem && rem.versionName) || '')}`)}
+                  ${ERP.icon('download', 15)} Download Update v${esc((rem && rem.versionName) || '')}
                 </button>
               ` : ''}
               <div style="display:flex;gap:8px;align-items:center;">

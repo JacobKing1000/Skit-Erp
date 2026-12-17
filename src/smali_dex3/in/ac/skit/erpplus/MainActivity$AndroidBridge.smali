@@ -1456,53 +1456,57 @@
     return-object v0
 .end method
 
-.method public final downloadAndInstallUpdate(Ljava/lang/String;Ljava/lang/String;)V
-    .registers 7
+.method public final openExternalUrl(Ljava/lang/String;)V
+    .registers 5
     .annotation runtime Landroid/webkit/JavascriptInterface;
     .end annotation
 
-    if-nez p1, :cond_3
+    if-nez p1, :cond_ok
 
     return-void
 
-    :cond_3
-    new-instance v0, Ljava/lang/Thread;
+    :cond_ok
+    :try_start_0
+    invoke-static {p1}, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
 
-    new-instance v1, Lin/ac/skit/erpplus/MainActivity$UpdateTask;
+    move-result-object v0
 
-    iget-object v2, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+    new-instance v1, Landroid/content/Intent;
 
-    const/4 v3, 0x0
+    const-string v2, "android.intent.action.VIEW"
 
-    invoke-direct {v1, v2, p1, p2, v3}, Lin/ac/skit/erpplus/MainActivity$UpdateTask;-><init>(Lin/ac/skit/erpplus/MainActivity;Ljava/lang/String;Ljava/lang/String;Z)V
+    invoke-direct {v1, v2, v0}, Landroid/content/Intent;-><init>(Ljava/lang/String;Landroid/net/Uri;)V
 
-    invoke-direct {v0, v1}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
+    const-string v0, "android.intent.category.BROWSABLE"
 
-    invoke-virtual {v0}, Ljava/lang/Thread;->start()V
+    invoke-virtual {v1, v0}, Landroid/content/Intent;->addCategory(Ljava/lang/String;)Landroid/content/Intent;
 
+    const/high16 v0, 0x10000000
+
+    invoke-virtual {v1, v0}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+
+    invoke-virtual {v0, v1}, Lin/ac/skit/erpplus/MainActivity;->startActivity(Landroid/content/Intent;)V
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    :catchall_0
     return-void
 .end method
 
-.method public final installPendingUpdate()V
-    .registers 6
+.method public final persistSessionCookies()V
+    .registers 3
     .annotation runtime Landroid/webkit/JavascriptInterface;
     .end annotation
 
-    new-instance v0, Ljava/lang/Thread;
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
 
-    new-instance v1, Lin/ac/skit/erpplus/MainActivity$UpdateTask;
+    const/4 v1, 0x0
 
-    iget-object v2, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+    iput-boolean v1, v0, Lin/ac/skit/erpplus/MainActivity;->erpSignedOut:Z
 
-    const/4 v3, 0x0
-
-    const/4 v4, 0x1
-
-    invoke-direct {v1, v2, v3, v3, v4}, Lin/ac/skit/erpplus/MainActivity$UpdateTask;-><init>(Lin/ac/skit/erpplus/MainActivity;Ljava/lang/String;Ljava/lang/String;Z)V
-
-    invoke-direct {v0, v1}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
-
-    invoke-virtual {v0}, Ljava/lang/Thread;->start()V
+    invoke-virtual {v0}, Lin/ac/skit/erpplus/MainActivity;->persistErpSessionCookies()V
 
     return-void
 .end method
