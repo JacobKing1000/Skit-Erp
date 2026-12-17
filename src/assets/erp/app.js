@@ -299,17 +299,17 @@
   }
 
   async function checkForAppUpdate(manual = false) {
-    const repoSlug = parseRepoSpec(State.updateRepo || (ERP.APP_UPDATE && ERP.APP_UPDATE.defaultRepo));
+    const repoSlug = parseRepoSpec((ERP.APP_UPDATE && ERP.APP_UPDATE.defaultRepo) || State.updateRepo);
     if (!repoSlug) {
-      if (manual) toast('Enter your GitHub repo (owner/repo) in Settings -> App Updates');
-      State.updateState = { ...State.updateState, checking: false, statusText: 'Repository not configured yet.' };
+      if (manual) toast('Update service unavailable right now.');
+      State.updateState = { ...State.updateState, checking: false, statusText: 'Unable to check for updates.' };
       if (manual) render();
       return null;
     }
     const branch = (ERP.APP_UPDATE && ERP.APP_UPDATE.branch) || 'main';
     const curCode = Number((ERP.APP_UPDATE && ERP.APP_UPDATE.versionCode) || 1);
     const curName = String((ERP.APP_UPDATE && ERP.APP_UPDATE.versionName) || '1.0.0');
-    State.updateState = { ...State.updateState, checking: true, statusText: 'Checking GitHub repository...' };
+    State.updateState = { ...State.updateState, checking: true, statusText: 'Checking for updates...' };
     if (manual) render();
     try {
       const url = `https://raw.githubusercontent.com/${repoSlug}/${branch}/version.json?t=${Date.now()}`;
@@ -324,7 +324,7 @@
         versionCode: remoteCode,
         versionName: remoteName || `Build ${remoteCode}`,
         apkUrl,
-        notes: data.notes || data.releaseNotes || 'New update available from GitHub.',
+        notes: data.notes || data.releaseNotes || 'A new version is available. Please update.',
         publishedAt: data.publishedAt || ''
       };
       if (isNewer) {
@@ -333,12 +333,12 @@
           checking: false,
           available: true,
           status: 'available',
-          statusText: `Update v${remObj.versionName} ready to install`,
+          statusText: `Update v${remObj.versionName} available — tap Update Now`,
           remote: remObj
         };
         if (State.updateState.notifiedVersion !== remObj.versionName) {
           State.updateState.notifiedVersion = remObj.versionName;
-          toast(`Update v${remObj.versionName} available — tap Bell to install!`);
+          toast(`Update v${remObj.versionName} available — please update!`);
           if (ERP.Schedule && typeof ERP.Schedule.fireSystemNotification === 'function') {
             ERP.Schedule.fireSystemNotification(
               `SKIT ERP++ Update v${remObj.versionName}`,
@@ -964,9 +964,9 @@
             <div style="font-size:13.5px;font-weight:800;color:var(--text);">App Update Available · v${esc(rem.versionName)}</div>
             <span class="erp-pill primary">New</span>
           </div>
-          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(rem.notes || 'Tap below to download the latest APK update from GitHub in your browser.')}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(rem.notes || 'A new update is available. Tap below to download and update.')}</div>
           <button class="erp-btn erp-btn-primary erp-btn-sm erp-btn-block" type="button" data-install-update>
-            ${ERP.icon('download', 14)} Download Update v${esc(rem.versionName)}
+            ${ERP.icon('download', 14)} Update Now · v${esc(rem.versionName)}
           </button>
         </div>
       ` : ''}
@@ -1340,16 +1340,8 @@
     if (sub === 'swords') {
       stageSvg = `
         <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle cx="18" cy="18" r="15" stroke="rgba(253,164,175,0.22)" stroke-width="0.9"/>
-          <g class="erp-av-sword-l">
-            <path d="M9.5 27.5L25.5 8.5" stroke="#f8fafc" stroke-width="1.5" stroke-linecap="round"/>
-            <path d="M8.5 23.5L12.5 26.8" stroke="#eab308" stroke-width="1.4" stroke-linecap="round"/>
-          </g>
-          <g class="erp-av-sword-r">
-            <path d="M26.5 27.5L10.5 8.5" stroke="#f43f5e" stroke-width="1.5" stroke-linecap="round"/>
-            <path d="M27.5 23.5L23.5 26.8" stroke="#eab308" stroke-width="1.4" stroke-linecap="round"/>
-          </g>
-          <circle class="erp-av-clash-spark" cx="18" cy="18" r="2.6" fill="#fef08a"/>
+          <circle class="erp-av-sys-ring" cx="18" cy="18" r="15" stroke="#38bdf8" stroke-width="1.3" stroke-dasharray="10 4 3 4" opacity="0.88"/>
+          <polygon class="erp-av-sys-core" points="18,4 29,18 18,32 7,18" stroke="#a78bfa" stroke-width="1.2" fill="rgba(56,189,248,0.16)" opacity="0.9"/>
         </svg>`;
     } else if (sub === 'cars') {
       stageSvg = `
@@ -1855,20 +1847,6 @@
       }
       if (t.hasAttribute('data-install-update')) {
         startAppUpdateInstall();
-        return;
-      }
-      if (t.hasAttribute('data-save-update-repo')) {
-        const inp = document.getElementById('erp-update-repo-input');
-        const rawVal = (inp && inp.value) || State.ui.updateRepoDraft || '';
-        const slug = parseRepoSpec(rawVal);
-        if (!slug) {
-          toast('Enter valid GitHub repo like username/repo or full URL');
-          return;
-        }
-        State.updateRepo = slug;
-        localStorage.setItem('skit_erp_update_repo', slug);
-        toast(`Saved update repo: ${slug}`);
-        await checkForAppUpdate(true);
         return;
       }
 

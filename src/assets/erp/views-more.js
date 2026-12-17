@@ -767,33 +767,27 @@
         ${(() => {
           const upMeta = ERP.APP_UPDATE || { versionCode: 2, versionName: '1.1.0' };
           const u = ctx.updateState || {};
-          const repoVal = ctx.updateRepo || upMeta.defaultRepo || '';
           const rem = u.remote || null;
-          const pct = Math.max(0, Math.min(100, Number(u.progress) || 0));
           return `
             <div class="erp-card">
               <div class="erp-card-header">
                 <h3 class="erp-card-title">${ERP.icon('download', 16)} App Updates</h3>
                 <span class="erp-pill ${u.available ? 'primary' : ''}">v${esc(upMeta.versionName)}${u.available && rem ? ` → v${esc(rem.versionName)}` : ''}</span>
               </div>
-              <div class="erp-list" style="margin-bottom:10px;">
+              <div class="erp-list" style="margin-bottom:${u.available ? '10px' : '0'};">
                 <div class="erp-list-item">
                   <div class="erp-item-main">
-                    <div class="erp-item-title">${u.available && rem ? `Update Available: v${esc(rem.versionName)}` : (u.checking ? 'Checking repository...' : 'Check GitHub Repo for Updates')}</div>
-                    <div class="erp-item-meta">${esc(u.statusText || (rem && rem.notes) || (repoVal ? `Source: ${repoVal}` : 'Set GitHub repo (owner/repo) to receive live app updates'))}</div>
+                    <div class="erp-item-title">${u.available && rem ? `Update Available: v${esc(rem.versionName)}` : (u.checking ? 'Checking for updates...' : 'Check for Updates')}</div>
+                    <div class="erp-item-meta">${esc(u.statusText || (rem && rem.notes) || 'Tap Check Now to see if a new version is available')}</div>
                   </div>
                   <button class="erp-btn erp-btn-sm ${u.checking ? '' : 'erp-btn-primary'}" type="button" data-check-update ${u.checking ? 'disabled' : ''}>${u.checking ? 'Checking...' : 'Check Now'}</button>
                 </div>
               </div>
               ${u.available ? `
-                <button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-install-update style="margin-bottom:10px;">
-                  ${ERP.icon('download', 15)} Download Update v${esc((rem && rem.versionName) || '')}
+                <button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-install-update>
+                  ${ERP.icon('download', 15)} Update Now · v${esc((rem && rem.versionName) || '')}
                 </button>
               ` : ''}
-              <div style="display:flex;gap:8px;align-items:center;">
-                <input id="erp-update-repo-input" class="erp-input" type="text" placeholder="username/SKIT-ERP-Plus" value="${esc(repoVal)}" data-bind-input="updateRepoDraft" style="flex:1;">
-                <button class="erp-btn erp-btn-sm" type="button" data-save-update-repo>Save Repo</button>
-              </div>
             </div>
           `;
         })()}

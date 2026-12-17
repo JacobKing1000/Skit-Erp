@@ -541,7 +541,7 @@ html, body {
   border-radius: 28px 28px 0 0;
   padding: 18px 16px 24px;
   min-width: 0;
-  box-shadow: 0 -28px 0 0 var(--navy);
+  box-shadow: none;
 }
 
 .erp-navy-hero + .erp-sheet {
@@ -1921,8 +1921,8 @@ html, body {
 [data-theme="dark"][data-palette="anime"] .erp-list-item,
 [data-theme="dark"][data-palette="anime"] .erp-app-tile,
 [data-theme="dark"][data-palette="anime"] .erp-kv {
-  background: linear-gradient(175deg, rgba(255, 255, 255, 0.048) 0%, rgba(11, 13, 21, 0.84) 36%, rgba(8, 9, 15, 0.90) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), var(--shadow-sm);
+  background: rgba(10, 13, 24, 0.88);
+  box-shadow: none;
 }
 [data-theme="dark"][data-palette="anime"] .erp-modal {
   background: rgba(11, 13, 21, 0.96);
@@ -2007,13 +2007,15 @@ html, body {
   border-bottom: 1px solid rgba(56, 189, 248, 0.35);
 }
 [data-palette="anime"][data-anime-style="swords"] .erp-sheet {
-  background: linear-gradient(180deg, rgba(240, 247, 255, 0.26) 0%, rgba(240, 247, 255, 0.68) 100%);
+  background: rgba(240, 247, 255, 0.52);
   border-radius: 18px 18px 0 0 !important;
   border-top: 1px solid rgba(56, 189, 248, 0.38);
+  box-shadow: none;
 }
 [data-theme="dark"][data-palette="anime"][data-anime-style="swords"] .erp-sheet {
-  background: linear-gradient(180deg, rgba(4, 6, 14, 0.14) 0%, rgba(4, 6, 14, 0.58) 55%, rgba(4, 6, 14, 0.82) 100%);
+  background: rgba(6, 10, 22, 0.42);
   border-top: 1px solid rgba(56, 189, 248, 0.4);
+  box-shadow: none;
 }
 [data-palette="anime"][data-anime-style="swords"] .erp-btn,
 [data-palette="anime"][data-anime-style="swords"] .erp-tab {
@@ -2279,13 +2281,15 @@ html, body {
   letter-spacing: -0.02em;
 }
 [data-palette="anime"][data-anime-style="cars"] .erp-sheet {
-  background: linear-gradient(180deg, rgba(241, 244, 248, 0.24) 0%, rgba(241, 244, 248, 0.68) 100%);
+  background: rgba(241, 244, 248, 0.5);
   border-radius: 20px 20px 0 0 !important;
   border-top: 1px solid rgba(220, 38, 38, 0.28);
+  box-shadow: none;
 }
 [data-theme="dark"][data-palette="anime"][data-anime-style="cars"] .erp-sheet {
-  background: linear-gradient(180deg, rgba(6, 7, 12, 0.12) 0%, rgba(6, 7, 12, 0.54) 55%, rgba(6, 7, 12, 0.8) 100%);
+  background: rgba(7, 8, 14, 0.44);
   border-top: 1px solid rgba(239, 68, 68, 0.36);
+  box-shadow: none;
 }
 [data-palette="anime"][data-anime-style="cars"] .erp-btn,
 [data-palette="anime"][data-anime-style="cars"] .erp-tab {
@@ -2315,7 +2319,7 @@ html, body {
 }
 .erp-gtr-showcase {
   position: relative;
-  height: 158px;
+  height: 204px;
   border-radius: 16px;
   overflow: hidden;
   padding: 12px 14px;
@@ -2333,13 +2337,12 @@ html, body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 74%;
+  object-position: center 62%;
 }
 .erp-gtr-hero-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(6, 7, 13, 0.88) 0%, rgba(6, 7, 13, 0.42) 55%, rgba(6, 7, 13, 0.18) 100%),
-              linear-gradient(180deg, rgba(6, 7, 13, 0.4) 0%, rgba(6, 7, 13, 0.72) 100%);
+  background: linear-gradient(180deg, rgba(6, 7, 13, 0.18) 0%, rgba(6, 7, 13, 0.04) 42%, rgba(6, 7, 13, 0.86) 100%);
 }
 .erp-gtr-hero-top, .erp-gtr-hero-copy {
   position: relative;
@@ -2493,13 +2496,15 @@ html, body {
   border-bottom: 1px solid rgba(56, 189, 248, 0.34);
 }
 [data-palette="anime"][data-anime-style="mecha"] .erp-sheet {
-  background: linear-gradient(180deg, rgba(237, 243, 248, 0.24) 0%, rgba(237, 243, 248, 0.68) 100%);
+  background: rgba(237, 243, 248, 0.5);
   border-radius: 6px 6px 0 0 !important;
   border-top: 1px solid rgba(56, 189, 248, 0.36);
+  box-shadow: none;
 }
 [data-theme="dark"][data-palette="anime"][data-anime-style="mecha"] .erp-sheet {
-  background: linear-gradient(180deg, rgba(4, 9, 18, 0.14) 0%, rgba(4, 9, 18, 0.56) 55%, rgba(4, 9, 18, 0.8) 100%);
+  background: rgba(4, 9, 18, 0.44);
   border-top: 1px solid rgba(56, 189, 248, 0.4);
+  box-shadow: none;
 }
 [data-palette="anime"][data-anime-style="mecha"] .erp-card,
 [data-palette="anime"][data-anime-style="mecha"] .erp-list-item,
@@ -2749,13 +2754,15 @@ html, body {
   border-bottom: 1px solid rgba(52, 211, 153, 0.26);
 }
 [data-palette="anime"][data-anime-style="ninja"] .erp-sheet {
-  background: linear-gradient(180deg, rgba(243, 244, 247, 0.24) 0%, rgba(243, 244, 247, 0.68) 100%);
+  background: rgba(243, 244, 247, 0.5);
   border-radius: 20px 20px 0 0 !important;
   border-top: 1px solid rgba(16, 185, 129, 0.3);
+  box-shadow: none;
 }
 [data-theme="dark"][data-palette="anime"][data-anime-style="ninja"] .erp-sheet {
-  background: linear-gradient(180deg, rgba(6, 7, 12, 0.12) 0%, rgba(6, 7, 12, 0.54) 55%, rgba(6, 7, 12, 0.8) 100%);
+  background: rgba(6, 7, 12, 0.44);
   border-top: 1px solid rgba(52, 211, 153, 0.34);
+  box-shadow: none;
 }
 [data-palette="anime"][data-anime-style="ninja"] .erp-btn,
 [data-palette="anime"][data-anime-style="ninja"] .erp-tab,
@@ -2958,7 +2965,7 @@ html, body {
   object-position: center 24%;
 }
 .erp-menu-banner.is-cars img {
-  object-position: center 74%;
+  object-position: center 62%;
 }
 .erp-menu-banner-scrim {
   position: absolute;
@@ -3736,18 +3743,14 @@ html, body {
   display: none;
 }
 
-/* Swords crossing continuously every 1s */
-.erp-av-sword-l {
-  transform-origin: 11px 25px;
-  animation: erpAvSwordL 1s cubic-bezier(0.32, 0.9, 0.45, 1) infinite;
-}
-.erp-av-sword-r {
-  transform-origin: 25px 25px;
-  animation: erpAvSwordR 1s cubic-bezier(0.32, 0.9, 0.45, 1) infinite;
-}
-.erp-av-clash-spark {
+/* Awakened System Mana Crest pulse & orbit */
+.erp-av-sys-ring {
   transform-origin: 18px 18px;
-  animation: erpAvSpark 1s ease-out infinite;
+  animation: erpAvSpinMedium 2.2s linear infinite;
+}
+.erp-av-sys-core {
+  transform-origin: 18px 18px;
+  animation: erpAvPulseScale 1.15s ease-in-out infinite alternate;
 }
 
 /* Cars Sport Chrono tachometer needle sweep */
