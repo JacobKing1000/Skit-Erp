@@ -293,7 +293,7 @@
           ${isCarDash ? `
             <div class="erp-car-hood-trim" aria-hidden="true">
               <span class="erp-car-hl left"></span>
-              <span class="erp-car-grill">GT-R // TELEMETRY HUD</span>
+              <span class="erp-car-grill">APEX GT // TELEMETRY</span>
               <span class="erp-car-hl right"></span>
             </div>
           ` : ''}

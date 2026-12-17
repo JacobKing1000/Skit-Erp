@@ -1,7 +1,7 @@
 {
-  "versionCode": 5,
-  "versionName": "1.2.2",
+  "versionCode": 6,
+  "versionName": "1.2.3",
   "apkUrl": "https://github.com/JacobKing1000/Skit-Erp/raw/main/SKIT-ERP-Plus.apk",
-  "notes": "Removed Gmail app promo banner, added dark-mode Gmail skin, and animated theme-synced top-left profile avatars",
+  "notes": "Redesigned all 4 Anime themes from scratch into distinct luxury UI themes with bespoke icons and motion FX",
   "publishedAt": "2026-12-17"
 }

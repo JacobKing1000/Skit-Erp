@@ -703,7 +703,7 @@
             <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
               <div>
                 <div class="erp-item-title" style="font-size:13px;">Own</div>
-                <div class="erp-item-meta" style="font-size:11.5px;">Use your own custom wallpaper with Manga UI</div>
+                <div class="erp-item-meta" style="font-size:11.5px;">Pair your custom wallpaper with the active studio UI</div>
               </div>
               <div style="display:flex;align-items:center;gap:6px;">
                 ${hasCustomWp ? `<button class="erp-btn erp-btn-sm ${activeWp === 'own' ? 'erp-btn-primary' : ''}" type="button" data-set-wallpaper="own">${ERP.icon('image', 13)} Use Own</button>` : ''}

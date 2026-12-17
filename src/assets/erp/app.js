@@ -136,8 +136,10 @@
       lightNav = resolved !== 'dark';
     } else if (palette === 'anime') {
       const st = (ERP.ANIME_STYLES || []).find((s) => s.id === animeStyle);
-      statusHex = (st && st.statusBar) || '#1a0616';
-      navHex = resolved === 'dark' ? '#0b0614' : '#fffcf5';
+      const navLight = { swords: '#f8f5f0', cars: '#eef1f5', mecha: '#edf3f8', ninja: '#f3f4f6' };
+      const navDark = { swords: '#090609', cars: '#08090c', mecha: '#040912', ninja: '#06070b' };
+      statusHex = (st && st.statusBar) || '#11070c';
+      navHex = resolved === 'dark' ? (navDark[animeStyle] || '#090609') : (navLight[animeStyle] || '#f8f5f0');
       lightStatus = false;
       lightNav = resolved !== 'dark';
     }
@@ -173,10 +175,17 @@
       cardBg = isDark ? 'rgba(17, 24, 42, 0.9)' : 'rgba(255, 255, 255, 0.92)';
       accent = isDark ? '#38bdf8' : '#007aff';
     } else if (pal === 'anime') {
-      accent = animeAccents[State.animeStyle] || '#e11d48';
-      bg = isDark ? '#0b0614' : '#fffbf0';
-      cardBg = isDark ? '#150e24' : '#ffffff';
-      border = isDark ? accent : '#18181b';
+      const sub = State.animeStyle || 'swords';
+      const subCfg = {
+        swords: { accent: '#be123c', dAccent: '#f43f5e', lBg: '#f8f5f0', dBg: '#090609', dCard: '#140c10', lBor: '#e7d5d8', dBor: 'rgba(244,63,94,0.28)' },
+        cars: { accent: '#e04f16', dAccent: '#ff5a1f', lBg: '#eef1f5', dBg: '#08090c', dCard: '#12141a', lBor: '#d1d5db', dBor: 'rgba(255,90,31,0.28)' },
+        mecha: { accent: '#0369a1', dAccent: '#38bdf8', lBg: '#edf3f8', dBg: '#040912', dCard: '#0b1526', lBor: '#cbd5e1', dBor: 'rgba(56,189,248,0.26)' },
+        ninja: { accent: '#059669', dAccent: '#34d399', lBg: '#f3f4f6', dBg: '#06070b', dCard: '#10121b', lBor: '#e2e8f0', dBor: 'rgba(52,211,153,0.22)' }
+      }[sub] || { accent: '#be123c', dAccent: '#f43f5e', lBg: '#f8f5f0', dBg: '#090609', dCard: '#140c10', lBor: '#e7d5d8', dBor: 'rgba(244,63,94,0.28)' };
+      accent = isDark ? subCfg.dAccent : subCfg.accent;
+      bg = isDark ? subCfg.dBg : subCfg.lBg;
+      cardBg = isDark ? subCfg.dCard : '#ffffff';
+      border = isDark ? subCfg.dBor : subCfg.lBor;
     }
 
     const gmailDarkSkin = (service === 'gmail' && isDark) ? `
@@ -1234,49 +1243,42 @@
     if (sub === 'swords') {
       stageSvg = `
         <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="15" stroke="rgba(253,164,175,0.22)" stroke-width="0.9"/>
           <g class="erp-av-sword-l">
-            <path d="M9 28L25 8" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M12 24L25 8" stroke="#fb7185" stroke-width="1" stroke-linecap="round"/>
-            <path d="M7.5 23.5L12.5 27.5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+            <path d="M9.5 27.5L25.5 8.5" stroke="#f8fafc" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M8.5 23.5L12.5 26.8" stroke="#eab308" stroke-width="1.4" stroke-linecap="round"/>
           </g>
           <g class="erp-av-sword-r">
-            <path d="M27 28L11 8" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M24 24L11 8" stroke="#f43f5e" stroke-width="1" stroke-linecap="round"/>
-            <path d="M28.5 23.5L23.5 27.5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+            <path d="M26.5 27.5L10.5 8.5" stroke="#f43f5e" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M27.5 23.5L23.5 26.8" stroke="#eab308" stroke-width="1.4" stroke-linecap="round"/>
           </g>
-          <path class="erp-av-clash-spark" d="M18 11L19.5 16L24.5 17.5L19.5 19L18 24L16.5 19L11.5 17.5L16.5 16Z" fill="#fde047"/>
+          <circle class="erp-av-clash-spark" cx="18" cy="18" r="2.6" fill="#fef08a"/>
         </svg>`;
     } else if (sub === 'cars') {
       stageSvg = `
         <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <g class="erp-av-speedlines" stroke="#fb923c" stroke-width="1.2" stroke-linecap="round" opacity="0.85">
-            <line x1="2" y1="11" x2="12" y2="11"/>
-            <line x1="4" y1="27" x2="15" y2="27"/>
-            <line x1="22" y1="9" x2="34" y2="9"/>
-          </g>
-          <g class="erp-av-car">
-            <path d="M6 21L9 15.5C10 14 11.5 13.5 14 13.5H22C24 13.5 25.8 14.5 27.5 16.5L30.5 18.2C31.5 18.8 31.8 20.5 31 22H5.5C5.2 21.6 5.5 21.2 6 21Z" fill="#ffffff" stroke="#fb7185" stroke-width="1.2"/>
-            <path d="M12.5 15H21.2L24.5 17.6H10.8Z" fill="#0f172a"/>
-            <circle class="erp-av-wheel-l" cx="11.2" cy="22.5" r="2.7" fill="#0f172a" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="2.5 1.8"/>
-            <circle class="erp-av-wheel-r" cx="25.2" cy="22.5" r="2.7" fill="#0f172a" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="2.5 1.8"/>
-            <circle class="erp-av-taillight" cx="7.2" cy="19.3" r="1.4" fill="#ef4444"/>
+          <circle cx="18" cy="18" r="14.5" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
+          <path d="M6.5 23.5A13 13 0 1 1 29.5 23.5" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="3 2.5" opacity="0.7"/>
+          <path d="M24 8A13 13 0 0 1 30.5 22" stroke="#ff5a1f" stroke-width="2" stroke-linecap="round"/>
+          <g class="erp-av-needle">
+            <line x1="18" y1="18" x2="26.5" y2="10.5" stroke="#ff5a1f" stroke-width="1.7" stroke-linecap="round"/>
+            <circle cx="18" cy="18" r="2" fill="#f8fafc"/>
           </g>
         </svg>`;
     } else if (sub === 'mecha') {
       stageSvg = `
         <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle class="erp-av-radar" cx="18" cy="18" r="14" stroke="#38bdf8" stroke-width="1.3" stroke-dasharray="6 4"/>
-          <path d="M18 17L7 8.5L13 13.5L18 11.5L23 13.5L29 8.5L18 17Z" fill="#fbbf24" stroke="#ffffff" stroke-width="0.9" stroke-linejoin="round"/>
-          <path d="M11 19H25L22.5 27.5L18 29.5L13.5 27.5L11 19Z" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
-          <rect class="erp-av-visor" x="12.5" y="19.8" width="11" height="2.4" rx="1.2" fill="#22d3ee"/>
+          <circle class="erp-av-radar" cx="18" cy="18" r="14.5" stroke="#38bdf8" stroke-width="1" stroke-dasharray="5 3 1.5 3" opacity="0.78"/>
+          <path d="M7 11V7h4M25 7h4v4M7 25v4h4M25 29h4v-4" stroke="#eab308" stroke-width="1.1" stroke-linecap="square" opacity="0.7"/>
+          <line class="erp-av-visor" x1="8" y1="18" x2="28" y2="18" stroke="#38bdf8" stroke-width="1.3" opacity="0.9"/>
         </svg>`;
     } else if (sub === 'ninja') {
       stageSvg = `
         <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle class="erp-av-chakra" cx="18" cy="18" r="13" stroke="#10b981" stroke-width="1.3" stroke-dasharray="5 5"/>
+          <circle class="erp-av-chakra" cx="18" cy="18" r="14" stroke="#34d399" stroke-width="1" stroke-dasharray="2 4" opacity="0.72"/>
           <g class="erp-av-shuriken">
-            <path d="M18 4L20.8 14.2L31 18L20.8 21.8L18 32L15.2 21.8L5 18L15.2 14.2Z" fill="#e9d5ff" stroke="#a78bfa" stroke-width="1.2" stroke-linejoin="round"/>
-            <circle cx="18" cy="18" r="3" fill="#181028" stroke="#34d399" stroke-width="1.2"/>
+            <path d="M18 4.5 20 15.5 31.5 18 20 20.5 18 31.5 16 20.5 4.5 18 16 15.5Z" fill="rgba(226,232,240,0.22)" stroke="#34d399" stroke-width="1.1" stroke-linejoin="round"/>
+            <circle cx="18" cy="18" r="2.5" fill="#06070b" stroke="#818cf8" stroke-width="1.1"/>
           </g>
         </svg>`;
     } else if (sub === 'apple') {
@@ -2098,69 +2100,37 @@
     el.setAttribute('data-variant', String(variant));
     el.setAttribute('aria-hidden', 'true');
 
-    const carSvg = (accent = '#f97316') => `
-      <svg class="fx-car-svg" viewBox="0 0 120 46" fill="none">
-        <path d="M8 31l8-11 22-11h34l20 10 18 4 4 8v4H8z" fill="#18181b" stroke="${accent}" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M36 11l16-6h22l14 9H34z" fill="#38bdf8" fill-opacity="0.45" stroke="#38bdf8" stroke-width="1.5"/>
-        <path d="M12 19l-10-4v6h10z" fill="${accent}"/>
-        <circle cx="30" cy="36" r="8" fill="#09090b" stroke="#22d3ee" stroke-width="2.5"/><circle cx="30" cy="36" r="3" fill="${accent}"/>
-        <circle cx="92" cy="36" r="8" fill="#09090b" stroke="#22d3ee" stroke-width="2.5"/><circle cx="92" cy="36" r="3" fill="${accent}"/>
-        <ellipse cx="109" cy="25" rx="4" ry="2.2" fill="#fef08a"/>
-      </svg>`;
-    const shurikenSvg = (c = '#a78bfa') => `
-      <svg class="fx-shuriken-svg" viewBox="0 0 48 48" fill="none">
-        <path d="M24 2l5.5 16.5L46 24l-16.5 5.5L24 46l-5.5-16.5L2 24l16.5-5.5z" fill="#1e1b4b" stroke="${c}" stroke-width="2.4"/>
-        <circle cx="24" cy="24" r="4.5" fill="#34d399"/>
-      </svg>`;
-    const gundamVfinSvg = () => `
-      <svg class="fx-gundam-svg" viewBox="0 0 120 84" fill="none">
-        <path d="M28 40L44 18h32l16 22-16 30H44z" fill="#0f172a" stroke="#38bdf8" stroke-width="2.4"/>
-        <path d="M8 10L60 32 112 10 80 38 60 34 40 38z" fill="#facc15" stroke="#ffffff" stroke-width="1.4"/>
-        <polygon points="60,20 67,30 60,36 53,30" fill="#ef4444"/>
-        <path d="M40 44l14 4M80 44l-14 4" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
-      </svg>`;
-
     if (styleId === 'swords') {
       el.innerHTML = `
         <div class="fx-sw-slash s1"></div>
         <div class="fx-sw-slash s2"></div>
         <div class="fx-sw-spark p1"></div>
         <div class="fx-sw-spark p2"></div>
-        <div class="fx-sw-spark p3"></div>
-        <div class="fx-sw-spark p4"></div>
         <div class="fx-sw-ring"></div>
       `;
     } else if (styleId === 'cars') {
       el.innerHTML = `
-        <div class="fx-car-skid k1"></div>
-        <div class="fx-car-skid k2"></div>
-        <div class="fx-car-unit u1">${carSvg('#fb923c')}</div>
-        <div class="fx-car-unit u2">${carSvg('#22d3ee')}</div>
-        <div class="fx-car-smoke m1"></div>
-        <div class="fx-car-smoke m2"></div>
-        <div class="fx-car-smoke m3"></div>
+        <div class="fx-car-streak k1"></div>
+        <div class="fx-car-streak k2"></div>
+        <div class="fx-car-streak k3"></div>
+        <div class="fx-car-sweep"></div>
       `;
     } else if (styleId === 'mecha') {
       el.innerHTML = `
-        <div class="fx-mecha-beam b1"></div>
-        <div class="fx-mecha-beam b2"></div>
-        <div class="fx-mecha-reticle">${gundamVfinSvg()}</div>
+        <div class="fx-mecha-scan"></div>
+        <div class="fx-mecha-reticle"></div>
         <div class="fx-mecha-hex h1"></div>
         <div class="fx-mecha-hex h2"></div>
       `;
     } else {
       el.innerHTML = `
-        <div class="fx-nin-star n1">${shurikenSvg('#a78bfa')}</div>
-        <div class="fx-nin-star n2">${shurikenSvg('#34d399')}</div>
-        <div class="fx-nin-star n3">${shurikenSvg('#c084fc')}</div>
-        <div class="fx-nin-star n4">${shurikenSvg('#38bdf8')}</div>
+        <div class="fx-nin-veil"></div>
         <div class="fx-nin-streak t1"></div>
         <div class="fx-nin-streak t2"></div>
-        <div class="fx-nin-seal"></div>
       `;
     }
     document.body.appendChild(el);
-    setTimeout(() => { try { el.remove(); } catch (_) {} }, 640);
+    setTimeout(() => { try { el.remove(); } catch (_) {} }, 520);
   }
 
   function openNyanEasterEgg() {
