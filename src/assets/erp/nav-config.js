@@ -326,50 +326,55 @@
     return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg.replace(/\s+/g, ' ').trim())}")`;
   }
 
+  function artBg(id, fallbackCss) {
+    const raw = ERP.ANIME_ART && ERP.ANIME_ART[id];
+    return raw ? `url("${raw}")` : fallbackCss;
+  }
+
   ERP.ANIME_STYLES = [
     {
       id: 'swords',
       name: 'Swords · Atelier',
-      fxName: 'Damascus Lacquer UI',
+      fxName: 'Crimson Damascus UI',
       icon: 'award',
-      statusBar: '#11070c',
+      statusBar: '#0d070a',
       accent: '#e11d48',
-      css: svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><defs><radialGradient id="sbg" cx="78%" cy="22%" r="72%"><stop offset="0%" stop-color="#4c0519"/><stop offset="48%" stop-color="#190810"/><stop offset="100%" stop-color="#090609"/></radialGradient><linearGradient id="slit" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#e11d48" stop-opacity="0"/><stop offset="50%" stop-color="#fda4af" stop-opacity="0.45"/><stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/></linearGradient></defs><rect width="400" height="800" fill="url(#sbg)"/><path d="M-40 620 Q180 420 440 160" stroke="url(#slit)" stroke-width="2" fill="none"/><path d="M-40 645 Q195 445 440 185" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1" fill="none"/><path d="M40 800 Q220 560 410 310" stroke="#e11d48" stroke-opacity="0.14" stroke-width="1" fill="none"/><line x1="0" y1="280" x2="400" y2="280" stroke="#ffffff" stroke-opacity="0.03" stroke-width="1"/><line x1="340" y1="0" x2="340" y2="800" stroke="#fda4af" stroke-opacity="0.04" stroke-width="1"/></svg>`)
+      css: artBg('swords', svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><rect width="400" height="800" fill="#0d070a"/></svg>`))
     },
     {
       id: 'cars',
-      name: 'Cars · Apex GT',
-      fxName: 'Carbon Cockpit UI',
+      name: 'Cars · GT-R Night',
+      fxName: 'Obsidian Crimson UI',
       icon: 'car',
-      statusBar: '#0a0b0f',
-      accent: '#f97316',
-      css: svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><defs><pattern id="cf" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#090a0e"/><rect width="4" height="4" fill="#12141c" opacity="0.65"/><rect x="4" y="4" width="4" height="4" fill="#161923" opacity="0.65"/></pattern><radialGradient id="cglow" cx="85%" cy="18%" r="65%"><stop offset="0%" stop-color="#ea580c" stop-opacity="0.28"/><stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.08"/><stop offset="100%" stop-color="#090a0e" stop-opacity="0"/></radialGradient></defs><rect width="400" height="800" fill="url(#cf)"/><rect width="400" height="800" fill="url(#cglow)"/><path d="M0 540 C130 500 260 470 400 455" stroke="#fb923c" stroke-opacity="0.28" stroke-width="1.4" fill="none"/><path d="M0 554 C140 515 270 486 400 472" stroke="#38bdf8" stroke-opacity="0.2" stroke-width="1" fill="none"/><line x1="24" y1="0" x2="24" y2="800" stroke="#ffffff" stroke-opacity="0.03" stroke-width="1"/><line x1="376" y1="0" x2="376" y2="800" stroke="#ffffff" stroke-opacity="0.03" stroke-width="1"/></svg>`)
+      statusBar: '#07080d',
+      accent: '#dc2626',
+      css: artBg('cars', svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><rect width="400" height="800" fill="#07080d"/></svg>`))
     },
     {
       id: 'mecha',
       name: 'Mecha · Orbital',
-      fxName: 'Aerospace HUD UI',
+      fxName: 'Cobalt Hangar HUD',
       icon: 'shield',
-      statusBar: '#050b14',
+      statusBar: '#040912',
       accent: '#0ea5e9',
-      css: svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><defs><pattern id="mgrid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0v40" fill="none" stroke="#38bdf8" stroke-opacity="0.06" stroke-width="0.8"/></pattern><radialGradient id="mrad" cx="50%" cy="18%" r="70%"><stop offset="0%" stop-color="#0c4a6e" stop-opacity="0.55"/><stop offset="60%" stop-color="#061224"/><stop offset="100%" stop-color="#030711"/></radialGradient></defs><rect width="400" height="800" fill="url(#mrad)"/><rect width="400" height="800" fill="url(#mgrid)"/><circle cx="200" cy="240" r="190" fill="none" stroke="#38bdf8" stroke-opacity="0.14" stroke-width="1"/><circle cx="200" cy="240" r="130" fill="none" stroke="#eab308" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="4 10"/><path d="M40 240h60M300 240h60M200 40v40" stroke="#38bdf8" stroke-opacity="0.18" stroke-width="1"/></svg>`)
+      css: artBg('mecha', svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><rect width="400" height="800" fill="#040912"/></svg>`))
     },
     {
       id: 'ninja',
-      name: 'Ninja · Obsidian',
-      fxName: 'Stealth Velvet UI',
+      name: 'Ninja · Kyoto',
+      fxName: 'Emerald Stealth UI',
       icon: 'sparkles',
-      statusBar: '#07080d',
+      statusBar: '#06080d',
       accent: '#10b981',
-      css: svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><defs><radialGradient id="nbg" cx="72%" cy="20%" r="68%"><stop offset="0%" stop-color="#064e3b" stop-opacity="0.45"/><stop offset="45%" stop-color="#1e1b4b" stop-opacity="0.4"/><stop offset="100%" stop-color="#06070b"/></radialGradient></defs><rect width="400" height="800" fill="#06070b"/><rect width="400" height="800" fill="url(#nbg)"/><circle cx="290" cy="180" r="56" fill="#34d399" fill-opacity="0.07"/><circle cx="305" cy="168" r="52" fill="#06070b" fill-opacity="0.65"/><path d="M0 640 Q200 570 400 620 L400 800 L0 800 Z" fill="#0b0d14" opacity="0.55"/></svg>`)
+      css: artBg('ninja', svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><rect width="400" height="800" fill="#06080d"/></svg>`))
     }
   ];
 
   ERP.WALLPAPERS = ERP.ANIME_STYLES;
 
   ERP.APP_UPDATE = {
-    versionCode: 6,
-    versionName: '1.2.3',
+    versionCode: 7,
+    versionName: '1.2.4',
     defaultRepo: 'JacobKing1000/Skit-Erp',
     branch: 'main'
   };

@@ -1874,13 +1874,22 @@ html, body {
 
 /* Shared structural wallpaper & transition baseline */
 [data-palette="anime"] #skit-erp-plus-root {
-  background-color: #090609;
+  background-color: #06070c;
   background-image: var(--erp-wallpaper);
   background-size: cover;
-  background-position: center;
+  background-position: center bottom;
 }
 [data-palette="anime"] .erp-main {
   background: transparent;
+}
+[data-palette="anime"] .erp-navy-hero {
+  background: linear-gradient(180deg, rgba(5, 6, 12, 0.62) 0%, rgba(5, 6, 12, 0.16) 100%);
+  border-bottom: none;
+}
+[data-palette="anime"] .erp-navy-metric,
+[data-palette="anime"] .erp-navy-eyebrow,
+[data-palette="anime"] .erp-navy-sub {
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.88);
 }
 [data-palette="anime"] .erp-btn,
 [data-palette="anime"] .erp-tab,
@@ -1889,7 +1898,13 @@ html, body {
   font-weight: 600;
   letter-spacing: 0.01em;
 }
-[data-palette="anime"] .erp-card {
+[data-palette="anime"] .erp-card,
+[data-palette="anime"] .erp-list-item,
+[data-palette="anime"] .erp-app-tile,
+[data-palette="anime"] .erp-kv,
+[data-palette="anime"] .erp-modal {
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.2s ease;
 }
 [data-palette="anime"] .erp-list-item.clickable:active,
@@ -1897,79 +1912,85 @@ html, body {
 [data-palette="anime"] .erp-btn:active {
   transform: scale(0.98);
 }
+[data-theme="dark"][data-palette="anime"] .erp-donut-svg circle[stroke-dasharray] {
+  filter: drop-shadow(0 0 8px var(--electric));
+}
+[data-theme="dark"][data-palette="anime"] .erp-avatar,
+[data-theme="dark"][data-palette="anime"] .erp-avatar-lg {
+  border: 2px solid var(--electric);
+  box-shadow: 0 0 22px var(--electric-soft), 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+[data-theme="dark"][data-palette="anime"] .erp-tab.active {
+  background: var(--electric);
+  color: #ffffff;
+  border-color: var(--electric);
+  box-shadow: 0 0 16px var(--electric-soft);
+}
 
 /* ---------------------------------------------------------
    1. SWORDS — CRIMSON LACQUER & DAMASCUS ATELIER
    --------------------------------------------------------- */
 [data-palette="anime"],
 [data-palette="anime"][data-anime-style="swords"] {
-  --studio-bg: #11070c;
-  --navy: rgba(16, 7, 11, 0.94);
-  --navy-2: rgba(38, 10, 22, 0.92);
-  --navy-tile: rgba(255, 255, 255, 0.09);
-  --navy-border: rgba(251, 113, 133, 0.28);
-  --electric: #be123c;
-  --electric-hover: #9f1239;
-  --electric-soft: rgba(190, 18, 60, 0.1);
-  --primary: #be123c;
-  --primary-hover: #9f1239;
-  --primary-soft: rgba(190, 18, 60, 0.1);
-  --accent: #d97706;
+  --studio-bg: #0c0609;
+  --navy: rgba(12, 6, 9, 0.72);
+  --navy-2: rgba(24, 9, 15, 0.78);
+  --navy-tile: rgba(255, 255, 255, 0.1);
+  --navy-border: rgba(244, 63, 94, 0.36);
+  --electric: #e11d48;
+  --electric-hover: #be123c;
+  --electric-soft: rgba(225, 29, 72, 0.28);
+  --primary: #e11d48;
+  --primary-hover: #be123c;
+  --primary-soft: rgba(225, 29, 72, 0.24);
+  --accent: #f59e0b;
   --bg: transparent;
-  --bg-elev: rgba(255, 253, 250, 0.94);
-  --bg-soft: rgba(248, 244, 239, 0.9);
-  --bg-muted: rgba(241, 229, 226, 0.72);
-  --border: rgba(136, 19, 55, 0.16);
+  --bg-elev: rgba(255, 252, 249, 0.84);
+  --bg-soft: rgba(248, 244, 240, 0.76);
+  --bg-muted: rgba(241, 229, 226, 0.68);
+  --border: rgba(190, 18, 60, 0.22);
   --text: #1c1215;
   --text-muted: #523b42;
   --text-subtle: #82666e;
-  --shadow-sm: 0 2px 10px rgba(28, 18, 21, 0.05);
+  --shadow-sm: 0 4px 16px rgba(28, 18, 21, 0.1);
 }
 [data-theme="dark"][data-palette="anime"],
 [data-theme="dark"][data-palette="anime"][data-anime-style="swords"] {
-  --studio-bg: #080406;
-  --navy: rgba(12, 6, 9, 0.95);
-  --navy-2: rgba(30, 8, 18, 0.94);
+  --studio-bg: #070406;
+  --navy: rgba(10, 6, 9, 0.76);
+  --navy-2: rgba(20, 9, 14, 0.82);
   --electric: #f43f5e;
   --electric-hover: #fb7185;
-  --electric-soft: rgba(244, 63, 94, 0.15);
+  --electric-soft: rgba(244, 63, 94, 0.26);
   --primary: #f43f5e;
-  --primary-soft: rgba(244, 63, 94, 0.15);
+  --primary-soft: rgba(244, 63, 94, 0.26);
   --accent: #fbbf24;
-  --bg-elev: rgba(20, 12, 16, 0.9);
-  --bg-soft: rgba(28, 16, 22, 0.88);
-  --bg-muted: rgba(48, 20, 32, 0.75);
-  --border: rgba(244, 63, 94, 0.2);
+  --bg-elev: rgba(12, 8, 12, 0.74);
+  --bg-soft: rgba(18, 11, 16, 0.72);
+  --bg-muted: rgba(34, 16, 24, 0.74);
+  --border: rgba(244, 63, 94, 0.34);
   --text: #faf5f6;
-  --text-muted: #d6c3c8;
-  --text-subtle: #9c828a;
-  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --text-muted: #e5d4d8;
+  --text-subtle: #a89098;
+  --shadow-sm: 0 10px 28px rgba(0, 0, 0, 0.52), 0 0 16px rgba(244, 63, 94, 0.12);
 }
 [data-palette="anime"][data-anime-style="swords"] .erp-topbar {
-  background: linear-gradient(180deg, rgba(16, 7, 11, 0.95), rgba(16, 7, 11, 0.86));
-  border-bottom: 1px solid rgba(251, 113, 133, 0.2);
-}
-[data-palette="anime"][data-anime-style="swords"] .erp-navy-hero {
-  background:
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 16px),
-    linear-gradient(160deg, rgba(18, 7, 12, 0.9), rgba(56, 10, 26, 0.84));
-  border-bottom: 1px solid rgba(251, 191, 36, 0.25);
+  background: linear-gradient(180deg, rgba(10, 6, 9, 0.88), rgba(10, 6, 9, 0.58));
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(251, 113, 133, 0.22);
 }
 [data-palette="anime"][data-anime-style="swords"] .erp-sheet {
-  background: rgba(248, 245, 240, 0.86);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  background: linear-gradient(180deg, rgba(248, 245, 240, 0.22) 0%, rgba(248, 245, 240, 0.62) 100%);
   border-radius: 6px 26px 0 0 !important;
-  border-top: 1px solid rgba(190, 18, 60, 0.24);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  border-top: 1px solid rgba(190, 18, 60, 0.28);
 }
 [data-theme="dark"][data-palette="anime"][data-anime-style="swords"] .erp-sheet {
-  background: rgba(11, 6, 9, 0.82);
-  border-top: 1px solid rgba(244, 63, 94, 0.26);
-  box-shadow: inset 0 1px 0 rgba(251, 113, 133, 0.14);
+  background: linear-gradient(180deg, rgba(7, 4, 6, 0.14) 0%, rgba(7, 4, 6, 0.56) 55%, rgba(7, 4, 6, 0.78) 100%);
+  border-top: 1px solid rgba(244, 63, 94, 0.32);
 }
 [data-palette="anime"][data-anime-style="swords"] .erp-card,
 [data-palette="anime"][data-anime-style="swords"] .erp-list-item,
+[data-palette="anime"][data-anime-style="swords"] .erp-kv,
 [data-palette="anime"][data-anime-style="swords"] .erp-modal {
   border-radius: 4px 16px 4px 16px;
   border: 1px solid var(--border);
@@ -1979,141 +2000,149 @@ html, body {
 [data-palette="anime"][data-anime-style="swords"] .erp-app-tile {
   border-radius: 4px 14px 4px 14px;
   border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
 }
 [data-palette="anime"][data-anime-style="swords"] .erp-action-box {
   border-radius: 4px 14px 4px 14px;
-  border: 1px solid rgba(253, 164, 175, 0.35);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(190, 18, 60, 0.18));
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(251, 113, 133, 0.42);
+  background: rgba(14, 8, 12, 0.68);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36), 0 0 12px rgba(244, 63, 94, 0.16);
 }
 [data-palette="anime"][data-anime-style="swords"] .erp-btn,
 [data-palette="anime"][data-anime-style="swords"] .erp-tab {
   border-radius: 4px 11px 4px 11px;
 }
 [data-palette="anime"][data-anime-style="swords"] .erp-bottomnav {
-  background: var(--bg-elev);
-  backdrop-filter: blur(16px);
-  border-top: 1px solid var(--border);
+  background: rgba(12, 8, 12, 0.86);
+  backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(244, 63, 94, 0.34);
+  color: #e5d4d8;
+}
+[data-palette="anime"][data-anime-style="swords"] .erp-bottom-btn {
+  color: #b8a3ab;
+}
+[data-palette="anime"][data-anime-style="swords"] .erp-bottom-btn.active {
+  color: #fb7185;
 }
 [data-palette="anime"][data-anime-style="swords"] .erp-bottom-btn.active .erp-bottom-icon {
   border-radius: 4px 10px 4px 10px;
-  border: 1px solid rgba(244, 63, 94, 0.35);
-  box-shadow: 0 4px 12px rgba(190, 18, 60, 0.2);
+  border: 1px solid rgba(244, 63, 94, 0.48);
+  box-shadow: 0 0 14px rgba(244, 63, 94, 0.32);
 }
 
 /* ---------------------------------------------------------
-   2. CARS — APEX CARBON MOTORSPORT COCKPIT
+   2. CARS — GT-R MIDNIGHT OBSIDIAN & CRIMSON HALO GLASS
    --------------------------------------------------------- */
 [data-palette="anime"][data-anime-style="cars"] {
-  --studio-bg: #08090c;
-  --navy: rgba(11, 13, 18, 0.95);
-  --navy-2: rgba(20, 24, 34, 0.94);
-  --navy-tile: rgba(255, 255, 255, 0.08);
-  --navy-border: rgba(148, 163, 184, 0.28);
-  --electric: #e04f16;
-  --electric-hover: #c2410c;
-  --electric-soft: rgba(224, 79, 22, 0.11);
-  --primary: #e04f16;
-  --primary-hover: #c2410c;
-  --primary-soft: rgba(224, 79, 22, 0.11);
-  --accent: #0284c7;
+  --studio-bg: #07080d;
+  --navy: rgba(10, 11, 18, 0.72);
+  --navy-2: rgba(18, 20, 30, 0.78);
+  --navy-tile: rgba(255, 255, 255, 0.1);
+  --navy-border: rgba(239, 68, 68, 0.38);
+  --electric: #dc2626;
+  --electric-hover: #b91c1c;
+  --electric-soft: rgba(220, 38, 38, 0.28);
+  --primary: #dc2626;
+  --primary-hover: #b91c1c;
+  --primary-soft: rgba(220, 38, 38, 0.24);
+  --accent: #38bdf8;
   --bg: transparent;
-  --bg-elev: rgba(255, 255, 255, 0.94);
-  --bg-soft: rgba(241, 244, 248, 0.92);
-  --bg-muted: rgba(226, 232, 240, 0.8);
-  --border: rgba(15, 23, 42, 0.11);
+  --bg-elev: rgba(255, 255, 255, 0.84);
+  --bg-soft: rgba(241, 244, 248, 0.76);
+  --bg-muted: rgba(226, 232, 240, 0.7);
+  --border: rgba(220, 38, 38, 0.24);
   --text: #0f172a;
   --text-muted: #475569;
   --text-subtle: #64748b;
-  --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.06);
+  --shadow-sm: 0 6px 18px rgba(15, 23, 42, 0.1);
 }
 [data-theme="dark"][data-palette="anime"][data-anime-style="cars"] {
-  --studio-bg: #06070a;
-  --navy: rgba(9, 11, 15, 0.96);
-  --navy-2: rgba(17, 20, 28, 0.95);
-  --electric: #ff5a1f;
-  --electric-hover: #fb923c;
-  --electric-soft: rgba(255, 90, 31, 0.15);
-  --primary: #ff5a1f;
-  --primary-soft: rgba(255, 90, 31, 0.15);
-  --accent: #38bdf8;
-  --bg-elev: rgba(17, 19, 25, 0.92);
-  --bg-soft: rgba(23, 26, 35, 0.9);
-  --bg-muted: rgba(34, 39, 51, 0.85);
-  --border: rgba(255, 255, 255, 0.09);
+  --studio-bg: #05060a;
+  --navy: rgba(8, 10, 16, 0.76);
+  --navy-2: rgba(15, 17, 26, 0.82);
+  --electric: #ef4444;
+  --electric-hover: #f87171;
+  --electric-soft: rgba(239, 68, 68, 0.28);
+  --primary: #ef4444;
+  --primary-soft: rgba(239, 68, 68, 0.28);
+  --accent: #22c55e;
+  --bg-elev: rgba(10, 12, 20, 0.74);
+  --bg-soft: rgba(16, 18, 28, 0.72);
+  --bg-muted: rgba(26, 30, 44, 0.76);
+  --border: rgba(239, 68, 68, 0.34);
   --text: #f8fafc;
   --text-muted: #cbd5e1;
   --text-subtle: #94a3b8;
-  --shadow-sm: 0 10px 26px rgba(0, 0, 0, 0.45);
+  --shadow-sm: 0 10px 28px rgba(0, 0, 0, 0.54), 0 0 18px rgba(239, 68, 68, 0.14);
 }
 [data-palette="anime"][data-anime-style="cars"] .erp-topbar {
-  background: linear-gradient(180deg, #0b0c10, #11131a);
-  border-bottom: 1px solid rgba(255, 90, 31, 0.28);
-}
-[data-palette="anime"][data-anime-style="cars"] .erp-navy-hero {
-  background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px),
-    linear-gradient(165deg, rgba(10, 12, 17, 0.94), rgba(20, 24, 33, 0.9));
-  border-bottom: 1.5px solid rgba(56, 189, 248, 0.25);
+  background: linear-gradient(180deg, rgba(7, 8, 13, 0.88), rgba(7, 8, 13, 0.58));
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(239, 68, 68, 0.28);
 }
 [data-palette="anime"][data-anime-style="cars"] .erp-navy-metric {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
 [data-palette="anime"][data-anime-style="cars"] .erp-sheet {
-  background: rgba(238, 241, 245, 0.88);
-  backdrop-filter: blur(18px) saturate(145%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  background: linear-gradient(180deg, rgba(241, 244, 248, 0.2) 0%, rgba(241, 244, 248, 0.62) 100%);
   border-radius: 20px 20px 0 0 !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.75);
+  border-top: 1px solid rgba(220, 38, 38, 0.24);
 }
 [data-theme="dark"][data-palette="anime"][data-anime-style="cars"] .erp-sheet {
-  background: rgba(10, 12, 17, 0.84);
-  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  background: linear-gradient(180deg, rgba(6, 7, 12, 0.12) 0%, rgba(6, 7, 12, 0.54) 55%, rgba(6, 7, 12, 0.78) 100%);
+  border-top: 1px solid rgba(239, 68, 68, 0.34);
 }
-[data-palette="anime"][data-anime-style="cars"] .erp-card {
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  box-shadow: inset 0 -2px 0 rgba(255, 90, 31, 0.35), var(--shadow-sm);
-}
+[data-palette="anime"][data-anime-style="cars"] .erp-card,
 [data-palette="anime"][data-anime-style="cars"] .erp-list-item,
 [data-palette="anime"][data-anime-style="cars"] .erp-app-tile,
+[data-palette="anime"][data-anime-style="cars"] .erp-kv,
 [data-palette="anime"][data-anime-style="cars"] .erp-modal {
-  border-radius: 12px;
+  border-radius: 14px;
   border: 1px solid var(--border);
   box-shadow: var(--shadow-sm);
 }
 [data-palette="anime"][data-anime-style="cars"] .erp-action-box {
-  border-radius: 12px;
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.12), rgba(15, 23, 42, 0.45));
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 14px rgba(0, 0, 0, 0.3);
+  border-radius: 14px;
+  background: rgba(11, 13, 21, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(239, 68, 68, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.4), 0 0 14px rgba(239, 68, 68, 0.16);
 }
 [data-palette="anime"][data-anime-style="cars"] .erp-btn,
 [data-palette="anime"][data-anime-style="cars"] .erp-tab {
-  border-radius: 10px;
+  border-radius: 999px;
 }
 [data-palette="anime"][data-anime-style="cars"] .erp-bottomnav {
-  background: var(--bg-elev);
+  background: rgba(9, 11, 18, 0.88);
   backdrop-filter: blur(18px);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgba(239, 68, 68, 0.38);
+  color: #cbd5e1;
+}
+[data-palette="anime"][data-anime-style="cars"] .erp-bottom-btn {
+  color: #94a3b8;
+}
+[data-palette="anime"][data-anime-style="cars"] .erp-bottom-btn.active {
+  color: #ef4444;
 }
 [data-palette="anime"][data-anime-style="cars"] .erp-bottom-btn.active .erp-bottom-icon {
-  border-radius: 10px;
-  box-shadow: inset 0 -2px 0 #ff5a1f, 0 4px 12px rgba(224, 79, 22, 0.22);
+  border-radius: 12px;
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
 }
 
 /* Precision Motorsport Telemetry Cluster around Dashboard top metrics */
 .erp-car-dash-hood {
   position: relative;
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 11px 14px 10px;
-  margin-bottom: 10px;
-  background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px),
-    linear-gradient(180deg, rgba(16, 19, 26, 0.9), rgba(10, 12, 16, 0.94));
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 24px rgba(0, 0, 0, 0.38);
+  margin-bottom: 12px;
+  background: rgba(9, 11, 18, 0.68);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(239, 68, 68, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 18px rgba(239, 68, 68, 0.14);
 }
 .erp-car-hood-trim {
   display: flex;
@@ -2126,21 +2155,21 @@ html, body {
   width: 26px;
   height: 3px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #e2e8f0, #ff5a1f);
-  box-shadow: 0 0 8px rgba(255, 90, 31, 0.65);
+  background: linear-gradient(90deg, #fecaca, #ef4444);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.78);
 }
 .erp-car-hl.right {
-  background: linear-gradient(270deg, #e2e8f0, #ff5a1f);
+  background: linear-gradient(270deg, #fecaca, #ef4444);
 }
 .erp-car-grill {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.18em;
-  color: #94a3b8;
+  color: #e2e8f0;
   padding: 2px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.34);
 }
 .erp-car-wheelbar {
   display: flex;
@@ -2152,15 +2181,15 @@ html, body {
   width: 10px;
   height: 3px;
   border-radius: 2px;
-  background: #38bdf8;
-  opacity: 0.75;
+  background: #22c55e;
+  opacity: 0.82;
 }
 .erp-car-rpm {
   flex: 1;
   height: 2.5px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #38bdf8 0%, #64748b 58%, #ff5a1f 88%, #ef4444 100%);
-  opacity: 0.85;
+  background: linear-gradient(90deg, #22c55e 0%, #38bdf8 48%, #f59e0b 78%, #ef4444 100%);
+  opacity: 0.9;
 }
 
 /* ---------------------------------------------------------
@@ -2168,75 +2197,59 @@ html, body {
    --------------------------------------------------------- */
 [data-palette="anime"][data-anime-style="mecha"] {
   --studio-bg: #040a14;
-  --navy: rgba(6, 15, 29, 0.95);
-  --navy-2: rgba(11, 29, 54, 0.94);
-  --navy-tile: rgba(56, 189, 248, 0.1);
-  --navy-border: rgba(56, 189, 248, 0.28);
-  --electric: #0369a1;
-  --electric-hover: #075985;
-  --electric-soft: rgba(3, 105, 161, 0.1);
-  --primary: #0369a1;
-  --primary-hover: #075985;
-  --primary-soft: rgba(3, 105, 161, 0.1);
-  --accent: #ca8a04;
+  --navy: rgba(6, 15, 29, 0.72);
+  --navy-2: rgba(11, 29, 54, 0.78);
+  --navy-tile: rgba(56, 189, 248, 0.12);
+  --navy-border: rgba(56, 189, 248, 0.36);
+  --electric: #0284c7;
+  --electric-hover: #0369a1;
+  --electric-soft: rgba(2, 132, 199, 0.24);
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --primary-soft: rgba(2, 132, 199, 0.22);
+  --accent: #eab308;
   --bg: transparent;
-  --bg-elev: rgba(248, 251, 255, 0.93);
-  --bg-soft: rgba(238, 244, 251, 0.9);
-  --bg-muted: rgba(219, 234, 254, 0.65);
-  --border: rgba(14, 116, 144, 0.2);
+  --bg-elev: rgba(244, 249, 255, 0.84);
+  --bg-soft: rgba(235, 243, 252, 0.76);
+  --bg-muted: rgba(219, 234, 254, 0.68);
+  --border: rgba(14, 116, 144, 0.26);
   --text: #0b1726;
   --text-muted: #334e68;
   --text-subtle: #627d98;
-  --shadow-sm: 0 3px 12px rgba(6, 24, 44, 0.05);
+  --shadow-sm: 0 4px 16px rgba(6, 24, 44, 0.1);
 }
 [data-theme="dark"][data-palette="anime"][data-anime-style="mecha"] {
   --studio-bg: #030711;
-  --navy: rgba(5, 12, 24, 0.96);
-  --navy-2: rgba(9, 24, 45, 0.94);
+  --navy: rgba(5, 12, 24, 0.76);
+  --navy-2: rgba(9, 24, 45, 0.82);
   --electric: #38bdf8;
   --electric-hover: #7dd3fc;
-  --electric-soft: rgba(56, 189, 248, 0.14);
+  --electric-soft: rgba(56, 189, 248, 0.26);
   --primary: #38bdf8;
-  --primary-soft: rgba(56, 189, 248, 0.14);
+  --primary-soft: rgba(56, 189, 248, 0.24);
   --accent: #eab308;
-  --bg-elev: rgba(9, 18, 32, 0.9);
-  --bg-soft: rgba(13, 25, 44, 0.88);
-  --bg-muted: rgba(18, 37, 64, 0.8);
-  --border: rgba(56, 189, 248, 0.22);
+  --bg-elev: rgba(7, 14, 26, 0.74);
+  --bg-soft: rgba(11, 21, 38, 0.72);
+  --bg-muted: rgba(18, 37, 64, 0.76);
+  --border: rgba(56, 189, 248, 0.34);
   --text: #eff6ff;
   --text-muted: #bae6fd;
   --text-subtle: #7dd3fc;
-  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --shadow-sm: 0 10px 28px rgba(0, 0, 0, 0.52), 0 0 16px rgba(56, 189, 248, 0.14);
 }
 [data-palette="anime"][data-anime-style="mecha"] .erp-topbar {
-  background: linear-gradient(180deg, #040b16, #071426);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.24);
-}
-[data-palette="anime"][data-anime-style="mecha"] .erp-navy-hero {
-  background:
-    linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-    linear-gradient(170deg, rgba(5, 12, 24, 0.94), rgba(10, 30, 56, 0.9));
-  background-size: 26px 26px, 26px 26px, 100% 100%;
-  border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+  background: linear-gradient(180deg, rgba(4, 11, 22, 0.88), rgba(4, 11, 22, 0.56));
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
 }
 [data-palette="anime"][data-anime-style="mecha"] .erp-sheet {
-  background-color: rgba(237, 243, 248, 0.88);
-  background-image:
-    linear-gradient(rgba(3, 105, 161, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(3, 105, 161, 0.035) 1px, transparent 1px);
-  background-size: 24px 24px;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: linear-gradient(180deg, rgba(237, 243, 248, 0.2) 0%, rgba(237, 243, 248, 0.62) 100%);
   border-radius: 6px 6px 0 0 !important;
-  border-top: 1px solid rgba(3, 105, 161, 0.3);
+  border-top: 1px solid rgba(56, 189, 248, 0.34);
 }
 [data-theme="dark"][data-palette="anime"][data-anime-style="mecha"] .erp-sheet {
-  background-color: rgba(5, 11, 21, 0.85);
-  background-image:
-    linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
-  border-top: 1px solid rgba(56, 189, 248, 0.32);
+  background: linear-gradient(180deg, rgba(4, 9, 18, 0.14) 0%, rgba(4, 9, 18, 0.56) 55%, rgba(4, 9, 18, 0.8) 100%);
+  border-top: 1px solid rgba(56, 189, 248, 0.36);
 }
 [data-palette="anime"][data-anime-style="mecha"] .erp-card {
   border-radius: 6px;
@@ -2253,6 +2266,7 @@ html, body {
 }
 [data-palette="anime"][data-anime-style="mecha"] .erp-list-item,
 [data-palette="anime"][data-anime-style="mecha"] .erp-app-tile,
+[data-palette="anime"][data-anime-style="mecha"] .erp-kv,
 [data-palette="anime"][data-anime-style="mecha"] .erp-modal {
   border-radius: 6px;
   border: 1px solid var(--border);
@@ -2260,92 +2274,96 @@ html, body {
 }
 [data-palette="anime"][data-anime-style="mecha"] .erp-action-box {
   border-radius: 6px;
-  border: 1px solid rgba(56, 189, 248, 0.36);
-  background: rgba(12, 30, 54, 0.56);
-  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: rgba(8, 20, 38, 0.68);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.16), 0 6px 18px rgba(0, 0, 0, 0.36);
 }
 [data-palette="anime"][data-anime-style="mecha"] .erp-btn,
 [data-palette="anime"][data-anime-style="mecha"] .erp-tab {
   border-radius: 5px;
 }
 [data-palette="anime"][data-anime-style="mecha"] .erp-bottomnav {
-  background: var(--bg-elev);
+  background: rgba(6, 13, 25, 0.88);
   backdrop-filter: blur(18px);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgba(56, 189, 248, 0.36);
+  color: #bae6fd;
+}
+[data-palette="anime"][data-anime-style="mecha"] .erp-bottom-btn {
+  color: #7dd3fc;
+}
+[data-palette="anime"][data-anime-style="mecha"] .erp-bottom-btn.active {
+  color: #38bdf8;
 }
 [data-palette="anime"][data-anime-style="mecha"] .erp-bottom-btn.active .erp-bottom-icon {
   border-radius: 5px;
-  border: 1px solid rgba(56, 189, 248, 0.45);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.32);
 }
 
 /* ---------------------------------------------------------
-   4. NINJA — KAGE OBSIDIAN STEALTH MINIMAL
+   4. NINJA — KYOTO OBSIDIAN STEALTH MINIMAL
    --------------------------------------------------------- */
 [data-palette="anime"][data-anime-style="ninja"] {
-  --studio-bg: #06070b;
-  --navy: rgba(11, 13, 21, 0.94);
-  --navy-2: rgba(20, 23, 38, 0.92);
-  --navy-tile: rgba(255, 255, 255, 0.08);
-  --navy-border: rgba(52, 211, 153, 0.2);
+  --studio-bg: #06080d;
+  --navy: rgba(10, 13, 20, 0.72);
+  --navy-2: rgba(18, 22, 34, 0.78);
+  --navy-tile: rgba(255, 255, 255, 0.09);
+  --navy-border: rgba(52, 211, 153, 0.32);
   --electric: #059669;
   --electric-hover: #047857;
-  --electric-soft: rgba(5, 150, 105, 0.1);
+  --electric-soft: rgba(5, 150, 105, 0.24);
   --primary: #059669;
   --primary-hover: #047857;
-  --primary-soft: rgba(5, 150, 105, 0.1);
+  --primary-soft: rgba(5, 150, 105, 0.22);
   --accent: #6366f1;
   --bg: transparent;
-  --bg-elev: rgba(255, 255, 255, 0.94);
-  --bg-soft: rgba(246, 247, 249, 0.92);
-  --bg-muted: rgba(226, 232, 240, 0.65);
-  --border: rgba(15, 23, 42, 0.06);
+  --bg-elev: rgba(250, 251, 252, 0.84);
+  --bg-soft: rgba(242, 244, 247, 0.76);
+  --bg-muted: rgba(226, 232, 240, 0.68);
+  --border: rgba(16, 185, 129, 0.22);
   --text: #111827;
   --text-muted: #4b5563;
   --text-subtle: #6b7280;
-  --shadow-sm: 0 10px 26px rgba(15, 23, 42, 0.06);
+  --shadow-sm: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 [data-theme="dark"][data-palette="anime"][data-anime-style="ninja"] {
   --studio-bg: #050609;
-  --navy: rgba(8, 9, 14, 0.96);
-  --navy-2: rgba(15, 17, 27, 0.94);
+  --navy: rgba(8, 10, 16, 0.76);
+  --navy-2: rgba(14, 17, 26, 0.82);
   --electric: #34d399;
   --electric-hover: #6ee7b7;
-  --electric-soft: rgba(52, 211, 153, 0.14);
+  --electric-soft: rgba(52, 211, 153, 0.24);
   --primary: #34d399;
-  --primary-soft: rgba(52, 211, 153, 0.14);
+  --primary-soft: rgba(52, 211, 153, 0.24);
   --accent: #818cf8;
-  --bg-elev: rgba(16, 18, 27, 0.92);
-  --bg-soft: rgba(22, 24, 36, 0.9);
-  --bg-muted: rgba(31, 35, 52, 0.85);
-  --border: rgba(255, 255, 255, 0.07);
+  --bg-elev: rgba(10, 12, 18, 0.72);
+  --bg-soft: rgba(15, 18, 28, 0.7);
+  --bg-muted: rgba(24, 28, 42, 0.76);
+  --border: rgba(52, 211, 153, 0.28);
   --text: #f3f4f6;
   --text-muted: #cbd5e1;
   --text-subtle: #94a3b8;
-  --shadow-sm: 0 14px 34px rgba(0, 0, 0, 0.5);
+  --shadow-sm: 0 12px 32px rgba(0, 0, 0, 0.54), 0 0 16px rgba(52, 211, 153, 0.12);
 }
 [data-palette="anime"][data-anime-style="ninja"] .erp-topbar {
-  background: rgba(8, 9, 14, 0.92);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-[data-palette="anime"][data-anime-style="ninja"] .erp-navy-hero {
-  background: linear-gradient(165deg, rgba(9, 10, 16, 0.94), rgba(15, 23, 38, 0.86));
-  border-bottom: none;
+  background: linear-gradient(180deg, rgba(7, 9, 14, 0.88), rgba(7, 9, 14, 0.56));
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(52, 211, 153, 0.2);
 }
 [data-palette="anime"][data-anime-style="ninja"] .erp-sheet {
-  background: rgba(243, 244, 247, 0.88);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border-radius: 28px 28px 0 0 !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.8);
+  background: linear-gradient(180deg, rgba(243, 244, 247, 0.2) 0%, rgba(243, 244, 247, 0.62) 100%);
+  border-radius: 26px 26px 0 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.5);
 }
 [data-theme="dark"][data-palette="anime"][data-anime-style="ninja"] .erp-sheet {
-  background: rgba(8, 9, 14, 0.86);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(6, 7, 12, 0.12) 0%, rgba(6, 7, 12, 0.54) 55%, rgba(6, 7, 12, 0.78) 100%);
+  border-top: 1px solid rgba(52, 211, 153, 0.26);
 }
 [data-palette="anime"][data-anime-style="ninja"] .erp-card,
 [data-palette="anime"][data-anime-style="ninja"] .erp-list-item,
 [data-palette="anime"][data-anime-style="ninja"] .erp-app-tile,
+[data-palette="anime"][data-anime-style="ninja"] .erp-kv,
 [data-palette="anime"][data-anime-style="ninja"] .erp-modal {
   border-radius: 20px;
   border: 1px solid var(--border);
@@ -2353,9 +2371,10 @@ html, body {
 }
 [data-palette="anime"][data-anime-style="ninja"] .erp-action-box {
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  background: rgba(11, 14, 22, 0.68);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(52, 211, 153, 0.32);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4), 0 0 14px rgba(52, 211, 153, 0.14);
 }
 [data-palette="anime"][data-anime-style="ninja"] .erp-btn,
 [data-palette="anime"][data-anime-style="ninja"] .erp-tab,
@@ -2363,14 +2382,22 @@ html, body {
   border-radius: 999px;
 }
 [data-palette="anime"][data-anime-style="ninja"] .erp-bottomnav {
-  background: var(--bg-elev);
+  background: rgba(9, 11, 17, 0.88);
   backdrop-filter: blur(20px);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgba(52, 211, 153, 0.28);
   border-radius: 20px 20px 0 0;
+  color: #cbd5e1;
+}
+[data-palette="anime"][data-anime-style="ninja"] .erp-bottom-btn {
+  color: #94a3b8;
+}
+[data-palette="anime"][data-anime-style="ninja"] .erp-bottom-btn.active {
+  color: #34d399;
 }
 [data-palette="anime"][data-anime-style="ninja"] .erp-bottom-btn.active .erp-bottom-icon {
   border-radius: 14px;
-  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.25);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  box-shadow: 0 0 14px rgba(52, 211, 153, 0.28);
 }
 
 /* ---------------------------------------------------------

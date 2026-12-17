@@ -732,6 +732,13 @@
             <div class="erp-list">
               <div class="erp-list-item">
                 <div class="erp-item-main">
+                  <div class="erp-item-title">Gmail &amp; Classroom Integration</div>
+                  <div class="erp-item-meta">${ctx.googleWorkspaceEnabled ? 'Enabled · Shown in bottom dock &amp; Apps' : 'Off by default · Shows Notices in bottom dock'}</div>
+                </div>
+                <button class="erp-switch ${ctx.googleWorkspaceEnabled ? 'is-on' : ''}" type="button" data-toggle-google-workspace aria-pressed="${ctx.googleWorkspaceEnabled ? 'true' : 'false'}" aria-label="Toggle Gmail and Classroom Integration"></button>
+              </div>
+              <div class="erp-list-item">
+                <div class="erp-item-main">
                   <div class="erp-item-title">4-Min Class Venue Alerts</div>
                   <div class="erp-item-meta">Lock-screen notification before each class</div>
                 </div>

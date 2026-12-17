@@ -43,7 +43,7 @@ const injectJs =
   '})();\n';
 fs.writeFileSync(path.join(srcDir, 'assets', 'erp', 'inject-styles.js'), injectJs, 'utf8');
 
-const mods = ['nav-config.js', 'charts.js', 'schedule-engine.js', 'attendance-calc.js', 'erp-parser.js', 'views-core.js', 'views-more.js', 'app.js'];
+const mods = ['bg-art.js', 'nav-config.js', 'charts.js', 'schedule-engine.js', 'attendance-calc.js', 'erp-parser.js', 'views-core.js', 'views-more.js', 'app.js'];
 const parts = ['(function () {\n  var INLINE_CSS = ' + JSON.stringify(css) + ';\n'];
 for (const m of mods) {
   parts.push('// === ' + m + ' ===\n' + fs.readFileSync(path.join(srcDir, 'assets', 'erp', m), 'utf8') + '\n');

@@ -1,7 +1,7 @@
 {
-  "versionCode": 6,
-  "versionName": "1.2.3",
+  "versionCode": 7,
+  "versionName": "1.2.4",
   "apkUrl": "https://github.com/JacobKing1000/Skit-Erp/raw/main/SKIT-ERP-Plus.apk",
-  "notes": "Redesigned all 4 Anime themes from scratch into distinct luxury UI themes with bespoke icons and motion FX",
+  "notes": "Added 4 custom dark anime artworks with smoked obsidian glass UI, fixed Gmail/Classroom dark theme sync, and moved Gmail & Classroom behind an opt-in Settings toggle",
   "publishedAt": "2026-12-17"
 }

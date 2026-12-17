@@ -20,6 +20,7 @@
     wallpaperId: localStorage.getItem('skit_erp_wallpaper') || 'swords',
     customWallpaper: localStorage.getItem('skit_erp_custom_bg') || '',
     minimalMode: localStorage.getItem('skit_erp_minimal') === '1',
+    googleWorkspaceEnabled: localStorage.getItem('skit_erp_google_enabled') === '1',
     updateRepo: localStorage.getItem('skit_erp_update_repo') || (ERP.APP_UPDATE && ERP.APP_UPDATE.defaultRepo) || '',
     updateState: {
       checking: false,
@@ -152,7 +153,7 @@
       } else if (typeof root.SKITAndroid.setSystemBars === 'function') {
         try { root.SKITAndroid.setSystemBars(resolved === 'dark'); } catch (_) {}
       }
-      if (googleWorkspaceBooted && typeof root.SKITAndroid.updateGoogleTheme === 'function') {
+      if ((googleWorkspaceBooted || State.route === 'gmail' || State.route === 'classroom') && typeof root.SKITAndroid.updateGoogleTheme === 'function') {
         try { root.SKITAndroid.updateGoogleTheme(resolved === 'dark', buildGoogleWorkspaceThemeCss()); } catch (_) {}
       }
     }
@@ -177,10 +178,10 @@
     } else if (pal === 'anime') {
       const sub = State.animeStyle || 'swords';
       const subCfg = {
-        swords: { accent: '#be123c', dAccent: '#f43f5e', lBg: '#f8f5f0', dBg: '#090609', dCard: '#140c10', lBor: '#e7d5d8', dBor: 'rgba(244,63,94,0.28)' },
-        cars: { accent: '#e04f16', dAccent: '#ff5a1f', lBg: '#eef1f5', dBg: '#08090c', dCard: '#12141a', lBor: '#d1d5db', dBor: 'rgba(255,90,31,0.28)' },
-        mecha: { accent: '#0369a1', dAccent: '#38bdf8', lBg: '#edf3f8', dBg: '#040912', dCard: '#0b1526', lBor: '#cbd5e1', dBor: 'rgba(56,189,248,0.26)' },
-        ninja: { accent: '#059669', dAccent: '#34d399', lBg: '#f3f4f6', dBg: '#06070b', dCard: '#10121b', lBor: '#e2e8f0', dBor: 'rgba(52,211,153,0.22)' }
+        swords: { accent: '#be123c', dAccent: '#f43f5e', lBg: '#f8f5f0', dBg: '#090609', dCard: '#140c10', lBor: '#e7d5d8', dBor: 'rgba(244,63,94,0.34)' },
+        cars: { accent: '#dc2626', dAccent: '#ef4444', lBg: '#f1f3f7', dBg: '#07080d', dCard: '#11121a', lBor: '#d1d5db', dBor: 'rgba(239,68,68,0.34)' },
+        mecha: { accent: '#0369a1', dAccent: '#38bdf8', lBg: '#edf3f8', dBg: '#040912', dCard: '#0b1526', lBor: '#cbd5e1', dBor: 'rgba(56,189,248,0.30)' },
+        ninja: { accent: '#059669', dAccent: '#34d399', lBg: '#f3f4f6', dBg: '#06080d', dCard: '#10121b', lBor: '#e2e8f0', dBor: 'rgba(52,211,153,0.28)' }
       }[sub] || { accent: '#be123c', dAccent: '#f43f5e', lBg: '#f8f5f0', dBg: '#090609', dCard: '#140c10', lBor: '#e7d5d8', dBor: 'rgba(244,63,94,0.28)' };
       accent = isDark ? subCfg.dAccent : subCfg.accent;
       bg = isDark ? subCfg.dBg : subCfg.lBg;
@@ -188,33 +189,21 @@
       border = isDark ? subCfg.dBor : subCfg.lBor;
     }
 
-    const gmailDarkSkin = (service === 'gmail' && isDark) ? `
-      html, body, #views, [role="main"], [role="list"] {
+    const universalDarkSkin = isDark ? `
+      html {
         background-color: ${bg} !important;
-        color: #f8fafc !important;
+        filter: invert(0.92) hue-rotate(180deg) contrast(1.03) saturate(1.06) !important;
+        min-height: 100%;
       }
-      [role="listitem"], [role="option"] {
-        background-color: ${cardBg} !important;
-        color: #f8fafc !important;
-        border-bottom: 1px solid ${border} !important;
+      body {
+        border-top: 1.5px solid ${accent} !important;
       }
-      [role="listitem"] *:not(img):not(svg):not(path), [role="search"], form[role="search"], input {
-        color: #f1f5f9 !important;
-        border-color: ${border} !important;
-      }
-      [role="search"], form[role="search"], input[type="search"], input[type="text"] {
-        background-color: ${cardBg} !important;
+      img, picture, video, canvas, iframe, [role="img"], [style*="background-image"] {
+        filter: invert(1) hue-rotate(180deg) !important;
       }
     ` : '';
 
     const gmailSkin = service === 'gmail' ? `
-      /* Modernized Material-3 mobile Gmail polish without desktop squeezing */
-      header, [role="banner"] {
-        background: ${cardBg} !important;
-        border-bottom: 1px solid ${border} !important;
-        box-shadow: none !important;
-      }
-      ${gmailDarkSkin}
       a[href*="#compose"], button[aria-label*="Compose"] {
         background: ${accent} !important;
         color: #ffffff !important;
@@ -225,7 +214,7 @@
 
     return `
       :root {
-        color-scheme: ${isDark ? 'dark' : 'light'} !important;
+        color-scheme: light !important;
         accent-color: ${accent} !important;
         --gm3-sys-color-primary: ${accent};
         --mdc-theme-primary: ${accent};
@@ -244,6 +233,7 @@
       #smartbanner {
         display: none !important;
       }
+      ${universalDarkSkin}
       ${gmailSkin}
       ::-webkit-scrollbar { width: 0; height: 0; display: none; }
     `;
@@ -741,6 +731,9 @@
   }
 
   function navigate(routeId, preserveRoutineDay = false) {
+    if (!State.googleWorkspaceEnabled && (routeId === 'gmail' || routeId === 'classroom')) {
+      routeId = 'dashboard';
+    }
     if (!ERP.Views[routeId]) routeId = 'dashboard';
     if (routeId === 'routine' && !preserveRoutineDay) {
       State.ui.routineDay = null;
@@ -761,6 +754,7 @@
     const q = (State.ui.cmdQ || '').toLowerCase();
     const minHidden = State.minimalMode ? new Set(['edit-shortcuts', 'install']) : null;
     const hits = ERP.ROUTES.filter((r) => {
+      if (!State.googleWorkspaceEnabled && (r.id === 'gmail' || r.id === 'classroom')) return false;
       if (minHidden && minHidden.has(r.id)) return false;
       return !q || `${r.title} ${r.category} ${r.keywords}`.toLowerCase().includes(q);
     });
@@ -815,7 +809,7 @@
     const q = (State.ui.shortcutQ || '').toLowerCase();
     const options = [
       { id: '__all_apps__', title: 'All Apps', category: 'Shortcut', icon: 'grid', keywords: 'apps drawer search' },
-      ...ERP.ROUTES.filter((r) => !r.isActionModal)
+      ...ERP.ROUTES.filter((r) => !r.isActionModal && (State.googleWorkspaceEnabled || (r.id !== 'gmail' && r.id !== 'classroom')))
     ].filter((r) => !q || `${r.title} ${r.category} ${r.keywords}`.toLowerCase().includes(q));
 
     return `
@@ -1257,11 +1251,11 @@
     } else if (sub === 'cars') {
       stageSvg = `
         <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle cx="18" cy="18" r="14.5" stroke="rgba(255,255,255,0.16)" stroke-width="1.2"/>
-          <path d="M6.5 23.5A13 13 0 1 1 29.5 23.5" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="3 2.5" opacity="0.7"/>
-          <path d="M24 8A13 13 0 0 1 30.5 22" stroke="#ff5a1f" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="18" cy="18" r="14.5" stroke="rgba(239,68,68,0.38)" stroke-width="1.2"/>
+          <circle cx="13" cy="22" r="3" stroke="#ef4444" stroke-width="1.2" opacity="0.85"/>
+          <circle cx="23" cy="22" r="3" stroke="#ef4444" stroke-width="1.2" opacity="0.85"/>
           <g class="erp-av-needle">
-            <line x1="18" y1="18" x2="26.5" y2="10.5" stroke="#ff5a1f" stroke-width="1.7" stroke-linecap="round"/>
+            <line x1="18" y1="18" x2="26.5" y2="10.5" stroke="#ef4444" stroke-width="1.7" stroke-linecap="round"/>
             <circle cx="18" cy="18" r="2" fill="#f8fafc"/>
           </g>
         </svg>`;
@@ -1389,7 +1383,9 @@
     const isLoading = !!State.loading[State.route];
     const bottomRoutes = State.minimalMode
       ? ERP.ROUTES.filter((r) => r.id === 'dashboard')
-      : ERP.ROUTES.filter((r) => r.bottomNav);
+      : (State.googleWorkspaceEnabled
+          ? ERP.ROUTES.filter((r) => r.bottomNav)
+          : ['dashboard', 'routine', 'notice', 'attendance'].map((id) => routeMeta(id)));
     const dashProf = (State.data.dashboard && State.data.dashboard.profileSummary) || State.data.profile || { name: State.shell.userName || '' };
     const topName = dashProf.name || State.shell.userName || 'SK';
 
@@ -1459,6 +1455,7 @@
           alertsEnabled: State.alertsEnabled,
           heroTiles: State.heroTiles,
           minimalMode: State.minimalMode,
+          googleWorkspaceEnabled: State.googleWorkspaceEnabled,
           themeMode: State.themeMode,
           themePalette: State.themePalette,
           animeStyle: State.animeStyle,
@@ -1547,7 +1544,7 @@
         closeModal();
         return render();
       }
-      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-save-update-repo],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-minimal],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-test-notif],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-toggle-calc],[data-check-network]');
+      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-save-update-repo],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-minimal],[data-toggle-google-workspace],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-test-notif],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-toggle-calc],[data-check-network]');
       if (!t) return;
 
       if (t.hasAttribute('data-open-receipt')) {
@@ -1699,6 +1696,18 @@
         State.minimalMode = !State.minimalMode;
         if (State.minimalMode && State.modal && State.modal.type === 'edit-shortcuts') closeModal();
         toast(State.minimalMode ? 'Minimal mode enabled' : 'Minimal mode disabled');
+        return render();
+      }
+      if (t.hasAttribute('data-toggle-google-workspace')) {
+        State.googleWorkspaceEnabled = !State.googleWorkspaceEnabled;
+        localStorage.setItem('skit_erp_google_enabled', State.googleWorkspaceEnabled ? '1' : '0');
+        if (!State.googleWorkspaceEnabled && (State.route === 'gmail' || State.route === 'classroom')) {
+          State.route = 'dashboard';
+          if (root.SKITAndroid && typeof root.SKITAndroid.hideGoogleView === 'function') {
+            try { root.SKITAndroid.hideGoogleView(); } catch (_) {}
+          }
+        }
+        toast(State.googleWorkspaceEnabled ? 'Gmail & Classroom added to dock' : 'Gmail & Classroom hidden (Notices shown)');
         return render();
       }
       if (t.hasAttribute('data-delete-notice')) {

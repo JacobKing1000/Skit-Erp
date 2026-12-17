@@ -79,6 +79,18 @@
     :cond_4
     invoke-static {p0, p2}, Lin/ac/skit/erpplus/MainActivity$GoogleWebViewClient;->applyNativeDarkStatic(Landroid/webkit/WebView;Z)V
 
+    if-eqz p2, :cond_light_bg
+
+    const v0, -0xf6f4ef
+
+    goto :goto_set_bg
+
+    :cond_light_bg
+    const v0, -0x70504
+
+    :goto_set_bg
+    invoke-virtual {p0, v0}, Landroid/webkit/WebView;->setBackgroundColor(I)V
+
     if-nez p1, :cond_b
 
     return-void
