@@ -1,4 +1,5 @@
 const fs = require('fs');
+const path = require('path');
 const zlib = require('zlib');
 const assert = require('assert');
 
@@ -92,6 +93,40 @@ while (axOff < manifestBuf.length) {
 assert.strictEqual(axOff, manifestBuf.length, 'AXML chunks walk cleanly to EOF');
 assert(manifestBuf.toString('utf16le').includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'REQUEST_INSTALL_PACKAGES permission present in AndroidManifest.xml');
 
+const spHdr = manifestBuf.readUInt16LE(10);
+const strCount = manifestBuf.readUInt32LE(16);
+const strStart = manifestBuf.readUInt32LE(28);
+const axStrings = [];
+for (let i = 0; i < strCount; i++) {
+  const off = 8 + strStart + manifestBuf.readUInt32LE(8 + spHdr + i * 4);
+  const len = manifestBuf.readUInt16LE(off);
+  axStrings.push(manifestBuf.subarray(off + 2, off + 2 + len * 2).toString('utf16le'));
+}
+let manVersionCode = null, manVersionName = null, appDebuggable = null, appCleartext = null;
+let pAx = 8 + spSz;
+while (pAx < manifestBuf.length) {
+  const t = manifestBuf.readUInt16LE(pAx), csz = manifestBuf.readUInt32LE(pAx + 4);
+  if (t === 0x0102) {
+    const el = axStrings[manifestBuf.readUInt32LE(pAx + 20)];
+    const cnt = manifestBuf.readUInt16LE(pAx + 28);
+    for (let i = 0; i < cnt; i++) {
+      const ao = pAx + 36 + i * 20;
+      const attr = axStrings[manifestBuf.readUInt32LE(ao + 4)];
+      const vd = manifestBuf.readInt32LE(ao + 16);
+      if (el === 'manifest' && attr === 'versionCode') manVersionCode = vd;
+      if (el === 'manifest' && attr === 'versionName') manVersionName = axStrings[vd];
+      if (el === 'application' && attr === 'debuggable') appDebuggable = vd;
+      if (el === 'application' && attr === 'usesCleartextTraffic') appCleartext = vd;
+    }
+  }
+  pAx += csz;
+}
+const expectedVer = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'version.json'), 'utf8'));
+assert.strictEqual(appDebuggable, 0, 'AndroidManifest <application> must have debuggable=false (0)');
+assert.strictEqual(appCleartext, 0, 'AndroidManifest <application> must have usesCleartextTraffic=false (0)');
+assert.strictEqual(manVersionCode, Number(expectedVer.versionCode), 'AndroidManifest versionCode matches version.json');
+assert.strictEqual(manVersionName, expectedVer.versionName, 'AndroidManifest versionName matches version.json');
+
 assert(appText.includes('root.SKITAndroid.isSystemDark'), 'Bundle/app.js uses SKITAndroid.isSystemDark()');
 assert(appText.includes('data-open-modal="notifications"'), 'Header includes notification bell modal trigger');
 assert(appText.includes('checkForAppUpdate'), 'Bundle includes GitHub repo update checker');
@@ -120,6 +155,10 @@ console.log(JSON.stringify({
   resourcesArsc: resInfo,
   errors,
   unalignedStored,
+  versionCode: manVersionCode,
+  versionName: manVersionName,
+  debuggable: appDebuggable !== 0,
+  usesCleartextTraffic: appCleartext !== 0,
   hasInstallPermission: manifestBuf.toString('utf16le').includes('REQUEST_INSTALL_PACKAGES'),
   hasIsSystemDarkInDex: dex3Buf.includes('isSystemDark'),
   hasGoogleBridgeInDex: dex3Buf.includes('showGoogleView'),
