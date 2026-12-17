@@ -179,6 +179,25 @@
       border = isDark ? accent : '#18181b';
     }
 
+    const gmailDarkSkin = (service === 'gmail' && isDark) ? `
+      html, body, #views, [role="main"], [role="list"] {
+        background-color: ${bg} !important;
+        color: #f8fafc !important;
+      }
+      [role="listitem"], [role="option"] {
+        background-color: ${cardBg} !important;
+        color: #f8fafc !important;
+        border-bottom: 1px solid ${border} !important;
+      }
+      [role="listitem"] *:not(img):not(svg):not(path), [role="search"], form[role="search"], input {
+        color: #f1f5f9 !important;
+        border-color: ${border} !important;
+      }
+      [role="search"], form[role="search"], input[type="search"], input[type="text"] {
+        background-color: ${cardBg} !important;
+      }
+    ` : '';
+
     const gmailSkin = service === 'gmail' ? `
       /* Modernized Material-3 mobile Gmail polish without desktop squeezing */
       header, [role="banner"] {
@@ -186,6 +205,7 @@
         border-bottom: 1px solid ${border} !important;
         box-shadow: none !important;
       }
+      ${gmailDarkSkin}
       a[href*="#compose"], button[aria-label*="Compose"] {
         background: ${accent} !important;
         color: #ffffff !important;
@@ -206,9 +226,13 @@
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       }
       a[href*="play.google.com/store/apps"],
+      a[href*="intent://"],
       [aria-label*="Get the Gmail app"],
       [aria-label*="Get the Classroom app"],
-      [data-promo-id] {
+      [aria-label*="Gmail is better"],
+      [data-promo-id],
+      .smartbanner,
+      #smartbanner {
         display: none !important;
       }
       ${gmailSkin}
@@ -1200,11 +1224,89 @@
     }
   }
 
+  function renderThemeProfileAvatar(labelHtml) {
+    const pal = State.themePalette || 'classic';
+    const sub = pal === 'anime' ? (State.animeStyle || 'swords') : pal;
+    if (State.minimalMode) {
+      return `<span class="erp-av-label">${labelHtml}</span>`;
+    }
+    let stageSvg = '';
+    if (sub === 'swords') {
+      stageSvg = `
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <g class="erp-av-sword-l">
+            <path d="M9 28L25 8" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M12 24L25 8" stroke="#fb7185" stroke-width="1" stroke-linecap="round"/>
+            <path d="M7.5 23.5L12.5 27.5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <g class="erp-av-sword-r">
+            <path d="M27 28L11 8" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M24 24L11 8" stroke="#f43f5e" stroke-width="1" stroke-linecap="round"/>
+            <path d="M28.5 23.5L23.5 27.5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <path class="erp-av-clash-spark" d="M18 11L19.5 16L24.5 17.5L19.5 19L18 24L16.5 19L11.5 17.5L16.5 16Z" fill="#fde047"/>
+        </svg>`;
+    } else if (sub === 'cars') {
+      stageSvg = `
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <g class="erp-av-speedlines" stroke="#fb923c" stroke-width="1.2" stroke-linecap="round" opacity="0.85">
+            <line x1="2" y1="11" x2="12" y2="11"/>
+            <line x1="4" y1="27" x2="15" y2="27"/>
+            <line x1="22" y1="9" x2="34" y2="9"/>
+          </g>
+          <g class="erp-av-car">
+            <path d="M6 21L9 15.5C10 14 11.5 13.5 14 13.5H22C24 13.5 25.8 14.5 27.5 16.5L30.5 18.2C31.5 18.8 31.8 20.5 31 22H5.5C5.2 21.6 5.5 21.2 6 21Z" fill="#ffffff" stroke="#fb7185" stroke-width="1.2"/>
+            <path d="M12.5 15H21.2L24.5 17.6H10.8Z" fill="#0f172a"/>
+            <circle class="erp-av-wheel-l" cx="11.2" cy="22.5" r="2.7" fill="#0f172a" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="2.5 1.8"/>
+            <circle class="erp-av-wheel-r" cx="25.2" cy="22.5" r="2.7" fill="#0f172a" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="2.5 1.8"/>
+            <circle class="erp-av-taillight" cx="7.2" cy="19.3" r="1.4" fill="#ef4444"/>
+          </g>
+        </svg>`;
+    } else if (sub === 'mecha') {
+      stageSvg = `
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle class="erp-av-radar" cx="18" cy="18" r="14" stroke="#38bdf8" stroke-width="1.3" stroke-dasharray="6 4"/>
+          <path d="M18 17L7 8.5L13 13.5L18 11.5L23 13.5L29 8.5L18 17Z" fill="#fbbf24" stroke="#ffffff" stroke-width="0.9" stroke-linejoin="round"/>
+          <path d="M11 19H25L22.5 27.5L18 29.5L13.5 27.5L11 19Z" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+          <rect class="erp-av-visor" x="12.5" y="19.8" width="11" height="2.4" rx="1.2" fill="#22d3ee"/>
+        </svg>`;
+    } else if (sub === 'ninja') {
+      stageSvg = `
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle class="erp-av-chakra" cx="18" cy="18" r="13" stroke="#10b981" stroke-width="1.3" stroke-dasharray="5 5"/>
+          <g class="erp-av-shuriken">
+            <path d="M18 4L20.8 14.2L31 18L20.8 21.8L18 32L15.2 21.8L5 18L15.2 14.2Z" fill="#e9d5ff" stroke="#a78bfa" stroke-width="1.2" stroke-linejoin="round"/>
+            <circle cx="18" cy="18" r="3" fill="#181028" stroke="#34d399" stroke-width="1.2"/>
+          </g>
+        </svg>`;
+    } else if (sub === 'apple') {
+      stageSvg = `
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle class="erp-av-apple-ring" cx="18" cy="18" r="15" stroke="url(#erpAvAppleGrad)" stroke-width="2" stroke-dasharray="28 14 10 12" stroke-linecap="round"/>
+          <rect class="erp-av-apple-sheen" x="-8" y="4" width="10" height="32" rx="5" fill="#ffffff" opacity="0.45" transform="rotate(25 18 18)"/>
+          <defs>
+            <linearGradient id="erpAvAppleGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="50%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#a855f7"/>
+            </linearGradient>
+          </defs>
+        </svg>`;
+    } else {
+      stageSvg = `
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle class="erp-av-classic-ring" cx="18" cy="18" r="15" stroke="#93c5fd" stroke-width="1.8" stroke-dasharray="20 12 8 12" stroke-linecap="round"/>
+          <circle class="erp-av-classic-pulse" cx="18" cy="18" r="12" stroke="#ffffff" stroke-width="1" opacity="0.45"/>
+        </svg>`;
+    }
+    return `<span class="erp-av-stage" data-av-theme="${esc(sub)}" aria-hidden="true">${stageSvg}</span><span class="erp-av-label">${labelHtml}</span>`;
+  }
+
   function renderLoginGate() {
     return `
       <header class="erp-topbar">
         <div class="erp-topbar-left">
-          <div class="erp-top-avatar" aria-hidden="true">${ERP.icon('lock', 16)}</div>
+          <div class="erp-top-avatar" data-av-theme="${esc((State.themePalette === 'anime') ? (State.animeStyle || 'swords') : (State.themePalette || 'classic'))}" aria-hidden="true">${renderThemeProfileAvatar(ERP.icon('lock', 15))}</div>
           <span class="erp-top-title">SKIT ERP++</span>
         </div>
         <div class="erp-topbar-actions">
@@ -1324,8 +1426,8 @@
     mount.innerHTML = `
       <header class="erp-topbar">
         <div class="erp-topbar-left">
-          <button class="erp-top-avatar" data-route="profile" aria-label="Profile" title="Profile">
-            ${esc(ERP.UI.initials(topName))}
+          <button class="erp-top-avatar" data-av-theme="${esc((State.themePalette === 'anime') ? (State.animeStyle || 'swords') : (State.themePalette || 'classic'))}" data-route="profile" aria-label="Profile" title="Profile">
+            ${renderThemeProfileAvatar(esc(ERP.UI.initials(topName)))}
           </button>
           <span class="erp-top-title">${esc(meta.title)}</span>
         </div>
