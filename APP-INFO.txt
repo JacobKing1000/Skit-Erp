@@ -1,0 +1,58 @@
+﻿SKIT ERP++ (SKIT-ERP-Plus.apk) — Complete App Guide & Specifications
+===================================================================
+Package ID   : in.ac.skit.erpplus
+Version      : 1.0.0 (Debug APK, minSdk 24 / Android 7.0+, targetSdk 34)
+Target Site  : https://erp.skit.ac.in/
+Build Output : SKIT-ERP-Plus.apk (~2.17 MB)
+
+1. INSTALLATION ON ANDROID
+--------------------------
+1. Copy SKIT-ERP-Plus.apk from this ZIP to your Android phone.
+2. Tap SKIT-ERP-Plus.apk in your file manager and allow "Install unknown apps" if prompted.
+3. Open "SKIT ERP++" from your launcher.
+4. Sign in once on the official SKIT ERP login screen (supports Cloudflare Turnstile).
+   The modern UI activates automatically after login and never exposes demo/default data when signed out.
+
+2. KEY FEATURES & IMPROVEMENTS
+------------------------------
+* Top Bar & Navigation
+  - Initials avatar (e.g. CK for Chander Kant) with zero profile photo mismatch.
+  - Live Online / Offline network status pill (tappable to refresh connectivity).
+  - Light mode & pure OLED Black (#000000) Dark mode toggle with matching status/nav bar colors.
+  - Clean 5-tab bottom navigation (Dashboard, Time Table, Notices, Fees, Apps) — no cluttering side drawer or duplicate top notification bell, and zero visible scrollbars.
+  - Full portrait & phone landscape responsiveness (compact 46px topbar, 54px row bottom nav, 5-column Apps launcher grid, and Android screen-rotation config handling).
+
+* Dashboard
+  - Dynamic hero greeting, live next/current class summary, and 4 customizable quick-action tiles (edit or swap via Apps -> Edit Dashboard Icons).
+  - Today's Live Timetable shown cleanly at top with compact Google-Maps-style (i) legend toggle for color states:
+      Green  = Upcoming within 10 minutes
+      Yellow = Starting within 2 minutes
+      Red    = Class currently live/started
+  - Weekly Class Hours bar chart.
+  - Urgent action banners and notices are organized under Notices rather than cluttering Dashboard.
+
+* Time Table & 4-Minute Lock-Screen Venue Alerts
+  - Always defaults to today's actual weekday with Single Day and Full Week views.
+  - Schedule cards appear first at the top, followed by Hours Per Day, and a compact collapsible "Live Status & 4-Min Venue Alerts" bar at the bottom (expand Options for legend, simulation clock tests, and test lock-screen alerts).
+  - Native AlarmManager notifications (ClassAlertReceiver.kt) fire 4 minutes before every class with subject name and venue directly on the lock screen.
+
+* Attendance & Built-In Calculator (Attendify-Compatible)
+  - Supports Aggregate (/reports/student_aggregate) and Individual (/reports/student_attendance_all) views.
+  - "Calculate" pill next to Aggregate/Individual toggles the calculator on/off and automatically pulls live ERP attendance records (no manual copy/paste needed).
+  - Simulate controls: "Per Subject" (per-subject +Attend, +Miss, +Makeup, Mark OD) and "Overall" (combined attendance planner) with Target % and donut/bar visualizations.
+
+* Fee Statement & Pop-Up Receipt Preview
+  - Switch between current and older academic sessions reliably (even when receipt links use JS onclick handlers).
+  - Tapping "Receipt" opens an in-app pop-up preview (HTML rendered safely in isolated frame; PDFs rendered via Android PdfRenderer in memory — zero files written to Downloads during preview).
+  - Modal actions: Download (saves to Downloads/ only when tapped), Share (shares via Android FileProvider), and Close.
+
+* Additional Modules (via Apps Launcher — no auto-keyboard popup)
+  - Mid Term Marks, Subjects, Enrollment Form, Marksheets, Gyandaan e-Lectures, Notices (Important Tasks category + general notices), Holidays, Messages, Profile (filtered cleanly without 10th/12th marks, biometric card number, Remark Left, or Date of TC), Laundry Coupons (fixed active code extraction), Gate QR, Wi-Fi Portal, Faculty/Staff Directory, MOOCs, Grievance, Open Elective, Student Info Update, Hostel/Transport links, and Change Password.
+
+3. ANDROID WRAPPER ARCHITECTURE
+-------------------------------
+* MainActivity.kt:
+  - WebView hosting https://erp.skit.ac.in/dashboard/index with persistent CookieManager and splash overlay.
+  - Modular JS/CSS injection after login (skipping /signin, /reset, /payments, /fee/printout, /notice/print_preview, /uploads/).
+  - AndroidBridge (@JavascriptInterface): native 4-min AlarmManager alerts, OLED system bar colors, in-memory PDF page renderer (PdfRenderer), explicit MediaStore/Downloads file saving (including HTML-to-PDF via PdfDocument), and FileProvider sharing.
+* ClassAlertReceiver.kt: BroadcastReceiver displaying high-priority lock-screen notifications on class alert channel.

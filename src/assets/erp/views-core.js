@@ -1,0 +1,1022 @@
+(function (root) {
+  const ERP = (root.SKIT_ERP = root.SKIT_ERP || {});
+
+  function esc(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function initials(name) {
+    const parts = String(name || 'S').trim().split(/\s+/);
+    return ((parts[0] ? parts[0][0] : '') + (parts[1] ? parts[1][0] : '')).toUpperCase() || 'S';
+  }
+
+  function avatarHtml(url, name, cls = '') {
+    const init = esc(initials(name));
+    if (!url) return `<div class="erp-avatar ${cls}">${init}</div>`;
+    return `<img class="erp-avatar ${cls}" src="${esc(url)}" alt="${esc(name)}" data-fallback-init="${init}" data-fallback-cls="${esc(cls)}">`;
+  }
+
+  function todayWeekdayName() {
+    const map = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+    return map[new Date().getDay()];
+  }
+
+  function parseCurrencyTotal(str) {
+    const m = String(str || '').match(/\d[\d,]*/g);
+    if (!m) return 0;
+    return m.reduce((sum, n) => sum + (parseInt(n.replace(/,/g, ''), 10) || 0), 0);
+  }
+
+  function parseFirstAmount(str) {
+    const m = String(str || '').replace(/,/g, '').match(/\d+/);
+    return m ? parseInt(m[0], 10) : 0;
+  }
+
+  function getSimNowMinutes(slots, simMode) {
+    if (!simMode || simMode === 'live' || !slots || !slots.length) return null;
+    const firstRange = ERP.Schedule.parseTimeRange(slots[0].time);
+    if (!firstRange) return null;
+    if (simMode === '10m') return firstRange.startMin - 8;
+    if (simMode === '2m') return firstRange.startMin - 2;
+    if (simMode === 'started') return firstRange.startMin + 10;
+    return null;
+  }
+
+  function renderScheduleCards(slots, dayName, simMode = 'live') {
+    if (!slots || !slots.length) {
+      return `<div class="erp-empty">No classes scheduled.</div>`;
+    }
+    const simMin = getSimNowMinutes(slots, simMode);
+    const evalDay = simMin != null ? ERP.Schedule.getRealTodayName() : dayName;
+    return `
+      <div class="erp-list">
+        ${slots.map((s) => {
+          const st = ERP.Schedule.evaluateSlot(s, evalDay, simMin);
+          const statusPill = st.badge
+            ? `<span class="erp-pill ${st.pillClass}">${esc(st.badge)}</span>`
+            : '';
+          return `
+            <div class="erp-list-item ${st.rowClass}">
+              <div class="erp-list-icon">${ERP.icon('clock', 16)}</div>
+              <div class="erp-item-main">
+                <p class="erp-item-title">${esc(s.subject)}</p>
+                <div class="erp-item-meta">
+                  <span class="erp-pill primary">${esc(s.time)}</span>
+                  ${s.room ? `<span>Venue: <b>${esc(s.room)}</b></span>` : ''}
+                  ${s.faculty ? `<span>· ${esc(s.faculty)}</span>` : ''}
+                </div>
+              </div>
+              ${statusPill}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function renderClassLegendCard(ctx) {
+    const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+    const alertsOn = !!ctx.alertsEnabled;
+    const simMode = ctx.ui.simClock || 'live';
+    const expanded = !!ctx.ui.routineAlertsExpanded;
+
+    return `
+      <div class="erp-card" style="padding:12px 14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <span style="display:inline-flex;align-items:center;gap:4px;">
+              <i class="erp-dot-color" style="background:#10b981"></i>
+              <i class="erp-dot-color" style="background:#f59e0b"></i>
+              <i class="erp-dot-color" style="background:#ef4444"></i>
+            </span>
+            <span style="font-size:12.5px;font-weight:700;color:var(--text);">Live Status &amp; 4-Min Venue Alerts</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="erp-btn erp-btn-sm ${alertsOn ? 'erp-btn-primary' : ''}" data-toggle-alerts>
+              ${alertsOn ? 'Alerts ON' : 'Enable Alerts'}
+            </button>
+            <button class="erp-btn erp-btn-sm" data-toggle-state="routineAlertsExpanded">
+              ${expanded ? 'Hide' : 'Options'}
+            </button>
+          </div>
+        </div>
+
+        ${expanded ? `
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+            <div class="erp-legend-pills">
+              <span class="erp-legend-chip"><i class="erp-dot-color" style="background:#10b981"></i> Green: 10m before</span>
+              <span class="erp-legend-chip"><i class="erp-dot-color" style="background:#f59e0b"></i> Yellow: ≤2m before</span>
+              <span class="erp-legend-chip"><i class="erp-dot-color" style="background:#ef4444"></i> Red: Class started</span>
+            </div>
+
+            <p class="erp-subtitle" style="margin:0 0 10px;">
+              Lock-screen notification fires <b>4 min before every class</b> with subject &amp; venue (${perm === 'granted' ? 'Notification permission granted' : perm === 'denied' ? 'Blocked in browser settings' : 'Tap Enable Alerts to allow'}).
+            </p>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">
+              <div class="erp-tabs" style="margin:0;padding:0;">
+                ${[['live', 'Live Clock'], ['10m', 'Test 10m'], ['2m', 'Test 2m'], ['started', 'Test Live']].map(([id, lbl]) => `
+                  <button class="erp-tab ${simMode === id ? 'active' : ''}" style="padding:5px 10px;font-size:11px;" data-set-state="simClock:${id}">${lbl}</button>
+                `).join('')}
+              </div>
+              <button class="erp-btn erp-btn-sm" data-test-notif>Test Lock-Screen Alert</button>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  function noticeKey(n) {
+    if (!n) return '';
+    return `${n.id || ''}|${n.href || ''}|${n.title || ''}|${n.date || ''}`;
+  }
+
+  function calloutText(c) {
+    if (!c) return '';
+    if (typeof c === 'string') return c.trim();
+    return String(c.text || c.title || c.message || '').trim();
+  }
+
+  function calloutKey(c) {
+    const txt = calloutText(c);
+    return txt ? `callout:${txt}` : '';
+  }
+
+  function renderGoogleWorkspaceView(ctx, serviceKey, title, url) {
+    const canBack = !!ctx.ui.googleCanGoBack;
+    const isAndroidBridge = typeof root !== 'undefined' && root.SKITAndroid && typeof root.SKITAndroid.showGoogleView === 'function';
+    const palName = ((ERP.THEMES || []).find((t) => t.id === ctx.themePalette) || { name: 'SKIT Classic' }).name;
+    const resolvedMode = ctx.themeMode === 'auto' ? (ctx.systemDark ? 'Dark' : 'Light') : (ctx.themeMode === 'dark' ? 'Dark' : 'Light');
+
+    return `
+      <div class="erp-gwrap-shell">
+        <div class="erp-gwrap-bar">
+          <div class="erp-gwrap-left">
+            <button class="erp-btn erp-btn-sm ${canBack ? '' : 'is-dim'}" type="button" data-google-nav="back" aria-label="Back" ${canBack ? '' : 'disabled'}>&larr; Back</button>
+            <span class="erp-gwrap-title">${ERP.icon(serviceKey, 15)} ${esc(title)}</span>
+          </div>
+          <div class="erp-gwrap-actions">
+            <span class="erp-pill primary">${esc(palName)} · ${esc(resolvedMode)}</span>
+            <button class="erp-btn erp-btn-sm" type="button" data-google-nav="home" title="Reset to Home">Home</button>
+            <button class="erp-icon-btn erp-icon-btn-light" style="width:30px;height:30px;border-radius:10px;" type="button" data-google-nav="reload" aria-label="Refresh">${ERP.icon('refresh', 14)}</button>
+          </div>
+        </div>
+        <div class="erp-gwrap-stage" data-google-stage="${esc(serviceKey)}" data-google-url="${esc(url)}">
+          ${!ctx.isOnline ? `
+            <div class="erp-empty" style="margin:auto;">
+              <div style="font-weight:700;margin-bottom:6px;">${esc(title)} requires an internet connection</div>
+              <div class="erp-subtitle" style="margin-bottom:10px;">Reconnect to Wi-Fi or mobile data and tap Reload.</div>
+              <button class="erp-btn erp-btn-primary erp-btn-sm" type="button" data-check-network>Check Network</button>
+            </div>
+          ` : (!isAndroidBridge ? `
+            <div class="erp-empty" style="margin:auto;">
+              <div style="font-weight:700;margin-bottom:6px;">${esc(title)} Workspace</div>
+              <div class="erp-subtitle" style="margin-bottom:12px;">Integrated directly inside SKIT ERP++ on Android with active ${esc(palName)} ${esc(resolvedMode)} theming.</div>
+              <a class="erp-btn erp-btn-primary erp-btn-sm" href="${esc(url)}" target="_blank" rel="noopener">${ERP.icon('external', 14)} Open ${esc(title)}</a>
+            </div>
+          ` : `
+            <div class="erp-empty" style="margin:auto;">
+              <div>Loading ${esc(title)}...</div>
+            </div>
+          `)}
+        </div>
+      </div>
+    `;
+  }
+
+  ERP.UI = { esc, initials, avatarHtml, todayWeekdayName, parseCurrencyTotal, parseFirstAmount, renderScheduleCards, noticeKey, calloutText, calloutKey };
+
+  const Views = (ERP.Views = ERP.Views || {});
+
+  Views.gmail = function (ctx) {
+    return renderGoogleWorkspaceView(ctx, 'gmail', 'Gmail', 'https://mail.google.com/');
+  };
+
+  Views.classroom = function (ctx) {
+    return renderGoogleWorkspaceView(ctx, 'classroom', 'Classroom', 'https://classroom.google.com/');
+  };
+
+  // 1. DASHBOARD (Always uses actual current day; 7-day urgent fee filter; Live Timetable)
+  Views.dashboard = function (ctx) {
+    const d = ctx.data.dashboard || {
+      callouts: [],
+      dueFees: [],
+      recentNotices: [],
+      recentMessages: [],
+      profileSummary: { name: '', subtitle: '', avatarUrl: '', fields: [] }
+    };
+    const routine = ctx.data.routine || [];
+    const todayName = todayWeekdayName();
+    const realToday = ERP.Schedule.getRealTodayName();
+    const todayRow = routine.find((r) => r.day.toUpperCase() === todayName);
+    const todaySlots = todayRow ? todayRow.slots : [];
+    const simMode = ctx.ui.simClock || 'live';
+    const simMin = getSimNowMinutes(todaySlots, simMode);
+
+    // Find current live or next upcoming class for Hero Banner
+    let heroTitle = todayName === 'SUNDAY' ? 'No Classes Today' : `${todaySlots.length} Classes Today`;
+    let heroSub = todayName === 'SUNDAY' ? 'Sunday · Weekend break' : `${todayName} · Tap Schedule for full week`;
+    for (const sl of todaySlots) {
+      const st = ERP.Schedule.evaluateSlot(sl, simMin != null ? realToday : todayName, simMin);
+      if (st.state === 'red' || st.state === 'yellow' || st.state === 'green' || st.state === 'later') {
+        heroTitle = st.state === 'red' ? `Live: ${sl.subject}` : `${st.badge} · ${sl.subject}`;
+        heroSub = `Venue: ${sl.room || 'TBA'} · ${sl.time}`;
+        break;
+      }
+    }
+
+    const weeklyBars = routine.map((r) => {
+      const hrs = r.slots.reduce((s, sl) => s + (parseFloat(sl.duration) || 1), 0);
+      return {
+        label: r.day.slice(0, 3),
+        value: hrs,
+        display: `${hrs}h`,
+        active: r.day.toUpperCase() === todayName
+      };
+    });
+
+    const heroTileIds = (ctx.heroTiles && ctx.heroTiles.length === 4)
+      ? ctx.heroTiles
+      : (ERP.DEFAULT_HERO_TILES || ['routine', 'marks', 'event-qr', '__all_apps__']);
+
+    const resolveTile = (id) => {
+      if (id === '__all_apps__') {
+        return { label: 'All Apps', icon: 'grid', attr: 'data-open-modal="search"' };
+      }
+      const r = ERP.ROUTES.find((x) => x.id === id && !x.isActionModal) || ERP.ROUTES[0];
+      const shortLabel = r.title
+        .replace('Time Table', 'Schedule')
+        .replace('Mid Term Marks', 'Marks')
+        .replace('My Event QR', 'Gate QR')
+        .replace('Fee Statement', 'Fees')
+        .replace('Laundry Coupons', 'Laundry')
+        .replace('Wi-Fi Portal', 'Wi-Fi')
+        .replace('Gyandaan e-Lectures', 'Lectures')
+        .replace('View My Documents', 'Docs');
+      return { label: shortLabel, icon: r.icon, attr: `data-route="${esc(r.id)}"` };
+    };
+
+    const mondayRow = routine.find((r) => r.day.toUpperCase() === 'MONDAY');
+
+    const minimal = !!ctx.minimalMode;
+    const deletedSet = new Set(ctx.deletedNotices || []);
+    const activeNotices = (d.recentNotices || []).filter((n) => !deletedSet.has(noticeKey(n)));
+    const activeCallouts = (d.callouts || []).filter((c) => {
+      const k = calloutKey(c);
+      return k && !deletedSet.has(k);
+    });
+    const attBanner = (ctx.data.attendance && ctx.data.attendance.banner) || '';
+    const attMatch = attBanner.match(/Aggregate\s*:\s*([\d.]+)%?/i);
+    const attVal = attMatch ? `${attMatch[1]}%` : '--';
+    const dueTotal = (d.dueFees || []).reduce((sum, f) => sum + parseFirstAmount(f.amount || f.due || f.title || ''), 0);
+    const dueText = (d.dueFees && d.dueFees.length) ? (dueTotal > 0 ? `Rs. ${dueTotal.toLocaleString('en-IN')}` : `${d.dueFees.length} due`) : 'Clear';
+    const msgCount = (d.recentMessages || []).length;
+    const eyebrowSub = d.profileSummary.subtitle ? ` · ${d.profileSummary.subtitle}` : '';
+    const isCarDash = ctx.themePalette === 'anime' && ctx.animeStyle === 'cars' && !minimal;
+
+    return `
+      <section class="erp-navy-hero">
+        <div class="${isCarDash ? 'erp-car-dash-hood' : ''}">
+          ${isCarDash ? `
+            <div class="erp-car-hood-trim" aria-hidden="true">
+              <span class="erp-car-hl left"></span>
+              <span class="erp-car-grill">GT-R // TELEMETRY HUD</span>
+              <span class="erp-car-hl right"></span>
+            </div>
+          ` : ''}
+          <div class="erp-navy-eyebrow">${esc(d.profileSummary.name || 'Student Portal')} · ${esc(todayName)}${minimal ? esc(eyebrowSub) : ''}</div>
+          <h1 class="erp-navy-metric" style="font-size:21px;line-height:1.25;">${esc(heroTitle)}</h1>
+          ${!minimal && ERP.titleMotif ? ERP.titleMotif() : ''}
+          <div class="erp-navy-sub" style="${isCarDash ? 'margin-bottom:4px;' : ''}">${esc(heroSub)}</div>
+          ${isCarDash ? `<div class="erp-car-wheelbar" aria-hidden="true"><span class="erp-car-w"></span><span class="erp-car-rpm"></span><span class="erp-car-w"></span></div>` : ''}
+        </div>
+
+        ${!minimal ? `
+          <div class="erp-action-tiles">
+            ${heroTileIds.map((tid) => {
+              const tile = resolveTile(tid);
+              return `<button class="erp-action-tile" ${tile.attr}>
+                <span class="erp-action-box">${ERP.icon(tile.icon, 21)}</span>
+                <span>${esc(tile.label)}</span>
+              </button>`;
+            }).join('')}
+          </div>
+        ` : ''}
+      </section>
+
+      <div class="erp-sheet">
+        ${minimal ? `
+          <div class="erp-card erp-min-info-card">
+            <div class="erp-min-stats">
+              <div class="erp-min-stat">
+                <span class="erp-min-k">Attendance</span>
+                <span class="erp-min-v">${esc(attVal)}</span>
+              </div>
+              <div class="erp-min-stat">
+                <span class="erp-min-k">Classes</span>
+                <span class="erp-min-v">${todaySlots.length} today</span>
+              </div>
+              <div class="erp-min-stat">
+                <span class="erp-min-k">Fees Due</span>
+                <span class="erp-min-v">${esc(dueText)}</span>
+              </div>
+              <div class="erp-min-stat">
+                <span class="erp-min-k">Notices / Msg</span>
+                <span class="erp-min-v">${activeNotices.length} / ${msgCount}</span>
+              </div>
+            </div>
+            ${activeCallouts.length ? `
+              <div class="erp-min-note">${esc(calloutText(activeCallouts[0]))}</div>
+            ` : ''}
+            ${activeNotices.length ? `
+              <div class="erp-min-notices">
+                ${activeNotices.slice(0, 2).map((n) => `
+                  <div class="erp-min-note">
+                    <span class="erp-min-note-title">${esc(n.title || 'Notice')}</span>
+                    ${n.date ? `<span class="erp-min-note-date">${esc(n.date)}</span>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+
+        <div class="erp-card">
+          <div class="erp-card-header">
+            <h3 class="erp-card-title">${ERP.icon('clock', 16)} Today's Live Timetable (${esc(todayName.slice(0, 3))})</h3>
+            ${!minimal ? `
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button class="erp-btn erp-btn-sm ${ctx.ui.dashLegendOpen ? 'erp-btn-primary' : ''}" style="width:26px;height:26px;padding:0;border-radius:999px;justify-content:center;" type="button" data-toggle-state="dashLegendOpen" aria-label="Color legend" title="What colors signify">${ERP.icon('info', 13)}</button>
+                <button class="erp-btn erp-btn-sm" data-route="routine">Full Week</button>
+              </div>
+            ` : ''}
+          </div>
+          ${!minimal && ctx.ui.dashLegendOpen ? `
+            <div class="erp-legend-pills" style="padding:8px 10px;border-radius:12px;background:var(--bg-soft);border:1px solid var(--border);margin-bottom:10px;">
+              <span class="erp-legend-chip"><i class="erp-dot-color" style="background:#10b981"></i> 10m before</span>
+              <span class="erp-legend-chip"><i class="erp-dot-color" style="background:#f59e0b"></i> 2m before</span>
+              <span class="erp-legend-chip"><i class="erp-dot-color" style="background:#ef4444"></i> Started</span>
+              <span class="erp-legend-chip" style="margin-left:auto;">4m alert: ${ctx.alertsEnabled ? 'ON' : 'OFF'}</span>
+            </div>
+          ` : ''}
+          ${todaySlots.length ? `
+            ${!minimal ? ERP.Charts.dayStrip(todaySlots) : ''}
+            ${renderScheduleCards(todaySlots, todayName, simMode)}
+          ` : `<div class="erp-empty" style="padding:18px 10px;">
+            <div>No classes scheduled for <b>${esc(todayName)}</b>.</div>
+            ${!minimal && mondayRow ? `<button class="erp-btn erp-btn-sm" style="margin-top:10px;" data-set-state="routineDay:MONDAY" data-route="routine">Preview Monday (${mondayRow.slots.length} classes)</button>` : ''}
+          </div>`}
+        </div>
+
+        ${!minimal ? `
+          <div class="erp-card">
+            <div class="erp-card-header">
+              <h3 class="erp-card-title">${ERP.icon('clock', 16)} Weekly Class Hours</h3>
+              <button class="erp-btn erp-btn-sm" data-route="routine">Details</button>
+            </div>
+            ${ERP.Charts.verticalBars(weeklyBars, 108)}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  };
+
+  // 2. TIME TABLE (Defaults to Today's actual weekday; includes SUN when today is Sunday)
+  Views.routine = function (ctx) {
+    const days = ctx.data.routine || [];
+    const todayName = todayWeekdayName();
+    const allDays = days.some((d) => d.day.toUpperCase() === 'SUNDAY')
+      ? days
+      : [...days, { day: 'SUNDAY', slots: [] }];
+    const activeDay = ctx.ui.routineDay || todayName;
+    const showAll = !!ctx.ui.routineAll;
+    const simMode = ctx.ui.simClock || 'live';
+    const selected = allDays.find((d) => d.day.toUpperCase() === activeDay.toUpperCase()) || allDays[0];
+    const weeklyBars = days.map((d) => {
+      const hrs = d.slots.reduce((s, x) => s + (parseFloat(x.duration) || 1), 0);
+      return { label: d.day.slice(0, 3), value: hrs, display: `${hrs}h`, active: selected && d.day === selected.day };
+    });
+
+    return `
+      <section class="erp-navy-hero" style="padding-bottom:38px;">
+        <div class="erp-navy-eyebrow">Weekly Schedule &amp; Live Class Status</div>
+        <h1 class="erp-navy-metric" style="font-size:24px;">${esc(showAll ? 'Full Week' : (selected ? selected.day : 'Timetable'))}</h1>
+        ${!ctx.minimalMode && ERP.titleMotif ? ERP.titleMotif() : ''}
+        <div class="erp-navy-sub" style="margin-bottom:10px;">${selected ? (selected.slots.length ? `${selected.slots.length} classes scheduled` : 'No classes scheduled') : ''}</div>
+        ${!ctx.minimalMode ? `
+          <button class="erp-btn erp-btn-sm" style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.25)" data-toggle-state="routineAll">
+            ${showAll ? 'Single Day View' : 'Full Week View'}
+          </button>
+        ` : ''}
+      </section>
+
+      <div class="erp-sheet">
+        ${!showAll ? `
+          <div class="erp-tabs">
+            ${allDays.map((d) => `
+              <button class="erp-tab ${selected && d.day === selected.day ? 'active' : ''}" data-set-state="routineDay:${esc(d.day)}">
+                ${esc(d.day.slice(0, 3))}${d.day.toUpperCase() === todayName ? ' · Today' : ''}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        ${(showAll ? days : (selected ? [selected] : [])).map((d) => `
+          <div class="erp-card">
+            <div class="erp-card-header">
+              <h3 class="erp-card-title">${esc(d.day)}</h3>
+              <span class="erp-pill primary">${d.slots.length} classes</span>
+            </div>
+            ${!ctx.minimalMode && d.slots.length ? ERP.Charts.dayStrip(d.slots) : ''}
+            ${renderScheduleCards(d.slots, d.day, simMode)}
+          </div>
+        `).join('')}
+
+        ${!ctx.minimalMode ? `
+          <div class="erp-card">
+            <div class="erp-card-header"><h3 class="erp-card-title">Hours Per Day</h3></div>
+            ${ERP.Charts.verticalBars(weeklyBars, 96)}
+          </div>
+          ${renderClassLegendCard(ctx)}
+        ` : ''}
+      </div>
+    `;
+  };
+
+  // 3. ATTENDANCE + INTEGRATED SKIT ATTENDANCE CALCULATOR
+  Views.attendance = function (ctx, forceTab) {
+    const tab = forceTab || ctx.ui.attTab || 'aggregate';
+    const data = tab === 'individual' ? ctx.data.attendanceAll : ctx.data.attendance;
+    const banner = (data && data.banner) || '';
+    const table = data && data.table ? data.table : { headers: [], rows: [] };
+    const emptyMsg = (data && data.emptyMessage) || 'No student attendance records are available yet.';
+    const aggMatch = banner.match(/Aggregate\s*:\s*([\d.]+)%?/i);
+    const aggPct = aggMatch ? parseFloat(aggMatch[1]) : 0;
+
+    // Pull structured subjects directly from live ERP attendance tables
+    const primarySubjects = ERP.AttendanceCalc.extractFromErpTable(table);
+    const secondaryData = tab === 'individual' ? ctx.data.attendance : ctx.data.attendanceAll;
+    const secondaryTable = secondaryData && secondaryData.table ? secondaryData.table : null;
+    const activeSubjects = primarySubjects.length
+      ? primarySubjects
+      : ERP.AttendanceCalc.extractFromErpTable(secondaryTable);
+    const targetPct = ctx.ui.attTarget || '75';
+    const isCalcOpen = !ctx.minimalMode && !!ctx.ui.attCalcOpen;
+    const isSummaryMode = ctx.ui.attCalcMode === 'summary';
+    const calcResult = isCalcOpen ? (ctx.ui.attCalcResult || null) : null;
+
+    const heroPctText = calcResult && calcResult.summary.total > 0
+      ? `${calcResult.summary.percentage.toFixed(1)}%`
+      : (aggMatch ? `${aggPct}%` : 'N/A');
+    const heroSubText = calcResult && calcResult.summary.total > 0
+      ? `${calcResult.summary.action.label} · Target ${calcResult.targetPct}%`
+      : `${targetPct}% target · ${esc(banner || 'Tap Calculate to compute classes needed or safe to bunk')}`;
+
+    return `
+      <section class="erp-navy-hero" style="padding-bottom:38px;">
+        <div class="erp-navy-eyebrow">Attendance &amp; Bunk Calculator</div>
+        <h1 class="erp-navy-metric">${esc(heroPctText)}</h1>
+        ${!ctx.minimalMode && ERP.titleMotif ? ERP.titleMotif() : ''}
+        <div class="erp-navy-sub" style="margin-bottom:0;">${esc(heroSubText)}</div>
+      </section>
+
+      <div class="erp-sheet">
+        <div class="erp-tabs" style="align-items:center;">
+          <button class="erp-tab ${tab === 'aggregate' ? 'active' : ''}" data-set-state="attTab:aggregate" data-route="attendance">Aggregate</button>
+          <button class="erp-tab ${tab === 'individual' ? 'active' : ''}" data-set-state="attTab:individual" data-route="attendance-all">Individual</button>
+          ${!ctx.minimalMode ? `<button class="erp-tab ${isCalcOpen ? 'active' : ''}" style="margin-left:auto;" type="button" data-toggle-calc>Calculate</button>` : ''}
+        </div>
+
+        ${isCalcOpen ? `
+          <div class="erp-card">
+            <div class="erp-card-header">
+              <h3 class="erp-card-title">${ERP.icon('check', 16)} Attendance Calculator</h3>
+              <span class="erp-pill primary">${activeSubjects.length} subjects</span>
+            </div>
+
+            <div class="erp-grid erp-grid-2" style="margin-bottom:10px;">
+              <div class="erp-form-group" style="margin:0;min-width:0;">
+                <label class="erp-label">Target %</label>
+                <input class="erp-input" type="number" min="1" max="100" value="${esc(targetPct)}" data-bind-input="attTarget">
+              </div>
+              <div class="erp-form-group" style="margin:0;min-width:0;">
+                <label class="erp-label">Simulate</label>
+                <div class="erp-tabs" style="margin:0;padding:0;">
+                  <button class="erp-tab ${!isSummaryMode ? 'active' : ''}" style="padding:8px 8px;font-size:12px;flex:1;" data-set-state="attCalcMode:subject">Per Subject</button>
+                  <button class="erp-tab ${isSummaryMode ? 'active' : ''}" style="padding:8px 8px;font-size:12px;flex:1;" data-set-state="attCalcMode:summary">Overall</button>
+                </div>
+              </div>
+            </div>
+
+            ${isSummaryMode ? `
+              <div class="erp-grid erp-grid-2" style="margin-bottom:10px;">
+                <div class="erp-form-group" style="margin:0;"><label class="erp-label">Will Attend</label><input class="erp-input" type="number" min="0" value="${esc((ctx.ui.attSummarySim && ctx.ui.attSummarySim.attend) || 0)}" data-att-sum="attend"></div>
+                <div class="erp-form-group" style="margin:0;"><label class="erp-label">Will Miss</label><input class="erp-input" type="number" min="0" value="${esc((ctx.ui.attSummarySim && ctx.ui.attSummarySim.miss) || 0)}" data-att-sum="miss"></div>
+                <div class="erp-form-group" style="margin:0;"><label class="erp-label">Makeup (Bonus)</label><input class="erp-input" type="number" min="0" value="${esc((ctx.ui.attSummarySim && ctx.ui.attSummarySim.makeup) || 0)}" data-att-sum="makeup"></div>
+                <div class="erp-form-group" style="margin:0;"><label class="erp-label">Mark OD</label><input class="erp-input" type="number" min="0" value="${esc((ctx.ui.attSummarySim && ctx.ui.attSummarySim.od) || 0)}" data-att-sum="od"></div>
+              </div>
+            ` : ''}
+
+            <button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-calc-attendance>Update Calculation</button>
+          </div>
+        ` : ''}
+
+        ${isCalcOpen && calcResult ? `
+          ${(calcResult.warnings || []).map((w) => `<div class="erp-callout">${esc(w)}</div>`).join('')}
+          ${calcResult.summary.total > 0 ? `
+            <div class="erp-card">
+              <div class="erp-card-header">
+                <h3 class="erp-card-title">Calculated Summary</h3>
+                <span class="erp-pill ${calcResult.summary.action.actionType === 'TO_TAKE' ? 'danger' : 'success'}">${esc(calcResult.summary.action.label)}</span>
+              </div>
+              ${!ctx.minimalMode ? ERP.Charts.donut(
+                [
+                  { label: 'Present (+Makeup/OD)', value: calcResult.summary.present, display: `${calcResult.summary.present}`, color: calcResult.summary.percentage >= calcResult.targetPct ? '#10b981' : '#ef4444' },
+                  { label: 'Absent', value: calcResult.summary.absent, display: `${calcResult.summary.absent}`, color: '#cbd5e1' }
+                ],
+                `${calcResult.summary.percentage.toFixed(1)}%`,
+                `${calcResult.summary.present}/${calcResult.summary.total}`
+              ) : `<div style="font-size:20px;font-weight:800;margin-bottom:4px;">${calcResult.summary.percentage.toFixed(1)}% <span style="font-size:12.5px;font-weight:600;color:var(--text-subtle);">(${calcResult.summary.present}/${calcResult.summary.total})</span></div>`}
+              <div class="erp-item-meta" style="margin-top:8px;">
+                <span>Total Held: <b>${calcResult.summary.total}</b></span>
+                <span>· Makeup Bonus: <b>${calcResult.summary.makeup}</b></span>
+              </div>
+            </div>
+
+            ${calcResult.subjects.length ? `
+              ${!ctx.minimalMode ? `
+                <div class="erp-card">
+                  <div class="erp-card-header"><h3 class="erp-card-title">Subject Comparison</h3></div>
+                  ${ERP.Charts.horizontalBars(
+                    calcResult.subjects.map((s) => ({
+                      label: s.name || s.code,
+                      pct: s.percentage,
+                      display: `${s.percentage.toFixed(1)}%`,
+                      color: s.percentage >= calcResult.targetPct ? '#10b981' : '#ef4444'
+                    })),
+                    calcResult.targetPct
+                  )}
+                </div>
+              ` : ''}
+
+              <div class="erp-list">
+                ${calcResult.subjects.map((s) => `
+                  <div class="erp-card" style="margin-bottom:0;">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
+                      <div class="erp-item-main">
+                        <div class="erp-item-title">${esc(s.name || s.code)} ${s.code ? `<span class="erp-pill">${esc(s.code)}</span>` : ''}</div>
+                        <div class="erp-item-meta">Present: <b>${s.newPresent}</b> / ${s.newTotal} · Absent: <b>${s.newAbsent}</b>${s.newMakeup ? ` · Makeup: <b>${s.newMakeup}</b>` : ''}</div>
+                      </div>
+                      <span class="erp-pill ${s.action.actionType === 'TO_TAKE' ? 'danger' : 'success'}">${s.percentage.toFixed(1)}%</span>
+                    </div>
+                    <div class="erp-item-meta" style="margin-bottom:8px;">
+                      <span style="font-weight:700;color:${s.action.actionType === 'TO_TAKE' ? 'var(--danger)' : 'var(--success)'}">${esc(s.action.label)}</span>
+                    </div>
+                    ${!isSummaryMode ? `
+                      <div class="erp-grid erp-grid-2" style="gap:6px;">
+                        <input class="erp-input" style="padding:6px 8px;font-size:12px;" type="number" min="0" placeholder="+Attend" value="${esc(s.simAttend || '')}" data-att-sub="${esc(s.id)}:attend">
+                        <input class="erp-input" style="padding:6px 8px;font-size:12px;" type="number" min="0" placeholder="+Miss" value="${esc(s.simMiss || '')}" data-att-sub="${esc(s.id)}:miss">
+                        <input class="erp-input" style="padding:6px 8px;font-size:12px;" type="number" min="0" placeholder="+Makeup" value="${esc(s.simMakeup || '')}" data-att-sub="${esc(s.id)}:makeup">
+                        <input class="erp-input" style="padding:6px 8px;font-size:12px;" type="number" min="0" placeholder="Mark OD" value="${esc(s.reqOd || '')}" data-att-sub="${esc(s.id)}:od">
+                      </div>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          ` : `<div class="erp-card erp-empty">
+            <div>No attendance records found in your ERP portal yet.</div>
+            <button class="erp-btn erp-btn-sm" style="margin-top:10px;" type="button" data-refresh-route="${tab === 'individual' ? 'attendance-all' : 'attendance'}">Pull from ERP</button>
+          </div>`}
+        ` : `
+          ${!ctx.minimalMode ? `
+            <div class="erp-card">
+              ${ERP.Charts.donut(
+                [
+                  { label: 'Present', value: aggPct || 0, display: `${aggPct}%`, color: aggPct >= 75 ? '#10b981' : '#f59e0b' },
+                  { label: 'Remaining', value: Math.max(0, 100 - aggPct), display: `${Math.max(0, 100 - aggPct)}%`, color: '#cbd5e1' }
+                ],
+                aggMatch ? `${aggPct}%` : '—',
+                'Target 75%'
+              )}
+            </div>
+          ` : ''}
+          <div class="erp-card">
+            ${table.rows.length ? `
+              <div class="erp-table-wrap"><table class="erp-table">
+                <thead><tr>${table.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+                <tbody>${table.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c.text)}</td>`).join('')}</tr>`).join('')}</tbody>
+              </table></div>
+            ` : `<div class="erp-empty">${esc(emptyMsg)}</div>`}
+          </div>
+        `}
+      </div>
+    `;
+  };
+  Views['attendance-all'] = (ctx) => Views.attendance(ctx, 'individual');
+
+  // 4. SUBJECTS
+  Views.renderSubjectsList = function (ctx) {
+    const all = ctx.data.subjects || [];
+    const q = (ctx.ui.subjectQ || '').toLowerCase();
+    const filter = ctx.ui.subjectType || 'All';
+    const filtered = all.filter((s) => {
+      const matchType = filter === 'All' || s.type.toLowerCase() === filter.toLowerCase();
+      const matchQ = !q || `${s.name} ${s.code} ${s.type}`.toLowerCase().includes(q);
+      return matchType && matchQ;
+    });
+    return filtered.map((s) => `
+      <div class="erp-list-item">
+        <div class="erp-list-icon">${ERP.icon('book', 17)}</div>
+        <div class="erp-item-main">
+          <div class="erp-item-title">${esc(s.name)}</div>
+          <div class="erp-item-meta">Code: <b>${esc(s.code)}</b></div>
+        </div>
+        <span class="erp-pill ${s.type === 'Lab' ? 'accent' : 'primary'}">${esc(s.type)}</span>
+      </div>
+    `).join('') || `<div class="erp-card erp-empty">No matching subjects.</div>`;
+  };
+
+  Views.subject = function (ctx) {
+    const all = ctx.data.subjects || [];
+    const filter = ctx.ui.subjectType || 'All';
+    const lecCount = all.filter((s) => /lec/i.test(s.type)).length;
+    const labCount = all.length - lecCount;
+
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">Subjects</h1><p class="erp-subtitle">${all.length} enrolled courses</p>${!ctx.minimalMode && ERP.titleMotif ? ERP.titleMotif() : ''}</div>
+        </div>
+
+        ${!ctx.minimalMode ? `
+          <div class="erp-card">
+            ${ERP.Charts.donut(
+              [
+                { label: 'Lectures', value: lecCount, display: lecCount, color: '#0066ff' },
+                { label: 'Labs / Practicals', value: labCount, display: labCount, color: '#0ea5e9' }
+              ],
+              String(all.length),
+              'Subjects'
+            )}
+          </div>
+        ` : ''}
+
+        <div class="erp-toolbar">
+          <div class="erp-input-wrap erp-toolbar-grow">
+            ${ERP.icon('search', 16)}
+            <input class="erp-input" type="search" placeholder="Search subject name or code..." value="${esc(ctx.ui.subjectQ || '')}" data-bind-input="subjectQ" data-zone-target="subjects-list">
+          </div>
+          ${!ctx.minimalMode ? `
+            <div class="erp-tabs" style="margin:0;padding:0;">
+              ${['All', 'Lecture', 'Lab'].map((t) => `
+                <button class="erp-tab ${filter === t ? 'active' : ''}" data-set-state="subjectType:${t}">${t}</button>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="erp-list" data-zone="subjects-list">
+          ${Views.renderSubjectsList(ctx)}
+        </div>
+      </div>
+    `;
+  };
+
+  // 5. MID TERM MARKS
+  Views.marks = function (ctx) {
+    const m = ctx.data.marks || { title: 'Mid Term Examination', rows: [] };
+    const totalMax = m.rows.reduce((a, r) => a + r.max, 0);
+    const totalObt = m.rows.reduce((a, r) => a + r.obtained, 0);
+    const pct = totalMax ? Math.round((totalObt / totalMax) * 100) : 0;
+
+    const bars = m.rows.map((r) => ({
+      label: r.subject,
+      pct: r.max ? Math.round((r.obtained / r.max) * 100) : 0,
+      display: `${r.obtainedRaw} / ${r.max}`
+    }));
+
+    return `
+      <section class="erp-navy-hero" style="padding-bottom:38px;">
+        <div class="erp-navy-eyebrow">Mid Term Performance</div>
+        <h1 class="erp-navy-metric">${totalObt} / ${totalMax}</h1>
+        ${!ctx.minimalMode && ERP.titleMotif ? ERP.titleMotif() : ''}
+        <div class="erp-navy-sub" style="margin-bottom:0;">${pct}% aggregate · ${esc(m.title)}</div>
+      </section>
+
+      <div class="erp-sheet">
+        ${!ctx.minimalMode ? `
+          <div class="erp-card">
+            ${ERP.Charts.donut(
+              [
+                { label: 'Obtained', value: totalObt, display: `${totalObt} pts`, color: '#0066ff' },
+                { label: 'Missed', value: Math.max(0, totalMax - totalObt), display: `${Math.max(0, totalMax - totalObt)} pts`, color: '#cbd5e1' }
+              ],
+              `${pct}%`,
+              'Score'
+            )}
+          </div>
+        ` : ''}
+
+        <div class="erp-card">
+          <div class="erp-card-header"><h3 class="erp-card-title">${ERP.icon('award', 16)} ${ctx.minimalMode ? 'Subject Scores' : 'Subject-Wise Score Chart'}</h3></div>
+          ${bars.length ? (ctx.minimalMode ? `
+            <div class="erp-list">
+              ${m.rows.map((r) => `
+                <div class="erp-list-item">
+                  <div class="erp-item-main"><div class="erp-item-title">${esc(r.subject)}</div></div>
+                  <span class="erp-pill primary">${esc(r.obtainedRaw)} / ${esc(r.max)}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ERP.Charts.horizontalBars(bars, 60)) : `<div class="erp-empty">No mid-term marks uploaded yet.</div>`}
+        </div>
+      </div>
+    `;
+  };
+
+  // 6. FEES HUB (All Fee Charts, Statements, Transactions live here cleanly!)
+  Views.fees = function (ctx, forceTab) {
+    const tab = forceTab || ctx.ui.feeTab || 'statement';
+    const stmt = ctx.data.feeStatement || { sessions: [], meta: [], rows: [] };
+    const txns = ctx.data.transactions || [];
+    const dash = ctx.data.dashboard || { dueFees: [] };
+    const caution = ctx.data.cautionMoney || 'No caution money data available.';
+    const dueTotal = (dash.dueFees || []).reduce((acc, item) => acc + parseCurrencyTotal(item.actionLabel || item.title), 0);
+    const paidTotal = (stmt.rows || []).reduce((acc, r) => acc + parseFirstAmount(r.receivedAmount), 0);
+
+    const txnBars = txns.slice(0, 6).reverse().map((t) => {
+      const amt = parseFirstAmount(t.receivedAmount || t.amount);
+      return {
+        label: (t.date || '').slice(5, 10) || t.trxnId,
+        value: amt,
+        display: `${Math.round(amt / 1000)}k`,
+        active: true
+      };
+    });
+
+    return `
+      <section class="erp-navy-hero" style="padding-bottom:38px;">
+        <div class="erp-navy-eyebrow">Fee Balance &amp; Ledger</div>
+        <h1 class="erp-navy-metric">₹${dueTotal.toLocaleString('en-IN')}</h1>
+        ${!ctx.minimalMode && ERP.titleMotif ? ERP.titleMotif() : ''}
+        <div class="erp-navy-sub" style="margin-bottom:0;">Pending Due · ₹${paidTotal.toLocaleString('en-IN')} paid this session</div>
+      </section>
+
+      <div class="erp-sheet">
+        <div class="erp-tabs">
+          <button class="erp-tab ${tab === 'statement' ? 'active' : ''}" data-set-state="feeTab:statement" data-route="fees">Statement</button>
+          <button class="erp-tab ${tab === 'due' ? 'active' : ''}" data-set-state="feeTab:due">Due (${(dash.dueFees || []).length})</button>
+          <button class="erp-tab ${tab === 'transactions' ? 'active' : ''}" data-set-state="feeTab:transactions" data-route="transactions">History (${txns.length})</button>
+          <button class="erp-tab ${tab === 'caution' ? 'active' : ''}" data-set-state="feeTab:caution" data-route="caution-money">Caution</button>
+        </div>
+
+        ${!ctx.minimalMode ? `
+          <div class="erp-card">
+            ${ERP.Charts.donut(
+              [
+                { label: 'Paid', value: paidTotal || 1, display: `₹${paidTotal.toLocaleString('en-IN')}`, color: '#0066ff' },
+                { label: 'Due', value: dueTotal, display: `₹${dueTotal.toLocaleString('en-IN')}`, color: '#f59e0b' }
+              ],
+              dueTotal ? `${Math.round((paidTotal / Math.max(1, paidTotal + dueTotal)) * 100)}%` : '100%',
+              'Cleared'
+            )}
+          </div>
+        ` : ''}
+
+        ${tab === 'due' ? `
+          <div class="erp-list">
+            ${(dash.dueFees || []).map((f, idx) => `
+              <div class="erp-list-item ${idx === 0 ? 'is-featured' : ''}">
+                <div class="erp-list-icon">${ERP.icon('wallet', 16)}</div>
+                <div class="erp-item-main">
+                  <p class="erp-item-title">${esc(f.title)}</p>
+                  <div class="erp-item-meta">${f.lastDate ? `Due ${esc(f.lastDate)}` : ''}</div>
+                </div>
+                ${f.payUrl
+                  ? `<a class="erp-btn erp-btn-primary erp-btn-sm" href="${esc(f.payUrl)}" target="_blank" rel="noopener">${esc(f.actionLabel || 'Pay')}</a>`
+                  : `<span class="erp-pill">${esc(f.actionLabel || 'Due')}</span>`}
+              </div>
+            `).join('') || `<div class="erp-card erp-empty">No pending dues.</div>`}
+          </div>
+        ` : ''}
+
+        ${tab === 'statement' ? `
+          <div class="erp-card">
+            <div class="erp-toolbar" style="margin-bottom:6px;">
+              <label class="erp-label" style="margin:0;">Session</label>
+              <select class="erp-select" style="width:auto;min-width:130px;" data-fee-session>
+                ${(stmt.sessions || []).map((s) => `<option value="${esc(s.value)}" ${s.selected ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
+              </select>
+            </div>
+            ${(stmt.meta || []).map((m) => `<div style="font-size:12px;color:var(--text-subtle);">${esc(m)}</div>`).join('')}
+          </div>
+          <div class="erp-list">
+            ${stmt.rows.map((r) => `
+              <div class="erp-card" style="margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                  <div class="erp-item-main">
+                    <div class="erp-item-title">${esc(r.feeType)}</div>
+                    <div class="erp-item-meta"><span>Due: <b>${esc(r.dueAmount)}</b></span><span>Paid: <b>${esc(r.receivedAmount)}</b></span></div>
+                  </div>
+                  <span class="erp-pill ${/complete/i.test(r.status) ? 'success' : 'warn'}">${esc(r.status)}</span>
+                </div>
+                ${(r.receipt && r.receipt !== '—') || r.receiptUrl ? `
+                  <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-subtle);">
+                    <span>${esc(r.receipt || 'Receipt')} · ${esc(r.date)}</span>
+                    ${r.receiptUrl ? `<button class="erp-btn erp-btn-sm" type="button" data-open-receipt="${esc(r.receiptUrl)}" data-receipt-no="${esc(r.receipt)}" data-receipt-title="${esc(r.feeType)}" data-receipt-meta="${esc(`${r.receivedAmount ? 'Paid ' + r.receivedAmount : ''}${r.date ? ' · ' + r.date : ''}`)}">Receipt</button>` : ''}
+                  </div>
+                ` : ''}
+              </div>
+            `).join('') || `<div class="erp-card erp-empty">No fee records found.</div>`}
+          </div>
+        ` : ''}
+
+        ${tab === 'transactions' ? `
+          ${!ctx.minimalMode && txnBars.length ? `
+            <div class="erp-card">
+              <div class="erp-card-header"><h3 class="erp-card-title">Recent Payments</h3></div>
+              ${ERP.Charts.verticalBars(txnBars, 100)}
+            </div>
+          ` : ''}
+          <div class="erp-list">
+            ${txns.map((t) => `
+              <div class="erp-card" style="margin-bottom:0;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div class="erp-item-main">
+                    <div class="erp-item-title">${esc(t.feeType)} · ₹${esc(t.receivedAmount || t.amount)}</div>
+                    <div class="erp-item-meta"><span>${esc(t.date)}</span><span>${esc(t.mode)}</span></div>
+                  </div>
+                  <span class="erp-pill ${/succ/i.test(t.status) ? 'success' : 'danger'}">${esc(t.status)}</span>
+                </div>
+                ${t.receiptUrl ? `<div style="margin-top:8px;text-align:right;"><button class="erp-btn erp-btn-sm" type="button" data-open-receipt="${esc(t.receiptUrl)}" data-receipt-no="${esc(t.receipt || t.trxnId)}" data-receipt-title="${esc(t.feeType)}" data-receipt-meta="${esc(`₹${t.receivedAmount || t.amount} · ${t.date}`)}">Receipt ${esc(t.receipt)}</button></div>` : ''}
+              </div>
+            `).join('') || `<div class="erp-card erp-empty">No transactions found.</div>`}
+          </div>
+        ` : ''}
+
+        ${tab === 'caution' ? `<div class="erp-card"><p style="margin:0;color:var(--text-muted)">${esc(caution)}</p></div>` : ''}
+      </div>
+    `;
+  };
+  Views.transactions = (ctx) => Views.fees(ctx, 'transactions');
+  Views['caution-money'] = (ctx) => Views.fees(ctx, 'caution');
+
+  // 7. NOTICES, HOLIDAYS, MESSAGES
+  Views.renderNoticesList = function (ctx) {
+    const items = ctx.data.notices || [];
+    const deleted = new Set(ctx.deletedNotices || []);
+    const q = (ctx.ui.noticeQ || '').toLowerCase();
+    const filtered = items.filter((n) => {
+      if (deleted.has(noticeKey(n))) return false;
+      return !q || `${n.title} ${n.date}`.toLowerCase().includes(q);
+    });
+    return filtered.map((n, idx) => {
+      const k = noticeKey(n);
+      return `
+        <div class="erp-list-item clickable ${idx === 0 && !q ? 'is-featured' : ''}" data-open-notice="${esc(n.href)}" data-title="${esc(n.title)}" data-date="${esc(n.date)}" data-notice-key="${esc(k)}">
+          <div class="erp-list-icon">${ERP.icon('bell', 16)}</div>
+          <div class="erp-item-main">
+            <p class="erp-item-title">${esc(n.title)}</p>
+            <div class="erp-item-meta"><span class="erp-pill primary">${esc(n.date)}</span></div>
+          </div>
+          <button class="erp-icon-del" type="button" data-delete-notice="${esc(k)}" aria-label="Delete notice" title="Delete notice">${ERP.icon('trash', 15)}</button>
+          ${ERP.icon('chevronRight', 16)}
+        </div>
+      `;
+    }).join('') || `<div class="erp-card erp-empty">No matching notices.</div>`;
+  };
+
+  Views.notice = function (ctx) {
+    const dash = ctx.data.dashboard || { dueFees: [], callouts: [] };
+    const urgentFees = ERP.Schedule.getUrgentFees(dash.dueFees || [], 7);
+    const callouts = dash.callouts || [];
+    const hasImportant = urgentFees.length > 0 || callouts.length > 0;
+    const deletedSet = new Set(ctx.deletedNotices || []);
+    const deletedCount = (ctx.data.notices || []).filter((n) => deletedSet.has(noticeKey(n))).length;
+
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">Notices</h1><p class="erp-subtitle">Important tasks, circulars &amp; exam timetables</p>${!ctx.minimalMode && ERP.titleMotif ? ERP.titleMotif() : ''}</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            ${deletedCount > 0 ? `<button class="erp-btn erp-btn-sm" type="button" data-restore-notices>Restore (${deletedCount})</button>` : ''}
+            <button class="erp-btn erp-btn-sm" data-route="holiday">${ERP.icon('calendar', 14)} Holidays</button>
+          </div>
+        </div>
+
+        ${hasImportant ? `
+          <div class="erp-card" style="border-color:rgba(239,68,68,0.35);">
+            <div class="erp-card-header" style="margin-bottom:10px;">
+              <h3 class="erp-card-title" style="color:var(--danger);">${ERP.icon('shield', 16)} Important Tasks</h3>
+              <span class="erp-pill danger">${urgentFees.length + callouts.length}</span>
+            </div>
+
+            ${urgentFees.length ? `
+              <div class="erp-list" style="margin-bottom:${callouts.length ? '10px' : '0'};">
+                ${urgentFees.map((f) => `
+                  <div class="erp-list-item" style="background:var(--danger-soft);border-color:rgba(239,68,68,0.28);">
+                    <div class="erp-item-main">
+                      <p class="erp-item-title">${esc(f.title)}</p>
+                      <div class="erp-item-meta"><span class="erp-pill danger">${esc(f.urgencyLabel)}</span><span>Last Date: ${esc(f.lastDate)}</span></div>
+                    </div>
+                    ${f.payUrl
+                      ? `<a class="erp-btn erp-btn-primary erp-btn-sm" href="${esc(f.payUrl)}" target="_blank" rel="noopener">${esc(f.actionLabel || 'Pay')}</a>`
+                      : `<span class="erp-pill warn">${esc(f.actionLabel || 'Due')}</span>`}
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            ${callouts.map((c) => {
+              const target = c.href || '';
+              let mappedRoute = '';
+              if (target.startsWith('#/')) mappedRoute = target.slice(2);
+              else if (target) {
+                try { mappedRoute = ERP.PATH_TO_ROUTE[new URL(target, 'https://erp.skit.ac.in').pathname] || ''; } catch (_) {}
+              }
+              return `<div class="erp-callout" data-route="${esc(mappedRoute || 'abc-id')}">
+                <span>${esc(c.text)}</span>
+                ${ERP.icon('chevronRight', 15)}
+              </div>`;
+            }).join('')}
+          </div>
+        ` : ''}
+
+        <div class="erp-toolbar">
+          <div class="erp-input-wrap erp-toolbar-grow">
+            ${ERP.icon('search', 16)}
+            <input class="erp-input" type="search" placeholder="Search notices..." value="${esc(ctx.ui.noticeQ || '')}" data-bind-input="noticeQ" data-zone-target="notices-list">
+          </div>
+        </div>
+        <div class="erp-list" data-zone="notices-list">${Views.renderNoticesList(ctx)}</div>
+      </div>
+    `;
+  };
+
+  Views.holiday = function (ctx) {
+    const items = ctx.data.holidays || [];
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">Holidays</h1><p class="erp-subtitle">Official institute calendar</p></div>
+          <button class="erp-btn erp-btn-sm" data-route="notice">${ERP.icon('bell', 14)} Notices</button>
+        </div>
+        <div class="erp-list">
+          ${items.map((h) => `
+            <div class="erp-list-item">
+              <div class="erp-list-icon">${ERP.icon('calendar', 16)}</div>
+              <div class="erp-item-main">
+                <div class="erp-item-title">${esc(h.title)}</div>
+                <div class="erp-item-meta"><span class="erp-pill primary">${esc(h.from)}${h.to && h.to !== h.from ? ` → ${esc(h.to)}` : ''}</span></div>
+              </div>
+            </div>
+          `).join('') || `<div class="erp-card erp-empty">No holidays listed.</div>`}
+        </div>
+      </div>
+    `;
+  };
+
+  Views.renderConversationsList = function (ctx) {
+    const items = ctx.data.conversations || [];
+    const q = (ctx.ui.msgQ || '').toLowerCase();
+    const filtered = items.filter((m) => !q || `${m.sender} ${m.subject}`.toLowerCase().includes(q));
+    return filtered.map((m) => `
+      <div class="erp-list-item clickable" data-open-msg="${esc(m.href)}" data-title="${esc(m.subject)}">
+        ${avatarHtml('', m.sender)}
+        <div class="erp-item-main">
+          <p class="erp-item-title">${esc(m.subject || '(No subject)')}</p>
+          <div class="erp-item-meta"><span>From <b>${esc(m.sender)}</b></span><span>· ${esc(m.replies)} replies</span></div>
+        </div>
+        ${ERP.icon('chevronRight', 16)}
+      </div>
+    `).join('') || `<div class="erp-card erp-empty">No messages in this folder.</div>`;
+  };
+
+  Views.conversation = function (ctx) {
+    const folder = ctx.ui.msgFolder || 'inbox';
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header"><div><h1 class="erp-h1">Messages</h1><p class="erp-subtitle">Official college circulars & threads</p></div></div>
+        <div class="erp-tabs">
+          ${[['inbox', 'Inbox', '/conversation/index'], ['sent', 'Sent', '/conversation/sent'], ['trash', 'Trash', '/conversation/trash_msg']].map(([id, label, path]) => `
+            <button class="erp-tab ${folder === id ? 'active' : ''}" data-load-folder="${id}:${path}">${label}</button>
+          `).join('')}
+        </div>
+        <div class="erp-toolbar">
+          <div class="erp-input-wrap erp-toolbar-grow">
+            ${ERP.icon('search', 16)}
+            <input class="erp-input" type="search" placeholder="Search sender or subject..." value="${esc(ctx.ui.msgQ || '')}" data-bind-input="msgQ" data-zone-target="msg-list">
+          </div>
+        </div>
+        <div class="erp-list" data-zone="msg-list">${Views.renderConversationsList(ctx)}</div>
+      </div>
+    `;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

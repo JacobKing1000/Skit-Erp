@@ -1,0 +1,827 @@
+(function (root) {
+  const ERP = (root.SKIT_ERP = root.SKIT_ERP || {});
+  const Views = (ERP.Views = ERP.Views || {});
+  const { esc, avatarHtml } = ERP.UI;
+
+  // 8. PROFILE + DOCS + PASSWORD
+  Views.profile = function (ctx, forceTab) {
+    const tab = forceTab || ctx.ui.profTab || 'personal';
+    const prof = ctx.data.profile || { name: '', className: '', avatarUrl: '', sections: [] };
+    const docsData = ctx.data.docs || { docs: [], notesVal: '' };
+    const sections = prof.sections || [];
+    const hiddenPersonalRe = /\b(10th|12th)\b|biometric|remark\s*\(left\)|date\s*of\s*tc/i;
+    const personal = (sections[0] ? sections[0].items : []).filter(
+      (item) => !hiddenPersonalRe.test(item.label || '')
+    );
+    const parents = sections[1] ? sections[1].items : [];
+
+    return `
+      <section class="erp-navy-hero" style="padding-bottom:38px;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+          ${avatarHtml(prof.avatarUrl, prof.name)}
+          <h1 class="erp-navy-metric" style="font-size:22px;margin:0;">${esc(prof.name || 'Student Profile')}</h1>
+          ${!ctx.minimalMode && ERP.titleMotif ? ERP.titleMotif() : ''}
+          <div class="erp-navy-sub" style="margin:0;">${esc(prof.className || '')}</div>
+        </div>
+      </section>
+
+      <div class="erp-sheet">
+        <div class="erp-tabs">
+          <button class="erp-tab ${tab === 'personal' ? 'active' : ''}" data-set-state="profTab:personal">Personal</button>
+          <button class="erp-tab ${tab === 'parents' ? 'active' : ''}" data-set-state="profTab:parents">Parents</button>
+          <button class="erp-tab ${tab === 'docs' ? 'active' : ''}" data-set-state="profTab:docs" data-route="docs">Documents</button>
+          <button class="erp-tab ${tab === 'password' ? 'active' : ''}" data-set-state="profTab:password" data-route="password">Password</button>
+        </div>
+
+        ${tab === 'personal' ? `
+          <div class="erp-kv-grid">
+            ${personal.map((item) => `<div class="erp-kv"><div class="erp-kv-label">${esc(item.label)}</div><div class="erp-kv-val">${esc(item.value || '—')}</div></div>`).join('') || `<div class="erp-card erp-empty">Profile details load live on erp.skit.ac.in.</div>`}
+          </div>
+        ` : ''}
+
+        ${tab === 'parents' ? `
+          <div class="erp-kv-grid">
+            ${parents.map((item) => `<div class="erp-kv"><div class="erp-kv-label">${esc(item.label)}</div><div class="erp-kv-val">${esc(item.value || '—')}</div></div>`).join('') || `<div class="erp-card erp-empty">Parent details load live on erp.skit.ac.in.</div>`}
+          </div>
+        ` : ''}
+
+        ${tab === 'docs' ? `
+          <div class="erp-list" style="margin-bottom:12px;">
+            ${docsData.docs.map((d) => `
+              <div class="erp-list-item">
+                <div class="erp-list-icon">${ERP.icon('file', 16)}</div>
+                <div class="erp-item-main"><div class="erp-item-title">${esc(d.label)}</div></div>
+                <a class="erp-btn erp-btn-primary erp-btn-sm" href="${esc(d.url)}" target="_blank" rel="noopener">View</a>
+              </div>
+            `).join('') || `<div class="erp-card erp-empty">Admission documents appear here in Live Mode.</div>`}
+          </div>
+          <div class="erp-card">
+            <form data-erp-form="${esc(docsData.notesAction || '/admission/pending_doc_notes')}">
+              <div class="erp-form-group"><label class="erp-label">Pending Document Notes</label><textarea class="erp-textarea" name="notes" rows="3">${esc(docsData.notesVal || '')}</textarea></div>
+              <button class="erp-btn erp-btn-primary erp-btn-block" type="submit">Submit Notes</button>
+            </form>
+          </div>
+        ` : ''}
+
+        ${tab === 'password' ? `
+          <div class="erp-card">
+            <form data-erp-form="/signin/cpassword" data-validate-password>
+              <div class="erp-form-group"><label class="erp-label">Current Password</label><input class="erp-input" type="password" name="old_password" required></div>
+              <div class="erp-form-group"><label class="erp-label">New Password</label><input class="erp-input" type="password" name="new_password" required></div>
+              <div class="erp-form-group"><label class="erp-label">Confirm Password</label><input class="erp-input" type="password" name="re_password" required></div>
+              <button class="erp-btn erp-btn-primary erp-btn-block" type="submit">Update Password</button>
+            </form>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  };
+  Views.docs = (ctx) => Views.profile(ctx, 'docs');
+  Views.password = (ctx) => Views.profile(ctx, 'password');
+
+  // 9. EXAMINATIONS & OPEN ELECTIVE & MOOCS
+  Views.enrollment = function (ctx) {
+    const d = ctx.data.enrollment || {};
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header"><div><h1 class="erp-h1">RTU Enrollment Form</h1><p class="erp-subtitle">Official enrollment PDF & Exam Cell</p></div></div>
+        <div class="erp-card">
+          <div class="erp-item-title">Enrollment Form PDF</div>
+          <p class="erp-subtitle" style="margin-bottom:12px;">${esc(d.details || 'Exam Cell: examination@skit.ac.in')}</p>
+          ${d.pdfUrl ? `<a class="erp-btn erp-btn-primary erp-btn-block" href="${esc(d.pdfUrl)}" target="_blank" rel="noopener">${ERP.icon('download', 16)} ${esc(d.linkText || 'Download Form')}</a>` : `<span class="erp-pill">Available in Live Mode</span>`}
+        </div>
+      </div>
+    `;
+  };
+
+  Views.marksheets = function (ctx) {
+    const d = ctx.data.marksheets || {};
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header"><div><h1 class="erp-h1">RTU Marksheets</h1><p class="erp-subtitle">Provisional end-semester results</p></div></div>
+        <div class="erp-card">
+          <div class="erp-item-title">${esc(d.linkText || 'Provisional Semester Marksheet')}</div>
+          <p class="erp-subtitle" style="margin-bottom:12px;">${esc(d.details || 'Exam Cell: examination@skit.ac.in')}</p>
+          ${d.pdfUrl ? `<a class="erp-btn erp-btn-primary erp-btn-block" href="${esc(d.pdfUrl)}" target="_blank" rel="noopener">${ERP.icon('download', 16)} Open Marksheet PDF</a>` : `<span class="erp-pill">Available in Live Mode</span>`}
+        </div>
+      </div>
+    `;
+  };
+
+  Views['open-elective'] = function (ctx) {
+    const oe = ctx.data['open-elective'] || { summary: '', selection: '', status: '', syllabusUrl: '', courses: [] };
+    const seatBars = oe.courses.map((c) => {
+      const m = c.rawText.match(/(\d+)\s*left/i);
+      const left = m ? parseInt(m[1], 10) : (c.checked ? 100 : 0);
+      return {
+        label: c.title,
+        pct: c.checked ? 100 : Math.min(100, left),
+        display: c.checked ? 'Your seat' : (m ? `${left} left` : 'Full'),
+        color: c.checked ? '#0066ff' : (left ? '#10b981' : '#94a3b8')
+      };
+    });
+
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">Open Elective</h1><p class="erp-subtitle">${esc(oe.summary)}</p></div>
+          ${oe.syllabusUrl ? `<a class="erp-btn erp-btn-sm" href="${esc(oe.syllabusUrl)}" target="_blank" rel="noopener">Syllabus</a>` : ''}
+        </div>
+        ${oe.status ? `<div class="erp-callout info">${esc(oe.status)}</div>` : ''}
+        <div class="erp-card">
+          <div class="erp-card-header"><h3 class="erp-card-title">Seat Availability</h3></div>
+          ${seatBars.length ? ERP.Charts.horizontalBars(seatBars) : `<div class="erp-empty">No courses listed.</div>`}
+        </div>
+      </div>
+    `;
+  };
+
+  Views.moocs = function (ctx) {
+    const tab = ctx.ui.moocTab || 'list';
+    const opts = ctx.data.moocsOpts || { agencies: [], semesters: [], months: [], categories: [] };
+    const table = (ctx.data.moocs && ctx.data.moocs.rows) ? ctx.data.moocs : { headers: [], rows: [] };
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">MOOCs Certificates</h1><p class="erp-subtitle">NPTEL / SWAYAM / mooKIT credits</p></div>
+          <button class="erp-btn erp-btn-primary erp-btn-sm" data-set-state="moocTab:upload">+ Upload</button>
+        </div>
+        <div class="erp-tabs">
+          <button class="erp-tab ${tab === 'list' ? 'active' : ''}" data-set-state="moocTab:list">Certificates</button>
+          <button class="erp-tab ${tab === 'upload' ? 'active' : ''}" data-set-state="moocTab:upload">Upload Form</button>
+        </div>
+        ${tab === 'list' ? `
+          <div class="erp-card">
+            ${table.rows.length ? `<div class="erp-table-wrap"><table class="erp-table">
+              <thead><tr>${table.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+              <tbody>${table.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c.text)}</td>`).join('')}</tr>`).join('')}</tbody>
+            </table></div>` : `<div class="erp-empty">No MOOCs certificates submitted yet.</div>`}
+          </div>
+        ` : `
+          <div class="erp-card">
+            <form data-erp-form="/moocs/add" enctype="multipart/form-data">
+              <div class="erp-form-group"><label class="erp-label">Initiative Agency</label><select class="erp-select" name="initiative_agency" required><option value="">Select</option>${(opts.agencies || []).map((o) => `<option value="${esc(o.value || o)}">${esc(o.label || o)}</option>`).join('')}</select></div>
+              <div class="erp-grid erp-grid-2">
+                <div class="erp-form-group"><label class="erp-label">Semester</label><select class="erp-select" name="semester" required><option value="">Select</option>${(opts.semesters || []).map((o) => `<option value="${esc(o.value || o)}">${esc(o.label || o)}</option>`).join('')}</select></div>
+                <div class="erp-form-group"><label class="erp-label">Month</label><select class="erp-select" name="month" required><option value="">Select</option>${(opts.months || []).map((o) => `<option value="${esc(o.value || o)}">${esc(o.label || o)}</option>`).join('')}</select></div>
+                <div class="erp-form-group"><label class="erp-label">Category</label><select class="erp-select" name="category" required><option value="">Select</option>${(opts.categories || []).map((o) => `<option value="${esc(o.value || o)}">${esc(o.label || o)}</option>`).join('')}</select></div>
+                <div class="erp-form-group"><label class="erp-label">Year</label><input class="erp-input" type="number" name="year" placeholder="2026" required></div>
+              </div>
+              <div class="erp-form-group"><label class="erp-label">Issue Date</label><input class="erp-input" type="text" name="issue_date" placeholder="DD-MM-YYYY" required></div>
+              <div class="erp-form-group"><label class="erp-label">Course Title</label><input class="erp-input" type="text" name="title" required></div>
+              <div class="erp-form-group"><label class="erp-label">Max Credit Earned</label><input class="erp-input" type="number" name="credit_earned" required></div>
+              <div class="erp-form-group"><label class="erp-label">Certificate (JPG/PNG &lt; 2MB)</label><input class="erp-input" type="file" name="attachment" accept=".jpg,.jpeg,.png" required></div>
+              <button class="erp-btn erp-btn-primary erp-btn-block" type="submit">Submit Certificate</button>
+            </form>
+          </div>
+        `}
+      </div>
+    `;
+  };
+
+  // 10. CAMPUS SERVICES: LAUNDRY, WIFI, EVENT QR (Reference Screen 3!), EVENT ACCESS, CONVEYANCE, PARKING
+  function parseCouponStartMs(c) {
+    const m = String((c && c.validity) || '').match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})/);
+    if (!m) return 0;
+    const t = Date.parse(`${m[1]} ${m[2]} ${m[3]}`);
+    return isNaN(t) ? 0 : t;
+  }
+
+  function getPreviousTwoCoupons(coupons, active) {
+    const nonActive = coupons.filter((c) => c !== active);
+    if (!nonActive.length) return new Set();
+    const activeIdx = active ? coupons.indexOf(active) : -1;
+    let prevList = [];
+    if (activeIdx === 0) {
+      prevList = nonActive.slice(0, 2);
+    } else if (activeIdx > 0 && activeIdx === coupons.length - 1) {
+      prevList = coupons.slice(Math.max(0, activeIdx - 2), activeIdx).reverse();
+    } else if (activeIdx > 0) {
+      const firstDate = parseCouponStartMs(nonActive[0]);
+      const lastDate = parseCouponStartMs(nonActive[nonActive.length - 1]);
+      if (lastDate > firstDate) {
+        prevList = coupons.slice(Math.max(0, activeIdx - 2), activeIdx).reverse();
+      } else {
+        prevList = nonActive.slice(0, 2);
+      }
+    } else {
+      const firstDate = parseCouponStartMs(nonActive[0]);
+      const lastDate = parseCouponStartMs(nonActive[nonActive.length - 1]);
+      prevList = lastDate > firstDate ? nonActive.slice(-2).reverse() : nonActive.slice(0, 2);
+    }
+    return new Set(prevList);
+  }
+
+  Views.laundry = function (ctx) {
+    const coupons = ctx.data.laundry || [];
+    const active = coupons.find((c) => c.status === 'active');
+    const prevTwoSet = getPreviousTwoCoupons(coupons, active);
+    const filter = ctx.ui.laundryFilter || 'all';
+    const history = coupons.filter((c) => c !== active && (filter === 'all' || c.status === filter));
+
+    return `
+      <section class="erp-navy-hero" style="padding-bottom:38px;">
+        <div class="erp-navy-eyebrow">${ctx.isLive ? 'Active Laundry Coupon' : 'Laundry Coupon (Preview Mode)'}</div>
+        <h1 class="erp-navy-metric" style="letter-spacing:0.12em;">${esc((active && active.code) || '------')}</h1>
+        ${!ctx.minimalMode && ERP.titleMotif ? ERP.titleMotif() : ''}
+        <div class="erp-navy-sub" style="margin-bottom:10px;">${esc((active && (active.validity || active.rawText)) || 'No active coupon')}</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          ${active && active.code ? `<button class="erp-btn erp-btn-sm erp-btn-primary" data-copy="${esc(active.code)}">${ERP.icon('copy', 14)} Copy Code</button>` : ''}
+          ${ctx.isLive
+            ? `<button class="erp-btn erp-btn-sm" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.25);" data-refresh-route="laundry">${ERP.icon('refresh', 14)} Refresh</button>`
+            : `<button class="erp-btn erp-btn-sm" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.25);" data-route="install">Connect Live ERP</button>`}
+        </div>
+      </section>
+
+      <div class="erp-sheet">
+        <div class="erp-tabs">
+          ${['all', 'used', 'expired'].map((f) => `
+            <button class="erp-tab ${filter === f ? 'active' : ''}" data-set-state="laundryFilter:${f}">${f === 'all' ? 'All' : f === 'used' ? 'Used' : 'Expired'}</button>
+          `).join('')}
+        </div>
+
+        <div class="erp-list">
+          ${history.map((c) => {
+            const showPrevCode = filter === 'all' && prevTwoSet.has(c);
+            return `
+              <div class="erp-list-item ${showPrevCode ? 'is-featured' : ''}">
+                <div class="erp-list-icon">${ERP.icon('shirt', 16)}</div>
+                <div class="erp-item-main">
+                  <div class="erp-item-title">${esc(c.validity || 'Coupon')}</div>
+                  <div class="erp-item-meta">${esc(c.rawText)}</div>
+                  ${showPrevCode ? `
+                    <div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <span style="font-size:11px;font-weight:700;color:var(--text-subtle);">Token Code:</span>
+                      ${c.code
+                        ? `<button class="erp-token-code" type="button" data-copy="${esc(c.code)}" title="Copy token code">${ERP.icon('copy', 12)} ${esc(c.code)}</button>`
+                        : `<span class="erp-pill">Unavailable</span>`}
+                    </div>
+                  ` : ''}
+                </div>
+                <span class="erp-pill ${c.status === 'used' ? 'primary' : 'danger'}">${c.status === 'used' ? 'Used' : 'Expired'}</span>
+              </div>
+            `;
+          }).join('') || `<div class="erp-card erp-empty">No coupon records.</div>`}
+        </div>
+      </div>
+    `;
+  };
+
+  Views.renderWifiRules = function (ctx) {
+    const val = ctx.ui.wifiDraft || '';
+    const rules = [
+      ['Minimum 10 characters', val.length >= 10],
+      ['At least 1 lowercase (a-z)', /[a-z]/.test(val)],
+      ['At least 1 uppercase (A-Z)', /[A-Z]/.test(val)],
+      ['At least 1 number (0-9)', /[0-9]/.test(val)],
+      ['At least 1 symbol (@$!%*?&)', /[@$!%*?&]/.test(val)]
+    ];
+    return rules.map(([label, ok]) => `
+      <div class="erp-list-item" style="padding:9px 12px;">
+        <span style="font-size:12.5px;font-weight:700;color:${ok ? 'var(--success)' : 'var(--text-muted)'}">${ok ? '✓' : '○'} ${esc(label)}</span>
+      </div>
+    `).join('');
+  };
+
+  Views.wifi = function (ctx) {
+    const prof = ctx.data.profile || { sections: [] };
+    const uname = (ctx.data.wifiUser || ((prof.sections && prof.sections[0] && prof.sections[0].items.find((i) => /username/i.test(i.label))) || {}).value || 'student').toLowerCase();
+    const val = ctx.ui.wifiDraft || '';
+
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">Campus Wi-Fi</h1><p class="erp-subtitle">Sophos password reset</p></div>
+          <a class="erp-btn erp-btn-primary erp-btn-sm" href="http://192.168.1.1:8090/" target="_blank" rel="noopener">LAN Login</a>
+        </div>
+        <div class="erp-card">
+          <form data-erp-form="/wifi">
+            <div class="erp-form-group"><label class="erp-label">Wi-Fi Username</label><input class="erp-input" type="text" name="username" value="${esc(uname)}" readonly></div>
+            <div class="erp-form-group"><label class="erp-label">New Password</label><input class="erp-input" type="password" name="password" value="${esc(val)}" data-bind-input="wifiDraft" data-zone-target="wifi-rules" required placeholder="Enter Sophos password"></div>
+            <button class="erp-btn erp-btn-primary erp-btn-block" type="submit">Reset Password</button>
+          </form>
+        </div>
+        <div class="erp-card">
+          <div class="erp-card-header"><h3 class="erp-card-title">Password Checklist</h3></div>
+          <div class="erp-list" data-zone="wifi-rules">${Views.renderWifiRules(ctx)}</div>
+        </div>
+      </div>
+    `;
+  };
+
+  // Modeled directly after Screen 3 in the reference screenshot!
+  Views['event-qr'] = function (ctx) {
+    const q = ctx.data['event-qr'] || {};
+    return `
+      <div class="erp-qr-screen" style="margin:6px 14px 20px;">
+        <h2 style="margin:0 0 6px;font-size:20px;font-weight:800;">Gate Pass QR Code</h2>
+        <p style="margin:0;font-size:12.5px;color:rgba(255,255,255,0.7);">Show this QR at campus gate if physical ID card is unavailable</p>
+
+        <div class="erp-qr-viewfinder">
+          <span class="erp-qr-corner tl"></span>
+          <span class="erp-qr-corner tr"></span>
+          <span class="erp-qr-corner bl"></span>
+          <span class="erp-qr-corner br"></span>
+          <div class="erp-qr-inner">
+            ${q.qrSrc
+              ? `<img src="${esc(q.qrSrc)}" alt="Gate QR">`
+              : `<div style="width:190px;height:190px;display:grid;place-items:center;color:#475569;font-size:12.5px;padding:12px;">Live student QR renders here after signing in at erp.skit.ac.in</div>`}
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px;">
+          <span style="width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.45);display:grid;place-items:center;">✓</span>
+          <span style="font-size:12.5px;color:rgba(255,255,255,0.85);font-weight:600;">${esc(q.infoText || 'Digital Gate Pass Ready')}</span>
+        </div>
+      </div>
+    `;
+  };
+
+  Views['event-access'] = function (ctx) {
+    const tbl = ctx.data['event-access'] || { headers: ['Sr', 'Event', 'Status', 'Actions'], rows: [] };
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">Event Access</h1><p class="erp-subtitle">Event passes & permissions</p></div>
+          <button class="erp-btn erp-btn-primary erp-btn-sm" data-route="event-qr">My QR</button>
+        </div>
+        <div class="erp-card">
+          ${tbl.rows.length ? `<div class="erp-table-wrap"><table class="erp-table">
+            <thead><tr>${tbl.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+            <tbody>${tbl.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c.text)}</td>`).join('')}</tr>`).join('')}</tbody>
+          </table></div>` : `<div class="erp-empty">No active event passes found.</div>`}
+        </div>
+      </div>
+    `;
+  };
+
+  Views.conveyance = function (ctx) {
+    const routes = ctx.data.conveyanceRoutes || [];
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header"><div><h1 class="erp-h1">Conveyance / Bus</h1><p class="erp-subtitle">Choose route & pickup point</p></div></div>
+        <div class="erp-card">
+          <form data-erp-form="/fee/conveyance_apply">
+            <div class="erp-form-group"><label class="erp-label">Select Route</label><select class="erp-select" name="route" required><option value="">Choose route...</option>${routes.map((r) => `<option value="${esc(r.value || r)}">${esc(r.label || r)}</option>`).join('')}</select></div>
+            <div class="erp-form-group"><label class="erp-label">Pickup Point</label><input class="erp-input" type="text" name="pickuppoint" maxlength="50" required placeholder="Nearest landmark"></div>
+            <button class="erp-btn erp-btn-primary erp-btn-block" type="submit">Submit Application</button>
+          </form>
+        </div>
+      </div>
+    `;
+  };
+
+  Views.parking = function (ctx) {
+    const tbl = ctx.data.parking || { headers: ['Vehicle', 'Type', 'Model', 'Owner', 'Status'], rows: [] };
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">Parking Pass</h1><p class="erp-subtitle">One 2-Wheeler pass per student</p></div>
+          <a class="erp-btn erp-btn-sm" href="https://erp.skit.ac.in/uploads/parkingpass_notice20210201.pdf" target="_blank">Notice</a>
+        </div>
+        <div class="erp-card">
+          <form data-erp-form="/parkingpass">
+            <div class="erp-form-group"><label class="erp-label">Vehicle Number</label><input class="erp-input" type="text" name="vehiclenumber" required placeholder="RJ14XX0000"></div>
+            <div class="erp-form-group"><label class="erp-label">Type</label><select class="erp-select" name="vehicletype"><option value="2-Wheeler">2-Wheeler</option></select></div>
+            <div class="erp-form-group"><label class="erp-label">Model</label><input class="erp-input" type="text" name="vehiclemodel" required></div>
+            <div class="erp-form-group"><label class="erp-label">Owner Name</label><input class="erp-input" type="text" name="vehicleowner" required></div>
+            <div class="erp-form-group"><label class="erp-label">Phone</label><input class="erp-input" type="tel" name="phone" required></div>
+            <button class="erp-btn erp-btn-primary erp-btn-block" type="submit">Request Pass</button>
+          </form>
+        </div>
+        <div class="erp-card">
+          ${tbl.rows.length ? `<div class="erp-table-wrap"><table class="erp-table">
+            <thead><tr>${tbl.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+            <tbody>${tbl.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c.text)}</td>`).join('')}</tr>`).join('')}</tbody>
+          </table></div>` : `<div class="erp-empty">No passes requested yet.</div>`}
+        </div>
+      </div>
+    `;
+  };
+
+  // 11. FEEDBACK, GRIEVANCES, OD, ANTI-RAGGING, ABC ID
+  Views.feedback = function (ctx) {
+    const recips = ctx.data.feedbackRecipients || [
+      { value: 'Canteen', label: 'Miscellaneous - Canteen' },
+      { value: 'Hostel', label: 'Miscellaneous - Hostel' },
+      { value: 'Library', label: 'Miscellaneous - Library' },
+      { value: 'Mess', label: 'Miscellaneous - Mess' },
+      { value: 'Infrastructure', label: 'Miscellaneous - Infrastructure' },
+      { value: 'ERP', label: 'Miscellaneous - ERP' }
+    ];
+    const q = (ctx.ui.fbSearch || '').toLowerCase();
+    const filtered = recips.filter((r) => !q || r.label.toLowerCase().includes(q));
+    const rating = ctx.ui.fbRating || '';
+
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">Feedback</h1><p class="erp-subtitle">Anonymous faculty & facility rating</p></div>
+          <button class="erp-btn erp-btn-sm" data-route="feedback-sem">Sem End</button>
+        </div>
+        <div class="erp-card">
+          <form data-erp-form="/feedback/index">
+            <div class="erp-form-group"><label class="erp-label">Search Recipient</label><input class="erp-input" type="search" placeholder="Filter faculty or facility..." value="${esc(ctx.ui.fbSearch || '')}" data-bind-input="fbSearch"></div>
+            <div class="erp-form-group"><label class="erp-label">Recipient (${filtered.length})</label><select class="erp-select" name="teacher" required><option value="">Select...</option>${filtered.slice(0, 120).map((r) => `<option value="${esc(r.value)}">${esc(r.label)}</option>`).join('')}</select></div>
+            <div class="erp-form-group">
+              <label class="erp-label">Rating (0–5)</label>
+              <input type="hidden" name="rating" value="${esc(rating)}">
+              <div class="erp-rating-row">
+                ${[['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']].map(([v, lbl]) => `
+                  <button type="button" class="erp-rate-btn ${rating === v ? 'active' : ''}" data-set-state="fbRating:${v}">${lbl}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div class="erp-form-group"><label class="erp-label">Comments (Optional)</label><textarea class="erp-textarea" name="message" rows="3"></textarea></div>
+            <button class="erp-btn erp-btn-primary erp-btn-block" type="submit" name="submit" value="send">Send Feedback</button>
+          </form>
+        </div>
+      </div>
+    `;
+  };
+
+  Views['feedback-sem'] = function (ctx) {
+    const semTab = ctx.ui.semFbTab || 'theory';
+    const d = ctx.data.feedbackSem || { theory: [], lab: [], theoryCriteria: [], labCriteria: [] };
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">Semester Feedback</h1><p class="erp-subtitle">Phone-friendly rating cards</p></div>
+        </div>
+        <div class="erp-tabs">
+          ${[['theory', 'Theory'], ['lab', 'Labs'], ['curriculum', 'Curriculum'], ['institute', 'Institute']].map(([id, lbl]) => `
+            <button class="erp-tab ${semTab === id ? 'active' : ''}" data-set-state="semFbTab:${id}">${lbl}</button>
+          `).join('')}
+        </div>
+        ${(semTab === 'lab' ? d.lab : d.theory).map((c) => `
+          <div class="erp-card">
+            <div class="erp-card-header"><div><div class="erp-item-title">${esc(c.course)}</div><div class="erp-subtitle">${esc(c.faculty)}</div></div><span class="erp-pill primary">Avg 4/5</span></div>
+            <div class="erp-list">
+              ${(semTab === 'lab' ? d.labCriteria : d.theoryCriteria).map((crit, idx) => `
+                <div class="erp-list-item"><span style="font-size:12.5px;flex:1;">${idx + 1}. ${esc(crit)}</span><span class="erp-pill success">${c.ratings[idx] || 4}/5</span></div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  };
+
+  Views.grievance = function (ctx) {
+    const tab = ctx.ui.grievTab || 'list';
+    const cats = ctx.data.grievanceCategories || [];
+    const tbl = ctx.data.grievance || { headers: ['#', 'Category', 'Grievance', 'Reply', 'Status'], rows: [] };
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">Grievances</h1><p class="erp-subtitle">Submit & track complaints</p></div>
+          <button class="erp-btn erp-btn-primary erp-btn-sm" data-set-state="grievTab:add">+ New</button>
+        </div>
+        <div class="erp-tabs">
+          <button class="erp-tab ${tab === 'list' ? 'active' : ''}" data-set-state="grievTab:list">History</button>
+          <button class="erp-tab ${tab === 'add' ? 'active' : ''}" data-set-state="grievTab:add">Submit</button>
+        </div>
+        ${tab === 'list' ? `<div class="erp-card">${tbl.rows.length ? `<div class="erp-table-wrap"><table class="erp-table"><thead><tr>${tbl.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${tbl.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c.text)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<div class="erp-empty">No grievances filed.</div>`}</div>`
+          : `<div class="erp-card"><form data-erp-form="/grievance/add">
+              <div class="erp-form-group"><label class="erp-label">Grievance Category *</label><select class="erp-select" name="category" required><option value="">Select category</option>${cats.map((c) => `<option value="${esc(c.value || c)}">${esc(c.label || c)}</option>`).join('')}</select></div>
+              <div class="erp-form-group"><label class="erp-label">Details *</label><textarea class="erp-textarea" name="content" rows="4" required></textarea></div>
+              <button class="erp-btn erp-btn-primary erp-btn-block" type="submit">Submit Grievance</button>
+            </form></div>`}
+      </div>
+    `;
+  };
+
+  Views.od = function (ctx) {
+    const tbl = ctx.data.od || { headers: ['Sr', 'Event', 'From', 'To', 'Status'], rows: [] };
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header"><div><h1 class="erp-h1">OD Leave</h1><p class="erp-subtitle">On-Duty leave status</p></div><a class="erp-btn erp-btn-primary erp-btn-sm" href="https://erp.skit.ac.in/od/apply" target="_blank">Apply</a></div>
+        <div class="erp-card">${tbl.rows.length ? `<div class="erp-table-wrap"><table class="erp-table"><thead><tr>${tbl.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${tbl.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c.text)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<div class="erp-empty">No OD applications submitted yet.</div>`}</div>
+      </div>
+    `;
+  };
+
+  Views.antiragging = function (ctx) {
+    const ar = ctx.data.antiragging || {};
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header"><div><h1 class="erp-h1">Anti-Ragging</h1><p class="erp-subtitle">UGC Undertaking Reference</p></div></div>
+        <div class="erp-card">
+          <p style="margin-top:0;font-weight:700;">${esc(ar.alertText || 'Submit or verify your UGC Anti-Ragging Reference Number.')}</p>
+          <form data-erp-form="/student/antiragging_upload">
+            <div class="erp-form-group"><label class="erp-label">Reference Number</label><input class="erp-input" type="text" name="nad_id" value="${esc(ar.nadId || '')}"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="erp-btn erp-btn-primary" type="submit">Save</button>
+              ${ar.pdfUrl ? `<a class="erp-btn" href="${esc(ar.pdfUrl)}" target="_blank">View PDF</a>` : ''}
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+  };
+
+  Views['abc-id'] = function (ctx) {
+    const abc = ctx.data['abc-id'] || {};
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header"><div><h1 class="erp-h1">Submit ABC ID</h1><p class="erp-subtitle">Academic Bank of Credits</p></div></div>
+        <div class="erp-card">
+          <p class="erp-subtitle" style="margin-top:0;margin-bottom:12px;">${esc(abc.bodyText || 'Enter your 12-digit ABC ID issued via DigiLocker.')}</p>
+          <form data-erp-form="/student/add_abc_id">
+            <div class="erp-form-group"><label class="erp-label">ABC ID *</label><input class="erp-input" type="number" name="nad_id" required placeholder="12-digit ABC ID"></div>
+            <button class="erp-btn erp-btn-primary erp-btn-block" type="submit">Submit ABC ID</button>
+          </form>
+        </div>
+      </div>
+    `;
+  };
+
+  // 12. RESOURCES & DIRECTORY
+  Views.gyandaan = function (ctx) {
+    const g = ctx.data.gyandaan || { subjects: [], topics: [], videoUrl: '' };
+    const q = (ctx.ui.gyanQ || '').toLowerCase();
+    const subjects = (g.subjects || []).filter((s) => !q || s.label.toLowerCase().includes(q));
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header"><div><h1 class="erp-h1">Gyandaan e-Lectures</h1><p class="erp-subtitle">Video lectures & library links</p></div></div>
+        <div class="erp-list" style="margin-bottom:12px;">
+          ${ERP.EXTERNAL_LINKS.slice(0, 2).map((l) => `
+            <a class="erp-list-item clickable" style="text-decoration:none;color:inherit;" href="${esc(l.url)}" target="_blank" rel="noopener">
+              <div class="erp-list-icon">${ERP.icon(l.icon, 16)}</div>
+              <div class="erp-item-main"><div class="erp-item-title">${esc(l.title)}</div><div class="erp-item-meta">${esc(l.note)}</div></div>
+              ${ERP.icon('external', 15)}
+            </a>
+          `).join('')}
+        </div>
+        <div class="erp-card">
+          <div class="erp-form-group"><label class="erp-label">Filter Subject</label><input class="erp-input" type="search" placeholder="Search subject..." value="${esc(ctx.ui.gyanQ || '')}" data-bind-input="gyanQ"></div>
+          <div class="erp-form-group"><label class="erp-label">Subject</label><select class="erp-select" data-gyan-subject><option value="">Select a Subject</option>${subjects.map((s) => `<option value="${esc(s.value)}" ${s.selected ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}</select></div>
+          <div class="erp-form-group"><label class="erp-label">Topic</label><select class="erp-select" data-gyan-topic><option value="">Select a Topic</option>${(g.topics || []).map((t) => `<option value="${esc(t.value)}" ${t.selected ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select></div>
+          ${g.videoUrl ? `<div class="erp-video-box"><iframe src="${esc(g.videoUrl)}" allowfullscreen></iframe></div>` : `<div class="erp-empty">Pick a Subject & Topic to watch at 16:9.</div>`}
+        </div>
+      </div>
+    `;
+  };
+
+  Views.tpcell = function (ctx) {
+    const tbl = ctx.data.tpcell || { headers: ['ID', 'Company', 'Address', 'Status', 'Action'], rows: [] };
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header"><div><h1 class="erp-h1">TP Cell Letters</h1><p class="erp-subtitle">Summer training & internship letters</p></div></div>
+        <div class="erp-card">${tbl.rows.length ? `<div class="erp-table-wrap"><table class="erp-table"><thead><tr>${tbl.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${tbl.rows.map((r) => `<tr>${r.map((c) => c.href ? `<td><a class="erp-btn erp-btn-primary erp-btn-sm" href="${esc(c.href)}" target="_blank">${esc(c.text || 'PDF')}</a></td>` : `<td>${esc(c.text)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<div class="erp-empty">No letters requested yet.</div>`}</div>
+      </div>
+    `;
+  };
+
+  Views.renderDirectoryList = function (ctx, isStaff) {
+    const dir = (isStaff ? ctx.data.staff : ctx.data.teacher) || { active: [], inactive: [] };
+    const status = ctx.ui.dirStatus || 'active';
+    const q = (ctx.ui.dirQ || '').toLowerCase();
+    const list = (status === 'inactive' ? dir.inactive : dir.active) || [];
+    const filtered = list.filter((p) => !q || `${p.name} ${p.department} ${p.role}`.toLowerCase().includes(q));
+    return `
+      <div class="erp-list">
+        ${filtered.slice(0, 60).map((p) => `
+          <div class="erp-list-item">
+            ${avatarHtml('', p.name)}
+            <div class="erp-item-main">
+              <div class="erp-item-title">${esc(p.name)}</div>
+              <div class="erp-item-meta">${esc(p.department)} · ${esc(p.role)}</div>
+            </div>
+          </div>
+        `).join('') || `<div class="erp-card erp-empty">No matches.</div>`}
+      </div>
+      ${filtered.length > 60 ? `<p class="erp-subtitle" style="text-align:center;margin-top:8px;">Showing 60 of ${filtered.length}</p>` : ''}
+    `;
+  };
+
+  Views.teacher = function (ctx, isStaff) {
+    const dir = (isStaff ? ctx.data.staff : ctx.data.teacher) || { active: [], inactive: [] };
+    const status = ctx.ui.dirStatus || 'active';
+    const list = (status === 'inactive' ? dir.inactive : dir.active) || [];
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">${isStaff ? 'Staff' : 'Teachers'}</h1><p class="erp-subtitle">${list.length} members</p></div>
+          <button class="erp-btn erp-btn-sm" data-route="${isStaff ? 'teacher' : 'staff'}">${isStaff ? 'Teachers' : 'Staff'}</button>
+        </div>
+        <div class="erp-toolbar">
+          <div class="erp-input-wrap erp-toolbar-grow">
+            ${ERP.icon('search', 16)}
+            <input class="erp-input" type="search" placeholder="Search name, dept..." value="${esc(ctx.ui.dirQ || '')}" data-bind-input="dirQ" data-zone-target="${isStaff ? 'staff-list' : 'teacher-list'}">
+          </div>
+          <div class="erp-tabs" style="margin:0;padding:0;">
+            <button class="erp-tab ${status === 'active' ? 'active' : ''}" data-set-state="dirStatus:active">Active</button>
+            <button class="erp-tab ${status === 'inactive' ? 'active' : ''}" data-set-state="dirStatus:inactive">Inactive</button>
+          </div>
+        </div>
+        <div data-zone="${isStaff ? 'staff-list' : 'teacher-list'}">${Views.renderDirectoryList(ctx, isStaff)}</div>
+      </div>
+    `;
+  };
+  Views.staff = (ctx) => Views.teacher(ctx, true);
+
+  // 13. SETTINGS & APPEARANCE
+  Views.settings = function (ctx) {
+    const mode = ctx.themeMode || 'auto';
+    const palette = ctx.themePalette || 'classic';
+    const minimal = !!ctx.minimalMode;
+    const sysDark = !!ctx.systemDark;
+    const themes = ERP.THEMES || [];
+    const activeThemeMeta = themes.find((x) => x.id === palette) || themes[0];
+    const animeStyles = ERP.ANIME_STYLES || [];
+    const activeStyle = ctx.animeStyle || 'swords';
+    const activeWp = ctx.wallpaperId || activeStyle;
+    const hasCustomWp = !!ctx.customWallpaper;
+
+    return `
+      <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
+        <div class="erp-page-header">
+          <div><h1 class="erp-h1">Settings</h1><p class="erp-subtitle">Themes, backgrounds, auto dark &amp; minimal UI</p>${!minimal && ERP.titleMotif ? ERP.titleMotif() : ''}</div>
+          <button class="erp-btn erp-btn-sm" data-open-modal="search">${ERP.icon('grid', 14)} Apps</button>
+        </div>
+
+        <div class="erp-card">
+          <div class="erp-card-header">
+            <h3 class="erp-card-title">${ERP.icon('moon', 16)} Theme Mode</h3>
+            <span class="erp-pill primary">${mode === 'auto' ? `System · ${sysDark ? 'Dark' : 'Light'}` : (mode === 'dark' ? 'Dark' : 'Light')}</span>
+          </div>
+          <div class="erp-tabs" style="margin-bottom:6px;">
+            <button class="erp-tab ${mode === 'auto' ? 'active' : ''}" style="flex:1;text-align:center;" type="button" data-set-theme-mode="auto">${ERP.icon('monitor', 13)} Auto (System)</button>
+            <button class="erp-tab ${mode === 'light' ? 'active' : ''}" style="flex:1;text-align:center;" type="button" data-set-theme-mode="light">${ERP.icon('sun', 13)} Light</button>
+            <button class="erp-tab ${mode === 'dark' ? 'active' : ''}" style="flex:1;text-align:center;" type="button" data-set-theme-mode="dark">${ERP.icon('moon', 13)} Dark</button>
+          </div>
+          <p class="erp-subtitle" style="margin:6px 0 0;">
+            ${mode === 'auto'
+              ? `Automatically switches between Light and Dark to match your device (${sysDark ? 'Dark' : 'Light'} active right now).`
+              : `Locked to ${mode === 'dark' ? 'Dark' : 'Light'} mode regardless of device setting.`}
+          </p>
+        </div>
+
+        <div class="erp-card">
+          <div class="erp-card-header">
+            <h3 class="erp-card-title">${ERP.icon('palette', 16)} Themes</h3>
+            <span class="erp-pill">${themes.length} themes</span>
+          </div>
+          <div class="erp-theme-grid">
+            ${themes.map((th) => `
+              <button class="erp-theme-card ${palette === th.id ? 'active' : ''}" type="button" data-set-palette="${esc(th.id)}">
+                <span class="erp-theme-swatch" style="background:${esc(th.swatch)};">
+                  <span class="erp-theme-dot" style="background:${esc(th.accent)};"></span>
+                </span>
+                <span style="min-width:0;flex:1;">
+                  <div style="font-size:12.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(th.name)}</div>
+                  <div style="font-size:11px;color:var(--text-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(th.desc)}</div>
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        ${activeThemeMeta && activeThemeMeta.supportsWallpaper ? `
+          <div class="erp-card">
+            <div class="erp-card-header">
+              <h3 class="erp-card-title">${ERP.icon('image', 16)} Default Options</h3>
+              <span class="erp-pill primary">${esc((animeStyles.find((s) => s.id === activeStyle) || animeStyles[0]).name)}</span>
+            </div>
+            <div class="erp-wp-grid">
+              ${animeStyles.map((st) => {
+                const isActive = activeWp !== 'own' ? activeStyle === st.id : activeStyle === st.id;
+                const isWpSelected = activeWp === st.id;
+                return `
+                  <button class="erp-wp-card ${isWpSelected || (activeWp === 'own' && activeStyle === st.id) ? 'active' : ''}" type="button" data-set-anime-style="${esc(st.id)}">
+                    <span class="erp-wp-thumb" style="background-image:${st.css};">
+                      <span class="erp-wp-icon" style="background:${esc(st.accent)};">${ERP.icon(st.icon, 14)}</span>
+                    </span>
+                    <span class="erp-wp-name">${esc(st.name)}</span>
+                    <span class="erp-wp-sub">${esc(st.fxName)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div>
+                <div class="erp-item-title" style="font-size:13px;">Own</div>
+                <div class="erp-item-meta" style="font-size:11.5px;">Use your own custom wallpaper with Manga UI</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                ${hasCustomWp ? `<button class="erp-btn erp-btn-sm ${activeWp === 'own' ? 'erp-btn-primary' : ''}" type="button" data-set-wallpaper="own">${ERP.icon('image', 13)} Use Own</button>` : ''}
+                <label class="erp-btn erp-btn-primary erp-btn-sm" style="cursor:pointer;">
+                  ${ERP.icon('upload', 13)} ${hasCustomWp ? 'Change' : 'Upload Own'}
+                  <input type="file" accept="image/*" data-upload-wallpaper style="display:none;">
+                </label>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="erp-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <div style="min-width:0;flex:1;">
+              <div class="erp-item-title">Minimal Mode</div>
+              <div class="erp-item-meta">Simpler, flatter UI without charts, timeline strips, or extra decorations</div>
+            </div>
+            <button class="erp-switch ${minimal ? 'is-on' : ''}" type="button" data-toggle-minimal aria-pressed="${minimal ? 'true' : 'false'}" aria-label="Toggle Minimal Mode"></button>
+          </div>
+        </div>
+
+        ${!minimal ? `
+          <div class="erp-card">
+            <div class="erp-card-header"><h3 class="erp-card-title">Preferences</h3></div>
+            <div class="erp-list">
+              <div class="erp-list-item">
+                <div class="erp-item-main">
+                  <div class="erp-item-title">4-Min Class Venue Alerts</div>
+                  <div class="erp-item-meta">Lock-screen notification before each class</div>
+                </div>
+                <button class="erp-switch ${ctx.alertsEnabled ? 'is-on' : ''}" type="button" data-toggle-alerts aria-pressed="${ctx.alertsEnabled ? 'true' : 'false'}" aria-label="Toggle Class Alerts"></button>
+              </div>
+              <button class="erp-list-item clickable" type="button" data-open-modal="edit-shortcuts">
+                <div class="erp-item-main">
+                  <div class="erp-item-title">Edit Dashboard Icons</div>
+                  <div class="erp-item-meta">Customize the 4 quick-action shortcuts on Dashboard</div>
+                </div>
+                ${ERP.icon('chevronRight', 16)}
+              </button>
+              ${ctx.isLive ? `
+                <button class="erp-list-item clickable" type="button" data-classic-toggle>
+                  <div class="erp-item-main">
+                    <div class="erp-item-title">Switch to Classic ERP</div>
+                    <div class="erp-item-meta">Temporarily view the original SKIT ERP web interface</div>
+                  </div>
+                  ${ERP.icon('external', 16)}
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        ` : ''}
+
+        ${(() => {
+          const upMeta = ERP.APP_UPDATE || { versionCode: 2, versionName: '1.1.0' };
+          const u = ctx.updateState || {};
+          const repoVal = ctx.updateRepo || upMeta.defaultRepo || '';
+          const rem = u.remote || null;
+          const pct = Math.max(0, Math.min(100, Number(u.progress) || 0));
+          return `
+            <div class="erp-card">
+              <div class="erp-card-header">
+                <h3 class="erp-card-title">${ERP.icon('download', 16)} App Updates</h3>
+                <span class="erp-pill ${u.available ? 'primary' : ''}">v${esc(upMeta.versionName)}${u.available && rem ? ` → v${esc(rem.versionName)}` : ''}</span>
+              </div>
+              <div class="erp-list" style="margin-bottom:10px;">
+                <div class="erp-list-item">
+                  <div class="erp-item-main">
+                    <div class="erp-item-title">${u.available && rem ? `Update Available: v${esc(rem.versionName)}` : (u.checking ? 'Checking repository...' : 'Check GitHub Repo for Updates')}</div>
+                    <div class="erp-item-meta">${esc(u.statusText || (rem && rem.notes) || (repoVal ? `Source: ${repoVal}` : 'Set GitHub repo (owner/repo) to receive live app updates'))}</div>
+                  </div>
+                  <button class="erp-btn erp-btn-sm ${u.checking ? '' : 'erp-btn-primary'}" type="button" data-check-update ${u.checking ? 'disabled' : ''}>${u.checking ? 'Checking...' : 'Check Now'}</button>
+                </div>
+              </div>
+              ${u.status === 'downloading' || u.status === 'installing' ? `
+                <div style="margin-bottom:10px;">
+                  <div class="erp-progress-track" style="height:8px;border-radius:999px;background:var(--bg-muted);overflow:hidden;">
+                    <div style="height:100%;width:${pct}%;background:var(--electric);transition:width 0.2s ease;"></div>
+                  </div>
+                  <div style="font-size:11.5px;color:var(--text-subtle);margin-top:4px;">${pct}% · ${esc(u.statusText || 'Downloading update...')}</div>
+                </div>
+              ` : ''}
+              ${u.available ? `
+                <button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-install-update style="margin-bottom:10px;">
+                  ${ERP.icon('download', 15)} ${u.status === 'permission' ? 'Allow &amp; Install Update' : (u.status === 'downloading' ? 'Downloading...' : `Download &amp; Install v${esc((rem && rem.versionName) || '')}`)}
+                </button>
+              ` : ''}
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input id="erp-update-repo-input" class="erp-input" type="text" placeholder="username/SKIT-ERP-Plus" value="${esc(repoVal)}" data-bind-input="updateRepoDraft" style="flex:1;">
+                <button class="erp-btn erp-btn-sm" type="button" data-save-update-repo>Save Repo</button>
+              </div>
+            </div>
+          `;
+        })()}
+      </div>
+    `;
+  };
+
+  // 14. LIVE MODE & INSTALL
+  Views.install = function (ctx) {
+    return `
+      <section class="erp-navy-hero" style="padding-bottom:38px;">
+        <div class="erp-navy-eyebrow">Universal SKIT ERP App</div>
+        <h1 class="erp-navy-metric" style="font-size:22px;">${ctx.isLive ? 'Live Mode Active' : 'Connect Any Account'}</h1>
+        <div class="erp-navy-sub" style="margin-bottom:0;">Works for every student after normal sign-in on erp.skit.ac.in</div>
+      </section>
+      <div class="erp-sheet">
+        <div class="erp-card">
+          <div class="erp-card-header"><h3 class="erp-card-title">How It Works For All Users</h3></div>
+          <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
+            Sign in normally at <code>erp.skit.ac.in</code> (passing Cloudflare Turnstile). Once logged in, SKIT ERP++ mounts automatically and parses <b>your own</b> timetable, marks, fees, notices, and QR pass live.
+          </p>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <a class="erp-btn erp-btn-primary" href="https://erp.skit.ac.in/signin/index" target="_blank" rel="noopener">${ERP.icon('external', 15)} Open Official Login</a>
+            ${ctx.isLive ? `<button class="erp-btn erp-btn-danger" data-classic-toggle>Switch to Classic ERP</button>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

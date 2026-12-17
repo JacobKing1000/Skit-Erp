@@ -1,0 +1,2425 @@
+(function (root) {
+  const ERP = (root.SKIT_ERP = root.SKIT_ERP || {});
+  const { esc } = ERP.UI;
+
+  const State = {
+    route: 'dashboard',
+    isLive: false,
+    isOnline: typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
+    modal: null,
+    themeMode: localStorage.getItem('skit_erp_theme_mode') || localStorage.getItem('skit_erp_theme') || 'auto',
+    themePalette: (() => {
+      const saved = localStorage.getItem('skit_erp_theme_palette') || 'classic';
+      if (saved === 'ios' || saved === 'glass') return 'apple';
+      return ['classic', 'apple', 'anime'].includes(saved) ? saved : 'classic';
+    })(),
+    animeStyle: (() => {
+      const saved = localStorage.getItem('skit_erp_anime_style') || 'swords';
+      return ['swords', 'cars', 'mecha', 'ninja'].includes(saved) ? saved : 'swords';
+    })(),
+    wallpaperId: localStorage.getItem('skit_erp_wallpaper') || 'swords',
+    customWallpaper: localStorage.getItem('skit_erp_custom_bg') || '',
+    minimalMode: localStorage.getItem('skit_erp_minimal') === '1',
+    updateRepo: localStorage.getItem('skit_erp_update_repo') || (ERP.APP_UPDATE && ERP.APP_UPDATE.defaultRepo) || '',
+    updateState: {
+      checking: false,
+      available: false,
+      status: 'idle',
+      progress: 0,
+      statusText: '',
+      remote: null,
+      notifiedVersion: null
+    },
+    deletedNotices: (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('skit_erp_deleted_notices') || '[]');
+        return Array.isArray(saved) ? saved : [];
+      } catch (_) {
+        return [];
+      }
+    })(),
+    alertsEnabled: localStorage.getItem('skit_erp_alerts') !== '0',
+    heroTiles: (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('skit_erp_hero_tiles') || 'null');
+        if (Array.isArray(saved) && saved.length === 4) return saved;
+      } catch (_) {}
+      return (ERP.DEFAULT_HERO_TILES || ['routine', 'marks', 'event-qr', '__all_apps__']).slice();
+    })(),
+    shell: { notifCount: 0, msgCount: 0, topNotices: [] },
+    data: {},
+    loading: {},
+    ui: {
+      menuFilter: '',
+      editTileSlot: 0
+    }
+  };
+
+  const darkMq = (typeof window !== 'undefined' && typeof window.matchMedia === 'function')
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
+
+  function isSystemDark() {
+    if (typeof root !== 'undefined' && root.SKITAndroid && typeof root.SKITAndroid.isSystemDark === 'function') {
+      try {
+        return !!root.SKITAndroid.isSystemDark();
+      } catch (_) {}
+    }
+    return !!(darkMq && darkMq.matches);
+  }
+
+  function getResolvedTheme() {
+    if (State.themeMode === 'auto') return isSystemDark() ? 'dark' : 'light';
+    return State.themeMode === 'dark' ? 'dark' : 'light';
+  }
+
+  let lastAnimRoute = null;
+  let routeAnimUntil = 0;
+  let lastAnimModal = null;
+  let modalAnimUntil = 0;
+
+  function resolveActiveWallpaperCss(palette) {
+    const palMeta = (ERP.THEMES || []).find((p) => p.id === palette);
+    if (!palMeta || !palMeta.supportsWallpaper) return '';
+    const wpId = State.wallpaperId || State.animeStyle || 'swords';
+    if ((wpId === 'own' || wpId === 'custom') && State.customWallpaper) {
+      return `url("${State.customWallpaper}")`;
+    }
+    const styles = ERP.ANIME_STYLES || ERP.WALLPAPERS || [];
+    const found = styles.find((w) => w.id === State.animeStyle) || styles[0];
+    return found ? found.css : '';
+  }
+
+  function applyTheme() {
+    const resolved = getResolvedTheme();
+    const palette = ['classic', 'apple', 'anime'].includes(State.themePalette) ? State.themePalette : 'classic';
+    const animeStyle = ['swords', 'cars', 'mecha', 'ninja'].includes(State.animeStyle) ? State.animeStyle : 'swords';
+    State.themePalette = palette;
+    State.animeStyle = animeStyle;
+    ERP.iconPack = (palette === 'anime' && !State.minimalMode) ? animeStyle : 'default';
+
+    const rootEl = document.getElementById('skit-erp-plus-root') || document.documentElement;
+    rootEl.setAttribute('data-theme', resolved);
+    rootEl.setAttribute('data-palette', palette);
+    if (palette === 'anime') rootEl.setAttribute('data-anime-style', animeStyle);
+    else if (typeof rootEl.removeAttribute === 'function') rootEl.removeAttribute('data-anime-style');
+    rootEl.classList.toggle('is-minimal', !!State.minimalMode);
+
+    const wpCss = resolveActiveWallpaperCss(palette);
+    if (rootEl.style && typeof rootEl.style.setProperty === 'function') {
+      if (wpCss) rootEl.style.setProperty('--erp-wallpaper', wpCss);
+      else rootEl.style.removeProperty('--erp-wallpaper');
+    }
+
+    document.documentElement.setAttribute('data-theme', resolved);
+    document.documentElement.setAttribute('data-palette', palette);
+    if (palette === 'anime') document.documentElement.setAttribute('data-anime-style', animeStyle);
+    else if (typeof document.documentElement.removeAttribute === 'function') document.documentElement.removeAttribute('data-anime-style');
+    document.documentElement.classList.toggle('is-minimal', !!State.minimalMode);
+
+    localStorage.setItem('skit_erp_theme_mode', State.themeMode);
+    localStorage.setItem('skit_erp_theme', resolved);
+    localStorage.setItem('skit_erp_theme_palette', palette);
+    localStorage.setItem('skit_erp_anime_style', animeStyle);
+    localStorage.setItem('skit_erp_wallpaper', State.wallpaperId || '');
+    localStorage.setItem('skit_erp_minimal', State.minimalMode ? '1' : '0');
+
+    let statusHex = resolved === 'dark' ? '#000000' : '#040d2e';
+    let navHex = resolved === 'dark' ? '#000000' : '#ffffff';
+    let lightStatus = false;
+    let lightNav = resolved !== 'dark';
+
+    if (palette === 'apple') {
+      statusHex = resolved === 'dark' ? '#030712' : '#eef4ff';
+      navHex = resolved === 'dark' ? '#070b18' : '#e0f2fe';
+      lightStatus = resolved !== 'dark';
+      lightNav = resolved !== 'dark';
+    } else if (palette === 'anime') {
+      const st = (ERP.ANIME_STYLES || []).find((s) => s.id === animeStyle);
+      statusHex = (st && st.statusBar) || '#1a0616';
+      navHex = resolved === 'dark' ? '#0b0614' : '#fffcf5';
+      lightStatus = false;
+      lightNav = resolved !== 'dark';
+    }
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', statusHex);
+    if (root.SKITAndroid) {
+      if (typeof root.SKITAndroid.setBarColors === 'function') {
+        try { root.SKITAndroid.setBarColors(statusHex, navHex, lightStatus, lightNav); } catch (_) {}
+      } else if (typeof root.SKITAndroid.setSystemBars === 'function') {
+        try { root.SKITAndroid.setSystemBars(resolved === 'dark'); } catch (_) {}
+      }
+      if (googleWorkspaceBooted && typeof root.SKITAndroid.updateGoogleTheme === 'function') {
+        try { root.SKITAndroid.updateGoogleTheme(resolved === 'dark', buildGoogleWorkspaceThemeCss()); } catch (_) {}
+      }
+    }
+  }
+
+  let googleWorkspaceBooted = false;
+
+  function buildGoogleWorkspaceThemeCss() {
+    const resolved = getResolvedTheme();
+    const isDark = resolved === 'dark';
+    const pal = State.themePalette || 'classic';
+    const animeAccents = { swords: '#e11d48', cars: '#ea580c', mecha: '#0284c7', ninja: '#7c3aed' };
+    let bg = isDark ? '#000000' : '#f4f7fc';
+    let accent = isDark ? '#3b82f6' : '#0066ff';
+
+    if (pal === 'apple') {
+      bg = isDark ? '#050a19' : '#eef4ff';
+      accent = isDark ? '#38bdf8' : '#007aff';
+    } else if (pal === 'anime') {
+      accent = animeAccents[State.animeStyle] || '#e11d48';
+      bg = isDark ? '#0b0614' : '#fffbf0';
+    }
+
+    // Surgical, non-destructive theme CSS: relies on WebView AlgorithmicDarkening + clean GM3 tokens so layout never clusters
+    return `
+      :root {
+        color-scheme: ${isDark ? 'dark' : 'light'} !important;
+        accent-color: ${accent} !important;
+        --gm3-sys-color-primary: ${accent};
+        --mdc-theme-primary: ${accent};
+      }
+      html, body {
+        background-color: ${bg};
+      }
+      ::-webkit-scrollbar { width: 0; height: 0; display: none; }
+    `;
+  }
+
+  function syncNativeGoogleView() {
+    if (!root.SKITAndroid || typeof root.SKITAndroid.showGoogleView !== 'function') return;
+    const isGoogleRoute = State.route === 'gmail' || State.route === 'classroom';
+    const hiddenByOverlay = !!State.modal || !!document.getElementById('erp-nyan-overlay') || !State.isOnline;
+    if (!isGoogleRoute || hiddenByOverlay || !State.isLive) {
+      if (typeof root.SKITAndroid.hideGoogleView === 'function') {
+        try { root.SKITAndroid.hideGoogleView(); } catch (_) {}
+      }
+      return;
+    }
+    const stageEl = document.querySelector('#skit-erp-plus-root [data-google-stage]');
+    if (!stageEl || typeof stageEl.getBoundingClientRect !== 'function') return;
+    const rect = stageEl.getBoundingClientRect();
+    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) ? window.devicePixelRatio : 1;
+    const vh = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : (rect.bottom || 800);
+    const topPx = Math.max(0, Math.round(rect.top * dpr));
+    const bottomPx = Math.max(0, Math.round((vh - rect.bottom) * dpr));
+    const url = stageEl.getAttribute('data-google-url') || (State.route === 'classroom' ? 'https://classroom.google.com/' : 'https://mail.google.com/');
+    const isDark = getResolvedTheme() === 'dark';
+    googleWorkspaceBooted = true;
+    try {
+      root.SKITAndroid.showGoogleView(State.route, url, topPx, bottomPx, isDark, buildGoogleWorkspaceThemeCss());
+    } catch (_) {}
+  }
+
+  function getActiveNotifications() {
+    const raw = (State.data.notices && State.data.notices.length)
+      ? State.data.notices
+      : ((State.data.dashboard && State.data.dashboard.recentNotices) || []);
+    const deleted = new Set(State.deletedNotices || []);
+    return raw.filter((n) => !deleted.has(ERP.UI.noticeKey(n)));
+  }
+
+  function getActiveCallouts() {
+    const raw = (State.data.dashboard && State.data.dashboard.callouts) || [];
+    const deleted = new Set(State.deletedNotices || []);
+    return raw.filter((c) => {
+      const k = ERP.UI.calloutKey ? ERP.UI.calloutKey(c) : '';
+      return k && !deleted.has(k);
+    });
+  }
+
+  function parseRepoSpec(spec) {
+    const s = String(spec || '').trim().replace(/\.git$/i, '').replace(/\/+$/, '');
+    if (!s) return null;
+    const ghMatch = s.match(/github\.com\/([^/\s]+)\/([^/\s]+)/i);
+    if (ghMatch) return `${ghMatch[1]}/${ghMatch[2]}`;
+    const shortMatch = s.match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
+    return shortMatch ? `${shortMatch[1]}/${shortMatch[2]}` : null;
+  }
+
+  async function checkForAppUpdate(manual = false) {
+    const repoSlug = parseRepoSpec(State.updateRepo || (ERP.APP_UPDATE && ERP.APP_UPDATE.defaultRepo));
+    if (!repoSlug) {
+      if (manual) toast('Enter your GitHub repo (owner/repo) in Settings -> App Updates');
+      State.updateState = { ...State.updateState, checking: false, statusText: 'Repository not configured yet.' };
+      if (manual) render();
+      return null;
+    }
+    const branch = (ERP.APP_UPDATE && ERP.APP_UPDATE.branch) || 'main';
+    const curCode = Number((ERP.APP_UPDATE && ERP.APP_UPDATE.versionCode) || 1);
+    const curName = String((ERP.APP_UPDATE && ERP.APP_UPDATE.versionName) || '1.0.0');
+    State.updateState = { ...State.updateState, checking: true, statusText: 'Checking GitHub repository...' };
+    if (manual) render();
+    try {
+      const url = `https://raw.githubusercontent.com/${repoSlug}/${branch}/version.json?t=${Date.now()}`;
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res || !res.ok) throw new Error(`HTTP ${(res && res.status) || 'error'}`);
+      const data = await res.json();
+      const remoteCode = Number(data.versionCode || 0);
+      const remoteName = String(data.versionName || '');
+      const isNewer = (remoteCode > curCode) || (remoteCode === curCode && remoteName && remoteName !== curName);
+      const apkUrl = data.apkUrl || `https://github.com/${repoSlug}/raw/${branch}/SKIT-ERP-Plus.apk`;
+      const remObj = {
+        versionCode: remoteCode,
+        versionName: remoteName || `Build ${remoteCode}`,
+        apkUrl,
+        notes: data.notes || data.releaseNotes || 'New update available from GitHub.',
+        publishedAt: data.publishedAt || ''
+      };
+      if (isNewer) {
+        State.updateState = {
+          ...State.updateState,
+          checking: false,
+          available: true,
+          status: 'available',
+          statusText: `Update v${remObj.versionName} ready to install`,
+          remote: remObj
+        };
+        if (State.updateState.notifiedVersion !== remObj.versionName) {
+          State.updateState.notifiedVersion = remObj.versionName;
+          toast(`Update v${remObj.versionName} available — tap Bell to install!`);
+          if (ERP.Schedule && typeof ERP.Schedule.fireSystemNotification === 'function') {
+            ERP.Schedule.fireSystemNotification(
+              `SKIT ERP++ Update v${remObj.versionName}`,
+              remObj.notes,
+              `app-update-${remObj.versionName}`
+            );
+          }
+        }
+      } else {
+        State.updateState = {
+          ...State.updateState,
+          checking: false,
+          available: false,
+          status: 'up_to_date',
+          statusText: `You are on the latest version (v${curName})`,
+          remote: remObj
+        };
+        if (manual) toast(`Up to date (v${curName})`);
+      }
+      render();
+      return State.updateState;
+    } catch (err) {
+      State.updateState = {
+        ...State.updateState,
+        checking: false,
+        status: 'error',
+        statusText: `Update check failed (${err && err.message ? err.message : 'offline'})`
+      };
+      if (manual) toast(State.updateState.statusText);
+      render();
+      return null;
+    }
+  }
+
+  function startAppUpdateInstall() {
+    const u = State.updateState;
+    if (!u || !u.remote || !u.remote.apkUrl) {
+      toast('No update package URL found.');
+      return;
+    }
+    if (root.SKITAndroid && typeof root.SKITAndroid.downloadAndInstallUpdate === 'function') {
+      if (u.status === 'permission' && typeof root.SKITAndroid.installPendingUpdate === 'function') {
+        root.SKITAndroid.installPendingUpdate();
+        return;
+      }
+      State.updateState = { ...u, status: 'downloading', progress: 2, statusText: 'Starting download...' };
+      render();
+      try {
+        root.SKITAndroid.downloadAndInstallUpdate(u.remote.apkUrl, u.remote.versionName || '');
+      } catch (err) {
+        toast('Could not launch updater');
+      }
+    } else {
+      window.open(u.remote.apkUrl, '_blank', 'noopener');
+    }
+  }
+
+  root.__SKIT_UPDATE_STATE__ = function (status, progress, msg) {
+    State.updateState = {
+      ...State.updateState,
+      status: status || 'idle',
+      progress: Number(progress) || 0,
+      statusText: msg || ''
+    };
+    if (status === 'error' && msg) toast(msg);
+    render();
+  };
+
+  root.__SKIT_ON_GOOGLE_STATE__ = function (canGoBack) {
+    const next = !!canGoBack;
+    if (State.ui.googleCanGoBack !== next) {
+      State.ui.googleCanGoBack = next;
+      const btn = document.querySelector('.erp-gwrap-bar [data-google-nav="back"]');
+      if (btn) {
+        btn.disabled = !next;
+        btn.classList.toggle('is-dim', !next);
+      }
+    }
+  };
+
+  let netCheckInFlight = null;
+  function setOnlineState(online) {
+    const next = !!online;
+    if (State.isOnline !== next) {
+      State.isOnline = next;
+      render();
+    }
+  }
+  ERP.setOnline = setOnlineState;
+
+  async function checkConnectivity(showToast = false) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setOnlineState(false);
+      if (showToast) toast('Offline — No internet connection');
+      return false;
+    }
+    if (!State.isLive) {
+      const online = typeof navigator !== 'undefined' ? navigator.onLine !== false : true;
+      setOnlineState(online);
+      if (showToast) toast(online ? 'Online' : 'Offline — No internet connection');
+      return online;
+    }
+    if (netCheckInFlight) return netCheckInFlight;
+    netCheckInFlight = (async () => {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 3500) : null;
+      try {
+        await fetch(`https://erp.skit.ac.in/?_net=${Date.now()}`, {
+          method: 'HEAD',
+          cache: 'no-store',
+          credentials: 'omit',
+          redirect: 'manual',
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        setOnlineState(true);
+        if (showToast) toast('Online — Connected to SKIT ERP');
+        return true;
+      } catch (_) {
+        setOnlineState(false);
+        if (showToast) toast('Offline — No internet connection');
+        return false;
+      } finally {
+        if (timer) clearTimeout(timer);
+        netCheckInFlight = null;
+      }
+    })();
+    return netCheckInFlight;
+  }
+
+  function getErpAttendanceSubjects() {
+    const primary = (State.ui.attTab === 'individual' ? State.data.attendanceAll : State.data.attendance) || {};
+    const secondary = (State.ui.attTab === 'individual' ? State.data.attendance : State.data.attendanceAll) || {};
+    let subs = ERP.AttendanceCalc.extractFromErpTable(primary.table);
+    if (!subs.length && secondary.table) {
+      subs = ERP.AttendanceCalc.extractFromErpTable(secondary.table);
+    }
+    return subs;
+  }
+
+  function recomputeAttendanceCalc() {
+    return ERP.AttendanceCalc.calculate({
+      subjects: getErpAttendanceSubjects(),
+      targetPct: State.ui.attTarget || 75,
+      isSummaryCentric: State.ui.attCalcMode === 'summary',
+      summarySim: State.ui.attSummarySim || {},
+      subjectSims: State.ui.attSubjectSims || {}
+    });
+  }
+
+  function toast(msg) {
+    let wrap = document.querySelector('.erp-toast-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'erp-toast-wrap';
+      document.body.appendChild(wrap);
+    }
+    const el = document.createElement('div');
+    el.className = 'erp-toast';
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+
+  function routeMeta(id) {
+    return ERP.ROUTES.find((r) => r.id === id) || ERP.ROUTES[0];
+  }
+
+  async function loadRouteData(routeId, force = false) {
+    if (!State.isLive) return;
+    if (State.loading[routeId]) return;
+
+    const alreadyLoaded = {
+      dashboard: () => !!State.data.dashboard,
+      routine: () => !!State.data.routine,
+      subject: () => !!State.data.subjects,
+      marks: () => !!State.data.marks,
+      notice: () => !!State.data.notices,
+      holiday: () => !!State.data.holidays,
+      conversation: () => !!State.data.conversations,
+      fees: () => !!State.data.feeStatement,
+      transactions: () => !!State.data.transactions,
+      'caution-money': () => State.data.cautionMoney !== undefined,
+      attendance: () => !!State.data.attendance,
+      'attendance-all': () => !!State.data.attendanceAll,
+      profile: () => !!State.data.profile,
+      docs: () => !!State.data.docs,
+      laundry: () => !!State.data.laundry,
+      teacher: () => !!State.data.teacher,
+      staff: () => !!State.data.staff,
+      'open-elective': () => !!State.data['open-elective'],
+      'event-qr': () => !!State.data['event-qr'],
+      'event-access': () => !!State.data['event-access'],
+      enrollment: () => !!State.data.enrollment,
+      marksheets: () => !!State.data.marksheets,
+      gyandaan: () => !!State.data.gyandaan
+    };
+
+    if (!force && alreadyLoaded[routeId] && alreadyLoaded[routeId]()) return;
+
+    const meta = routeMeta(routeId);
+    if (!meta || !meta.erpPath || meta.erpPath.startsWith('#')) return;
+
+    State.loading[routeId] = true;
+    render();
+    try {
+      const { doc, html } = await ERP.Parser.fetchPage(meta.erpPath);
+      ingestDocument(routeId, doc, html);
+    } catch (err) {
+      if (err && err.message === 'SESSION_EXPIRED') {
+        toast('Session expired — redirecting to SKIT Login...');
+        setTimeout(() => { location.href = 'https://erp.skit.ac.in/signin/index'; }, 900);
+      } else {
+        toast(`Could not load ${meta.title}: ${err.message || err}`);
+      }
+    } finally {
+      State.loading[routeId] = false;
+      render();
+    }
+  }
+
+  function ingestDocument(routeId, doc, rawHtml = '') {
+    try {
+      const shell = ERP.Parser.parseShell(doc);
+      if (shell.notifCount || shell.msgCount || shell.topNotices.length) {
+        State.shell = { ...State.shell, ...shell };
+      }
+    } catch (_) {}
+
+    switch (routeId) {
+      case 'dashboard':
+        State.data.dashboard = ERP.Parser.parseDashboard(doc);
+        // Also warm routine in background so Today's Schedule card on dashboard is populated!
+        if (State.isLive && !State.data.routine) {
+          ERP.Parser.fetchPage('/routine').then((r) => {
+            State.data.routine = ERP.Parser.parseRoutine(r.doc);
+            ERP.Schedule.syncAndroidNativeAlarms(State.data.routine, State.alertsEnabled);
+            render();
+          }).catch(() => {});
+        }
+        break;
+      case 'routine':
+        State.data.routine = ERP.Parser.parseRoutine(doc);
+        ERP.Schedule.syncAndroidNativeAlarms(State.data.routine, State.alertsEnabled);
+        break;
+      case 'profile':
+        State.data.profile = ERP.Parser.parseProfile(doc);
+        break;
+      case 'docs':
+        State.data.docs = ERP.Parser.parseDocs(doc);
+        break;
+      case 'subject':
+        State.data.subjects = ERP.Parser.parseSubjects(doc);
+        break;
+      case 'marks':
+        State.data.marks = ERP.Parser.parseMarks(doc);
+        break;
+      case 'notice':
+        State.data.notices = ERP.Parser.parseNotices(doc);
+        if (State.isLive && !State.data.dashboard) {
+          ERP.Parser.fetchPage('/dashboard/index').then((r) => {
+            State.data.dashboard = ERP.Parser.parseDashboard(r.doc);
+            render();
+          }).catch(() => {});
+        }
+        break;
+      case 'holiday':
+        State.data.holidays = ERP.Parser.parseHolidays(doc);
+        break;
+      case 'conversation':
+        State.data.conversations = ERP.Parser.parseConversations(doc);
+        break;
+      case 'fees':
+        State.data.feeStatement = ERP.Parser.parseFeeStatement(doc);
+        break;
+      case 'transactions':
+        State.data.transactions = ERP.Parser.parseTransactions(doc);
+        break;
+      case 'caution-money':
+        State.data.cautionMoney = (doc.body && doc.body.textContent || rawHtml).trim();
+        break;
+      case 'attendance':
+        State.data.attendance = ERP.Parser.parseAttendance(doc);
+        if (State.isLive && !State.data.attendanceAll) {
+          ERP.Parser.fetchPage('/reports/student_attendance_all').then((r) => {
+            State.data.attendanceAll = ERP.Parser.parseAttendance(r.doc);
+            if (State.ui.attCalcOpen) State.ui.attCalcResult = recomputeAttendanceCalc();
+            render();
+          }).catch(() => {});
+        }
+        if (State.ui.attCalcOpen) State.ui.attCalcResult = recomputeAttendanceCalc();
+        break;
+      case 'attendance-all':
+        State.data.attendanceAll = ERP.Parser.parseAttendance(doc);
+        if (State.ui.attCalcOpen) State.ui.attCalcResult = recomputeAttendanceCalc();
+        break;
+      case 'laundry':
+        State.data.laundry = ERP.Parser.parseLaundry(doc);
+        break;
+      case 'teacher':
+        State.data.teacher = ERP.Parser.parseDirectory(doc);
+        break;
+      case 'staff':
+        State.data.staff = ERP.Parser.parseDirectory(doc);
+        break;
+      case 'open-elective':
+        State.data['open-elective'] = ERP.Parser.parseOpenElective(doc);
+        break;
+      case 'event-qr':
+        State.data['event-qr'] = ERP.Parser.parseMyQr(doc);
+        break;
+      case 'event-access':
+        State.data['event-access'] = ERP.Parser.parseTablePage(doc, '#withoutBtn, table');
+        break;
+      case 'enrollment':
+        State.data.enrollment = ERP.Parser.parseExamPdfPage(doc);
+        break;
+      case 'marksheets':
+        State.data.marksheets = ERP.Parser.parseExamPdfPage(doc);
+        break;
+      case 'gyandaan':
+        State.data.gyandaan = ERP.Parser.parseGyandaan(doc);
+        break;
+      case 'feedback': {
+        const f = ERP.Parser.parseGenericFormPage(doc);
+        if (f.selects.teacher && f.selects.teacher.length) {
+          State.data.feedbackRecipients = f.selects.teacher;
+        }
+        break;
+      }
+      case 'grievance': {
+        State.data.grievance = ERP.Parser.parseTablePage(doc, '#example1, table');
+        if (State.isLive && !State.data.grievanceCategories) {
+          ERP.Parser.fetchPage('/grievance/add').then((r) => {
+            const f = ERP.Parser.parseGenericFormPage(r.doc);
+            const firstSel = Object.values(f.selects)[0];
+            if (firstSel && firstSel.length) {
+              State.data.grievanceCategories = firstSel;
+              render();
+            }
+          }).catch(() => {});
+        }
+        break;
+      }
+      case 'moocs': {
+        State.data.moocs = ERP.Parser.parseTablePage(doc, '#xscrollable, table');
+        if (State.isLive && !State.data.moocsOpts) {
+          ERP.Parser.fetchPage('/moocs/add').then((r) => {
+            const f = ERP.Parser.parseGenericFormPage(r.doc);
+            State.data.moocsOpts = {
+              agencies: f.selects.initiative_agency || [],
+              semesters: f.selects.semester || [],
+              months: f.selects.month || [],
+              categories: f.selects.category || []
+            };
+            render();
+          }).catch(() => {});
+        }
+        break;
+      }
+      case 'conveyance': {
+        const f = ERP.Parser.parseGenericFormPage(doc);
+        const firstSel = Object.values(f.selects)[0];
+        if (firstSel && firstSel.length) State.data.conveyanceRoutes = firstSel;
+        break;
+      }
+      case 'parking':
+        State.data.parking = ERP.Parser.parseTablePage(doc, '#example1, table');
+        break;
+      case 'od':
+        State.data.od = ERP.Parser.parseTablePage(doc, '#scrollable, table');
+        break;
+      case 'tpcell':
+        State.data.tpcell = ERP.Parser.parseTablePage(doc, '#withoutBtnSearch, table');
+        break;
+      case 'wifi': {
+        const u = doc.querySelector('input[name="username"]');
+        if (u && u.value) State.data.wifiUser = u.value;
+        break;
+      }
+      case 'antiragging': {
+        const f = ERP.Parser.parseGenericFormPage(doc);
+        const nad = doc.querySelector('#nad_id');
+        const pdf = doc.querySelector('a[href*=".pdf"]');
+        State.data.antiragging = {
+          alertText: f.alertText || 'Anti-Ragging Undertaking',
+          nadId: nad ? nad.value : '',
+          pdfUrl: pdf ? new URL(pdf.getAttribute('href'), 'https://erp.skit.ac.in').href : ''
+        };
+        break;
+      }
+      case 'abc-id': {
+        State.data['abc-id'] = ERP.Parser.parseGenericFormPage(doc);
+        break;
+      }
+    }
+  }
+
+  function navigate(routeId, preserveRoutineDay = false) {
+    if (!ERP.Views[routeId]) routeId = 'dashboard';
+    if (routeId === 'routine' && !preserveRoutineDay) {
+      State.ui.routineDay = null;
+    }
+    State.route = routeId;
+    State.modal = null;
+    if (!State.isLive && location.hash !== `#/${routeId}`) {
+      history.replaceState(null, '', `#/${routeId}`);
+    }
+    render();
+    loadRouteData(routeId);
+    const mainEl = document.querySelector('#skit-erp-plus-root .erp-main');
+    if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderSearchModalBody() {
+    const q = (State.ui.cmdQ || '').toLowerCase();
+    const minHidden = State.minimalMode ? new Set(['edit-shortcuts', 'install']) : null;
+    const hits = ERP.ROUTES.filter((r) => {
+      if (minHidden && minHidden.has(r.id)) return false;
+      return !q || `${r.title} ${r.category} ${r.keywords}`.toLowerCase().includes(q);
+    });
+    return `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <span class="erp-nav-group-label" style="padding:0;">All Apps (${hits.length})</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="erp-btn erp-btn-sm" data-route="settings">${ERP.icon('settings', 14)} Settings</button>
+          ${!State.minimalMode ? `<button class="erp-btn erp-btn-primary erp-btn-sm" data-open-modal="edit-shortcuts">${ERP.icon('grid', 14)} Edit Icons</button>` : ''}
+        </div>
+      </div>
+      <div class="erp-app-grid">
+        ${hits.map((r) => `
+          <button class="erp-app-tile" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
+            ${ERP.icon(r.icon, 21)}
+            <span>${esc(r.title)}</span>
+          </button>
+        `).join('')}
+      </div>
+      ${!State.minimalMode ? `
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+          <div class="erp-nav-group-label" style="padding-left:0;">External SKIT Portals</div>
+          <div class="erp-grid erp-grid-2" style="margin-top:6px;">
+            ${ERP.EXTERNAL_LINKS.map((l) => `
+              <a class="erp-list-item" style="text-decoration:none;color:inherit;" href="${esc(l.url)}" target="_blank" rel="noopener">
+                <div class="erp-item-main">
+                  <div class="erp-item-title">${esc(l.title)}</div>
+                  <div class="erp-item-meta">${esc(l.note)}</div>
+                </div>
+                ${ERP.icon('external', 15)}
+              </a>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+      ${State.isLive ? `
+        <div style="display:flex;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          ${!State.minimalMode ? `<button class="erp-btn erp-btn-sm" style="flex:1;" data-classic-toggle>Classic ERP</button>` : ''}
+          <a class="erp-btn erp-btn-danger erp-btn-sm" style="flex:1;" href="https://erp.skit.ac.in/signin/signout">${ERP.icon('logout', 14)} Log out</a>
+        </div>
+      ` : ''}
+    `;
+  }
+
+  function resolveShortcutMeta(id) {
+    if (id === '__all_apps__') return { id: '__all_apps__', title: 'All Apps', icon: 'grid' };
+    return ERP.ROUTES.find((x) => x.id === id && !x.isActionModal) || ERP.ROUTES[0];
+  }
+
+  function renderEditShortcutsBody() {
+    const slot = Number.isInteger(State.ui.editTileSlot) ? State.ui.editTileSlot : 0;
+    const q = (State.ui.shortcutQ || '').toLowerCase();
+    const options = [
+      { id: '__all_apps__', title: 'All Apps', category: 'Shortcut', icon: 'grid', keywords: 'apps drawer search' },
+      ...ERP.ROUTES.filter((r) => !r.isActionModal)
+    ].filter((r) => !q || `${r.title} ${r.category} ${r.keywords}`.toLowerCase().includes(q));
+
+    return `
+      <p class="erp-subtitle" style="margin:0 0 10px;">Tap a slot below, then choose which app icon to place on your Dashboard.</p>
+      <div style="background:var(--navy);border-radius:18px;padding:12px 10px;margin-bottom:14px;">
+        <div class="erp-action-tiles" style="gap:8px;">
+          ${State.heroTiles.map((tid, idx) => {
+            const meta = resolveShortcutMeta(tid);
+            const active = slot === idx;
+            return `<button class="erp-action-tile" data-select-tile-slot="${idx}">
+              <span class="erp-action-box" style="${active ? 'background:var(--electric);border-color:#93c5fd;box-shadow:0 0 0 3px rgba(0,102,255,0.45);' : ''}">${ERP.icon(meta.icon, 20)}</span>
+              <span>${idx + 1}. ${esc(meta.title.split(' ')[0])}</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="erp-input-wrap" style="margin-bottom:12px;">
+        ${ERP.icon('search', 15)}
+        <input class="erp-input" type="search" placeholder="Search app for Slot ${slot + 1}..." value="${esc(State.ui.shortcutQ || '')}" data-bind-input="shortcutQ" data-zone-target="shortcut-picker">
+      </div>
+
+      <div class="erp-app-grid" data-zone="shortcut-picker">
+        ${options.map((r) => {
+          const isSelected = State.heroTiles[slot] === r.id;
+          return `<button class="erp-app-tile" style="${isSelected ? 'border-color:var(--electric);background:var(--electric-soft);' : ''}" data-assign-tile="${esc(r.id)}">
+            ${ERP.icon(r.icon, 20)}
+            <span>${esc(r.title)}</span>
+          </button>`;
+        }).join('')}
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button class="erp-btn erp-btn-sm" style="flex:1;" data-reset-tiles>Reset Default</button>
+        <button class="erp-btn erp-btn-primary erp-btn-sm" style="flex:1;" data-close-modal>Done</button>
+      </div>
+    `;
+  }
+
+  function renderNotificationsModalBody() {
+    const notices = getActiveNotifications();
+    const callouts = getActiveCallouts();
+    const up = State.updateState || {};
+    const rem = up.remote || null;
+    return `
+      ${up.available && rem ? `
+        <div class="erp-card" style="padding:12px 13px;margin-bottom:12px;border-color:var(--electric);background:var(--electric-soft);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+            <div style="font-size:13.5px;font-weight:800;color:var(--text);">App Update Available · v${esc(rem.versionName)}</div>
+            <span class="erp-pill primary">New</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(rem.notes || 'Tap below to download and install the latest build from GitHub.')}</div>
+          ${up.status === 'downloading' ? `<div style="font-size:11.5px;font-weight:700;color:var(--electric);margin-bottom:8px;">Downloading... ${Number(up.progress) || 0}%</div>` : ''}
+          <button class="erp-btn erp-btn-primary erp-btn-sm erp-btn-block" type="button" data-install-update>
+            ${ERP.icon('download', 14)} ${up.status === 'permission' ? 'Allow &amp; Install Update' : (up.status === 'downloading' ? 'Downloading...' : 'Download &amp; Install Update')}
+          </button>
+        </div>
+      ` : ''}
+
+      <div class="erp-card" style="padding:11px 13px;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="min-width:0;">
+            <div class="erp-item-title" style="font-size:13.5px;">4-Min Class Venue Alerts</div>
+            <div class="erp-item-meta">${State.alertsEnabled ? 'Active · Notifies 4 min before each class' : 'Paused · Tap switch to enable'}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <button class="erp-btn erp-btn-sm" type="button" data-test-notif>Test</button>
+            <button class="erp-switch ${State.alertsEnabled ? 'is-on' : ''}" type="button" data-toggle-alerts aria-pressed="${State.alertsEnabled ? 'true' : 'false'}" aria-label="Toggle Class Alerts"></button>
+          </div>
+        </div>
+      </div>
+
+      ${callouts.length ? `
+        <div style="margin-bottom:12px;">
+          <div class="erp-nav-group-label" style="padding:0 0 6px;">Highlights (${callouts.length})</div>
+          <div class="erp-list">
+            ${callouts.map((c) => {
+              const txt = ERP.UI.calloutText(c);
+              const ck = ERP.UI.calloutKey(c);
+              const href = c && typeof c === 'object' ? c.href : '';
+              return `
+                <div class="erp-list-item">
+                  <span class="erp-list-icon">${ERP.icon('info', 15)}</span>
+                  <div class="erp-item-main">
+                    <div class="erp-item-title" style="font-size:13px;">${esc(txt)}</div>
+                    ${href ? `<a class="erp-btn erp-btn-sm" style="margin-top:6px;" href="${esc(href)}" target="_blank" rel="noopener">Open</a>` : ''}
+                  </div>
+                  ${ck ? `<button class="erp-icon-btn erp-icon-btn-light" style="width:28px;height:28px;flex-shrink:0;" type="button" data-delete-notice="${esc(ck)}" aria-label="Dismiss alert">${ERP.icon('close', 13)}</button>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <span class="erp-nav-group-label" style="padding:0;">Recent Notices (${notices.length})</span>
+        <button class="erp-btn erp-btn-primary erp-btn-sm" type="button" data-route="notice">All Notices</button>
+      </div>
+
+      <div class="erp-list">
+        ${notices.slice(0, 6).map((n) => {
+          const nk = ERP.UI.noticeKey(n);
+          return `
+            <div class="erp-list-item clickable" data-open-notice="${esc(n.href || '#notice')}" data-title="${esc(n.title || 'Notice')}" data-date="${esc(n.date || '')}" data-notice-key="${esc(nk)}">
+              <span class="erp-list-icon">${ERP.icon('bell', 16)}</span>
+              <div class="erp-item-main">
+                <div class="erp-item-title">${esc(n.title || 'Circular / Notice')}</div>
+                ${n.date ? `<div class="erp-item-meta">${esc(n.date)}</div>` : ''}
+              </div>
+              <button class="erp-icon-btn erp-icon-btn-light" style="width:30px;height:30px;color:var(--danger);flex-shrink:0;" type="button" data-delete-notice="${esc(nk)}" aria-label="Delete notice">${ERP.icon('trash', 14)}</button>
+            </div>
+          `;
+        }).join('') || `<div class="erp-empty" style="padding:18px 10px;">No active college notices right now.</div>`}
+      </div>
+    `;
+  }
+
+  function renderModal() {
+    if (!State.modal) return '';
+    const m = State.modal;
+    if (m.type === 'notifications') {
+      return `
+        <div class="erp-modal-backdrop" data-close-backdrop>
+          <div class="erp-modal">
+            <div class="erp-modal-head">
+              <h3 class="erp-card-title">${ERP.icon('bell', 17)} Notifications &amp; Notices</h3>
+              <button class="erp-icon-btn erp-icon-btn-light" data-close-modal aria-label="Close">${ERP.icon('close', 18)}</button>
+            </div>
+            <div class="erp-modal-body" data-zone="notifications-body">
+              ${renderNotificationsModalBody()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    if (m.type === 'edit-shortcuts') {
+      return `
+        <div class="erp-modal-backdrop" data-close-backdrop>
+          <div class="erp-modal">
+            <div class="erp-modal-head">
+              <h3 class="erp-card-title">${ERP.icon('grid', 17)} Edit Dashboard Icons</h3>
+              <button class="erp-icon-btn erp-icon-btn-light" data-close-modal aria-label="Close">${ERP.icon('close', 18)}</button>
+            </div>
+            <div class="erp-modal-body" data-zone="edit-shortcuts-body">
+              ${renderEditShortcutsBody()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    if (m.type === 'search') {
+      return `
+        <div class="erp-modal-backdrop" data-close-backdrop>
+          <div class="erp-modal">
+            <div class="erp-modal-head">
+              <div class="erp-input-wrap" style="flex:1;">
+                ${ERP.icon('search', 16)}
+                <input id="erp-cmd-input" class="erp-input" type="search" placeholder="Jump to any ERP module or action..." value="${esc(State.ui.cmdQ || '')}" data-bind-input="cmdQ" data-zone-target="cmd-results">
+              </div>
+              <button class="erp-icon-btn erp-icon-btn-light" data-close-modal aria-label="Close">${ERP.icon('close', 18)}</button>
+            </div>
+            <div class="erp-modal-body" data-zone="cmd-results">
+              ${renderSearchModalBody()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.type === 'notice-detail') {
+      return `
+        <div class="erp-modal-backdrop" data-close-backdrop>
+          <div class="erp-modal">
+            <div class="erp-modal-head">
+              <h3 class="erp-card-title" style="min-width:0;">${esc(m.title || 'Notice')}</h3>
+              <button class="erp-icon-btn erp-icon-btn-light" data-close-modal aria-label="Close">${ERP.icon('close', 18)}</button>
+            </div>
+            <div class="erp-modal-body">
+              ${m.date ? `<div style="margin-bottom:10px;"><span class="erp-pill primary">${esc(m.date)}</span></div>` : ''}
+              ${m.loading ? `<div class="erp-empty">Loading notice details...</div>` : `
+                ${(m.images || []).map((src) => `<img src="${esc(src)}" alt="Notice attachment" style="width:100%;height:auto;border-radius:12px;border:1px solid var(--border);margin-bottom:10px;">`).join('')}
+                ${m.text ? `<p style="font-size:13.5px;color:var(--text-muted);">${esc(m.text)}</p>` : ''}
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                  ${m.pdfUrl ? `<a class="erp-btn erp-btn-primary erp-btn-sm" href="${esc(m.pdfUrl)}" target="_blank" rel="noopener">PDF Preview</a>` : ''}
+                  ${m.url ? `<a class="erp-btn erp-btn-sm" href="${esc(m.url)}" target="_blank" rel="noopener">Open Official Page</a>` : ''}
+                  ${m.noticeKey ? `<button class="erp-btn erp-btn-danger erp-btn-sm" type="button" data-delete-notice="${esc(m.noticeKey)}">${ERP.icon('trash', 14)} Delete</button>` : ''}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    if (m.type === 'msg-detail') {
+      return `
+        <div class="erp-modal-backdrop" data-close-backdrop>
+          <div class="erp-modal">
+            <div class="erp-modal-head">
+              <h3 class="erp-card-title">${esc(m.title || 'Message')}</h3>
+              <button class="erp-icon-btn erp-icon-btn-light" data-close-modal aria-label="Close">${ERP.icon('close', 18)}</button>
+            </div>
+            <div class="erp-modal-body">
+              ${m.loading ? `<div class="erp-empty">Loading message thread...</div>` : `
+                <div class="erp-list">
+                  ${(m.items || []).map((it) => `
+                    <div class="erp-list-item">
+                      <div class="erp-item-main">
+                        <div class="erp-item-title">${esc(it.sender)} <span style="font-weight:400;font-size:12px;color:var(--text-subtle);">· ${esc(it.time)}</span></div>
+                        <p style="margin:6px 0 0;font-size:13.5px;color:var(--text-muted);">${esc(it.body)}</p>
+                        ${it.attachmentUrl ? `<a class="erp-btn erp-btn-primary erp-btn-sm" style="margin-top:8px;" href="${esc(it.attachmentUrl)}" target="_blank" rel="noopener">Open ${esc(it.attachmentName || 'Attachment')}</a>` : ''}
+                      </div>
+                    </div>
+                  `).join('') || `<div class="erp-empty">Message preview is shown in Live Mode when signed in on erp.skit.ac.in.</div>`}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    if (m.type === 'receipt') {
+      const ready = !m.loading && !m.error && (m.kind === 'html' || m.kind === 'pdf');
+      return `
+        <div class="erp-modal-backdrop" data-close-backdrop>
+          <div class="erp-modal">
+            <div class="erp-modal-head">
+              <div style="min-width:0;flex:1;">
+                <h3 class="erp-card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.receiptNo ? `Receipt ${m.receiptNo}` : 'Fee Receipt')}</h3>
+                ${m.title || m.meta ? `<div style="font-size:11.5px;color:var(--text-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc([m.title, m.meta].filter(Boolean).join(' · '))}</div>` : ''}
+              </div>
+              <button class="erp-icon-btn erp-icon-btn-light" type="button" data-close-modal aria-label="Close">${ERP.icon('close', 18)}</button>
+            </div>
+            <div class="erp-modal-body" style="padding:12px;">
+              ${m.loading ? `<div class="erp-empty">Loading receipt preview...</div>` : m.error ? `
+                <div class="erp-card" style="text-align:center;">
+                  <div style="color:var(--danger);font-weight:700;margin-bottom:8px;">Unable to load receipt preview</div>
+                  <div style="font-size:12.5px;color:var(--text-subtle);margin-bottom:12px;">${esc(m.error)}</div>
+                  <button class="erp-btn erp-btn-primary erp-btn-sm" type="button" data-open-receipt="${esc(m.url)}" data-receipt-no="${esc(m.receiptNo)}" data-receipt-title="${esc(m.title)}" data-receipt-meta="${esc(m.meta)}">Retry Preview</button>
+                </div>
+              ` : `
+                <div class="erp-receipt-stage">
+                  ${m.kind === 'pdf' && m.pageImages && m.pageImages.length ? `
+                    <div class="erp-receipt-pages">
+                      ${m.pageImages.map((src, i) => `<img class="erp-receipt-page-img" src="${esc(src)}" alt="Receipt page ${i + 1}">`).join('')}
+                    </div>
+                  ` : m.kind === 'pdf' && m.blobUrl ? `
+                    <iframe class="erp-receipt-frame" title="Fee Receipt Preview" src="${esc(m.blobUrl)}"></iframe>
+                  ` : `
+                    <iframe class="erp-receipt-frame" title="Fee Receipt Preview" sandbox="allow-same-origin" srcdoc="${esc(m.htmlDoc || '')}"></iframe>
+                  `}
+                </div>
+              `}
+            </div>
+            <div class="erp-modal-foot">
+              <button class="erp-btn erp-btn-primary erp-btn-sm" style="flex:1;" type="button" data-receipt-download ${ready ? '' : 'disabled'}>${ERP.icon('download', 15)} Download</button>
+              <button class="erp-btn erp-btn-sm" style="flex:1;" type="button" data-receipt-share ${ready ? '' : 'disabled'}>${ERP.icon('share', 15)} Share</button>
+              <button class="erp-btn erp-btn-sm" type="button" data-close-modal>Close</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    return '';
+  }
+
+  function closeModal() {
+    if (State.modal && State.modal.blobUrl) {
+      try { URL.revokeObjectURL(State.modal.blobUrl); } catch (_) {}
+    }
+    State.modal = null;
+  }
+
+  function arrayBufferToBase64(buf) {
+    const bytes = new Uint8Array(buf);
+    const chunk = 0x8000;
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function buildPrintableReceiptHtml(rawHtml) {
+    const cleaned = String(rawHtml || '')
+      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+      .replace(/\son(load|click|error)\s*=\s*(['"]).*?\2/gi, '');
+    const injectHead = `<base href="https://erp.skit.ac.in/"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{background:#fff!important;color:#111!important;margin:0;padding:10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}img{max-width:100%;height:auto;}table{max-width:100%!important;width:100%!important;border-collapse:collapse;font-size:12px;}@media print{body{padding:0;}}</style>`;
+    if (/<head[^>]*>/i.test(cleaned)) {
+      return cleaned.replace(/<head[^>]*>/i, (m) => `${m}${injectHead}`);
+    }
+    return `<!DOCTYPE html><html><head>${injectHead}</head><body>${cleaned}</body></html>`;
+  }
+
+  async function openReceiptPreview({ url, receiptNo = '', title = '', meta = '' }) {
+    if (!url) return toast('Receipt link not available for this entry.');
+    closeModal();
+    State.modal = {
+      type: 'receipt',
+      url,
+      receiptNo,
+      title,
+      meta,
+      loading: true,
+      kind: '',
+      htmlDoc: '',
+      pdfBase64: '',
+      pageImages: [],
+      blobUrl: '',
+      error: ''
+    };
+    render();
+
+    try {
+      const { contentType: ct, buffer: buf } = await ERP.Parser.fetchRaw(url);
+      const head = new Uint8Array(buf.slice(0, 5));
+      const isPdfMagic = head.length >= 4 && head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46;
+      const isPdf = ct.includes('application/pdf') || isPdfMagic;
+
+      if (!State.modal || State.modal.type !== 'receipt' || State.modal.url !== url) return;
+
+      if (isPdf) {
+        const b64 = arrayBufferToBase64(buf);
+        let pageImages = [];
+        if (root.SKITAndroid && typeof root.SKITAndroid.renderPdfPagesJson === 'function') {
+          try {
+            pageImages = JSON.parse(root.SKITAndroid.renderPdfPagesJson(b64) || '[]');
+          } catch (_) {
+            pageImages = [];
+          }
+        }
+        const blobUrl = !pageImages.length ? URL.createObjectURL(new Blob([buf], { type: 'application/pdf' })) : '';
+        State.modal = { ...State.modal, loading: false, kind: 'pdf', pdfBase64: b64, pageImages, blobUrl };
+      } else {
+        const text = new TextDecoder('utf-8').decode(buf);
+        State.modal = { ...State.modal, loading: false, kind: 'html', htmlDoc: buildPrintableReceiptHtml(text) };
+      }
+    } catch (err) {
+      if (!State.modal || State.modal.type !== 'receipt') return;
+      State.modal = { ...State.modal, loading: false, error: err && err.message ? err.message : 'Network error' };
+    }
+    render();
+  }
+
+  function receiptFileBase(m) {
+    const raw = (m && (m.receiptNo || m.title)) || 'fee';
+    return `SKIT-Receipt-${String(raw).replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'fee'}`;
+  }
+
+  function downloadReceiptToDevice(m) {
+    if (!m || m.loading || m.error) return;
+    const base = receiptFileBase(m);
+    if (m.kind === 'pdf' && m.pdfBase64) {
+      if (root.SKITAndroid && typeof root.SKITAndroid.saveBase64ToDownloads === 'function') {
+        root.SKITAndroid.saveBase64ToDownloads(m.pdfBase64, `${base}.pdf`, 'application/pdf');
+        return;
+      }
+      const href = m.blobUrl || `data:application/pdf;base64,${m.pdfBase64}`;
+      const a = document.createElement('a');
+      a.href = href;
+      a.download = `${base}.pdf`;
+      a.click();
+      toast(`Downloading ${base}.pdf`);
+      return;
+    }
+    if (m.kind === 'html' && m.htmlDoc) {
+      if (root.SKITAndroid && typeof root.SKITAndroid.saveHtmlAsPdfToDownloads === 'function') {
+        root.SKITAndroid.saveHtmlAsPdfToDownloads(m.htmlDoc, `${base}.pdf`);
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([m.htmlDoc], { type: 'text/html' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${base}.html`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast(`Saved ${base}.html`);
+    }
+  }
+
+  async function shareReceiptPreview(m) {
+    if (!m || m.loading || m.error) return;
+    const base = receiptFileBase(m);
+    const shareTitle = `SKIT Fee Receipt ${m.receiptNo || ''}`.trim();
+    if (m.kind === 'pdf' && m.pdfBase64) {
+      if (root.SKITAndroid && typeof root.SKITAndroid.shareBase64File === 'function') {
+        root.SKITAndroid.shareBase64File(m.pdfBase64, `${base}.pdf`, 'application/pdf', shareTitle);
+        return;
+      }
+      try {
+        const bin = atob(m.pdfBase64);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const file = new File([arr], `${base}.pdf`, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: shareTitle, files: [file] });
+          return;
+        }
+      } catch (_) {}
+    } else if (m.kind === 'html' && m.htmlDoc) {
+      if (root.SKITAndroid && typeof root.SKITAndroid.shareHtmlAsPdf === 'function') {
+        root.SKITAndroid.shareHtmlAsPdf(m.htmlDoc, `${base}.pdf`, shareTitle);
+        return;
+      }
+    }
+    if (navigator.share && m.url) {
+      try {
+        await navigator.share({ title: shareTitle, text: m.meta || shareTitle, url: m.url });
+        return;
+      } catch (_) {}
+    }
+    if (m.url && navigator.clipboard) {
+      navigator.clipboard.writeText(m.url).then(() => toast('Receipt link copied to share')).catch(() => toast('Share unavailable on this browser'));
+    }
+  }
+
+  function renderLoginGate() {
+    return `
+      <header class="erp-topbar">
+        <div class="erp-topbar-left">
+          <div class="erp-top-avatar" aria-hidden="true">${ERP.icon('lock', 16)}</div>
+          <span class="erp-top-title">SKIT ERP++</span>
+        </div>
+        <div class="erp-topbar-actions">
+          <button class="erp-icon-btn" data-toggle-theme aria-label="Toggle theme" title="Theme: ${esc(State.themeMode)}">
+            ${ERP.icon(State.themeMode === 'auto' ? 'monitor' : (getResolvedTheme() === 'dark' ? 'moon' : 'sun'), 17)}
+          </button>
+        </div>
+      </header>
+
+      <main class="erp-main">
+        <section class="erp-navy-hero" style="padding-top:18px;padding-bottom:46px;">
+          <div style="width:62px;height:62px;margin:0 auto 12px;border-radius:18px;background:var(--electric);display:grid;place-items:center;color:#fff;box-shadow:0 10px 28px rgba(0,102,255,0.4);">
+            ${ERP.icon('lock', 28)}
+          </div>
+          <h1 class="erp-navy-metric" style="font-size:24px;">Sign In Required</h1>
+          <div class="erp-navy-sub" style="margin-bottom:0;">Log in with your SKIT College ERP account to load your live portal.</div>
+        </section>
+
+        <div class="erp-sheet">
+          <div class="erp-card">
+            <div class="erp-card-header">
+              <h3 class="erp-card-title">${ERP.icon('sparkles', 17)} Android App Setup</h3>
+            </div>
+            <p class="erp-subtitle" style="margin:0 0 12px;line-height:1.5;">
+              No student data is displayed until you sign in inside the SKIT ERP++ Android app (<code>android-wrapper</code>).
+            </p>
+            <div class="erp-list" style="margin-bottom:12px;">
+              <div class="erp-list-item">
+                <div class="erp-item-main">
+                  <div class="erp-item-title">1. Build &amp; Install the Android APK</div>
+                  <div class="erp-item-meta">Open <code>android-wrapper/</code> in Android Studio or build via the included GitHub Actions workflow.</div>
+                </div>
+              </div>
+              <div class="erp-list-item">
+                <div class="erp-item-main">
+                  <div class="erp-item-title">2. Sign in on erp.skit.ac.in</div>
+                  <div class="erp-item-meta">Pass Cloudflare verification and log in with your college Registration Number &amp; Password.</div>
+                </div>
+              </div>
+              <div class="erp-list-item">
+                <div class="erp-item-main">
+                  <div class="erp-item-title">3. Automatic Live iOS UI &amp; Lock-Screen Alerts</div>
+                  <div class="erp-item-meta">The app injects the redesigned UI, 4-min class venue alerts, charts, and OLED dark mode automatically.</div>
+                </div>
+              </div>
+            </div>
+            <a class="erp-btn erp-btn-primary erp-btn-block" href="https://erp.skit.ac.in/signin/index">
+              ${ERP.icon('external', 16)} Open SKIT Login (erp.skit.ac.in)
+            </a>
+          </div>
+        </div>
+      </main>
+    `;
+  }
+
+  function render() {
+    applyTheme();
+    const mount = document.getElementById('skit-erp-plus-root');
+    if (!mount) return;
+
+    // Never expose any portal info or default data unless signed in on erp.skit.ac.in
+    if (!State.isLive) {
+      mount.innerHTML = renderLoginGate();
+      return;
+    }
+
+    // Preserve active input focus + cursor across re-renders
+    const active = document.activeElement;
+    const focusAttr = active && active.getAttribute ? active.getAttribute('data-bind-input') : null;
+    const focusId = active ? active.id : '';
+    const selStart = active && typeof active.selectionStart === 'number' ? active.selectionStart : null;
+
+    const prevMain = mount.querySelector('.erp-main');
+    const prevScroll = prevMain ? prevMain.scrollTop : 0;
+
+    const meta = routeMeta(State.route);
+    const viewFn = ERP.Views[State.route] || ERP.Views.dashboard;
+    const isLoading = !!State.loading[State.route];
+    const bottomRoutes = State.minimalMode
+      ? ERP.ROUTES.filter((r) => r.id === 'dashboard')
+      : ERP.ROUTES.filter((r) => r.bottomNav);
+    const dashProf = (State.data.dashboard && State.data.dashboard.profileSummary) || State.data.profile || { name: State.shell.userName || '' };
+    const topName = dashProf.name || State.shell.userName || 'SK';
+
+    const nowTs = Date.now();
+    const routeChanged = lastAnimRoute !== State.route;
+    if (routeChanged && !State.minimalMode) {
+      routeAnimUntil = nowTs + 340;
+      setTimeout(() => {
+        const m = document.getElementById('skit-erp-plus-root');
+        if (m && Date.now() >= routeAnimUntil) m.classList.remove('is-route-anim');
+      }, 350);
+    }
+    const curModalType = State.modal ? State.modal.type : null;
+    const modalChanged = !!curModalType && curModalType !== lastAnimModal;
+    if (modalChanged && !State.minimalMode) {
+      modalAnimUntil = nowTs + 300;
+      setTimeout(() => {
+        const m = document.getElementById('skit-erp-plus-root');
+        if (m && Date.now() >= modalAnimUntil) m.classList.remove('is-modal-anim');
+      }, 310);
+    }
+    if (!curModalType) modalAnimUntil = 0;
+    lastAnimRoute = State.route;
+    lastAnimModal = curModalType;
+    mount.classList.toggle('is-route-anim', !State.minimalMode && nowTs < routeAnimUntil);
+    mount.classList.toggle('is-modal-anim', !State.minimalMode && nowTs < modalAnimUntil);
+    const showKatanaSlash = routeChanged && State.themePalette === 'anime' && !State.minimalMode;
+
+    const activeNotifList = getActiveNotifications();
+    const calloutsLen = getActiveCallouts().length;
+    const updateBadge = (State.updateState && State.updateState.available) ? 1 : 0;
+    const notifBadgeCount = (activeNotifList.length > 0 ? (activeNotifList.length + calloutsLen) : (State.shell.notifCount || 0)) + updateBadge;
+    const isGoogleRoute = State.route === 'gmail' || State.route === 'classroom';
+    mount.classList.toggle('is-workspace', isGoogleRoute);
+
+    mount.innerHTML = `
+      <header class="erp-topbar">
+        <div class="erp-topbar-left">
+          <button class="erp-top-avatar" data-route="profile" aria-label="Profile" title="Profile">
+            ${esc(ERP.UI.initials(topName))}
+          </button>
+          <span class="erp-top-title">${esc(meta.title)}</span>
+        </div>
+
+        <div class="erp-topbar-actions">
+          <button class="erp-mode-pill ${State.isOnline ? 'is-live' : 'is-offline'}" data-check-network title="Network status">
+            <span class="erp-dot"></span>
+            <span>${!State.isOnline ? 'Offline' : (isLoading ? 'Syncing' : 'Online')}</span>
+          </button>
+          <button class="erp-icon-btn erp-notif-btn ${(State.modal && State.modal.type === 'notifications') || State.route === 'notice' ? 'active' : ''}" data-open-modal="notifications" aria-label="Notifications" title="Notifications &amp; Notices">
+            ${ERP.icon('bell', 17)}
+            ${notifBadgeCount > 0 ? `<span class="erp-notif-badge">${notifBadgeCount > 9 ? '9+' : notifBadgeCount}</span>` : ''}
+          </button>
+          <button class="erp-icon-btn" data-toggle-theme aria-label="Toggle theme" title="Theme: ${esc(State.themeMode)}">
+            ${ERP.icon(State.themeMode === 'auto' ? 'monitor' : (getResolvedTheme() === 'dark' ? 'moon' : 'sun'), 17)}
+          </button>
+        </div>
+      </header>
+
+      ${isLoading ? `<div class="erp-sync-bar" aria-label="Syncing"></div>` : ''}
+      <main class="erp-main">
+        ${viewFn({
+          data: State.data,
+          shell: State.shell,
+          ui: State.ui,
+          isLive: State.isLive,
+          alertsEnabled: State.alertsEnabled,
+          heroTiles: State.heroTiles,
+          minimalMode: State.minimalMode,
+          themeMode: State.themeMode,
+          themePalette: State.themePalette,
+          animeStyle: State.animeStyle,
+          wallpaperId: State.wallpaperId,
+          customWallpaper: State.customWallpaper,
+          systemDark: isSystemDark(),
+          deletedNotices: State.deletedNotices,
+          updateRepo: State.updateRepo,
+          updateState: State.updateState
+        })}
+      </main>
+
+      <nav class="erp-bottomnav" aria-label="Primary Mobile Navigation">
+        ${bottomRoutes.map((r) => `
+          <button class="erp-bottom-btn ${State.route === r.id ? 'active' : ''}" data-route="${esc(r.id)}">
+            <span class="erp-bottom-icon">${ERP.icon(r.icon, 20)}</span>
+            <span>${esc(r.title === 'Fee Statement' ? 'Fees' : r.title)}</span>
+          </button>
+        `).join('')}
+        <button class="erp-bottom-btn ${State.modal && State.modal.type === 'search' ? 'active' : ''}" data-open-modal="search">
+          <span class="erp-bottom-icon">${ERP.icon('grid', 20)}</span>
+          <span>Apps</span>
+        </button>
+      </nav>
+
+      ${renderModal()}
+    `;
+
+    if (showKatanaSlash && document.body) {
+      spawnAnimeTransitionFx(State.animeStyle || 'swords');
+    }
+
+    if (!routeChanged && prevScroll > 0) {
+      const nextMain = mount.querySelector('.erp-main');
+      if (nextMain) nextMain.scrollTop = prevScroll;
+    }
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(syncNativeGoogleView);
+      setTimeout(syncNativeGoogleView, 120);
+    } else {
+      syncNativeGoogleView();
+    }
+
+    // Restore focus if typing inside a bound input
+    if (focusAttr || focusId) {
+      const target = focusAttr
+        ? mount.querySelector(`[data-bind-input="${focusAttr}"]`)
+        : document.getElementById(focusId);
+      if (target) {
+        target.focus();
+        if (selStart !== null && target.setSelectionRange) {
+          try { target.setSelectionRange(selStart, selStart); } catch (_) {}
+        }
+      }
+    }
+
+    const activeTabs = mount.querySelectorAll('.erp-tabs .erp-tab.active');
+    if (activeTabs.length) {
+      requestAnimationFrame(() => {
+        activeTabs.forEach((tabEl) => {
+          const tabs = tabEl.parentElement;
+          if (!tabs) return;
+          tabs.scrollLeft = Math.max(0, tabEl.offsetLeft - (tabs.clientWidth - tabEl.offsetWidth) / 2);
+        });
+      });
+    }
+  }
+
+  function bindGlobalEvents() {
+    const mount = document.getElementById('skit-erp-plus-root');
+    if (!mount || mount.dataset.bound === '1') return;
+    mount.dataset.bound = '1';
+
+    mount.addEventListener('error', (e) => {
+      const img = e.target;
+      if (img && img.tagName === 'IMG' && img.hasAttribute('data-fallback-init')) {
+        const div = document.createElement('div');
+        div.className = `erp-avatar ${img.getAttribute('data-fallback-cls') || ''}`;
+        div.textContent = img.getAttribute('data-fallback-init') || 'S';
+        img.replaceWith(div);
+      }
+    }, true);
+
+    mount.addEventListener('click', async (e) => {
+      if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-close-backdrop')) {
+        closeModal();
+        return render();
+      }
+      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-save-update-repo],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-minimal],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-test-notif],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-toggle-calc],[data-check-network]');
+      if (!t) return;
+
+      if (t.hasAttribute('data-open-receipt')) {
+        return openReceiptPreview({
+          url: t.getAttribute('data-open-receipt'),
+          receiptNo: t.getAttribute('data-receipt-no') || '',
+          title: t.getAttribute('data-receipt-title') || '',
+          meta: t.getAttribute('data-receipt-meta') || ''
+        });
+      }
+
+      if (t.hasAttribute('data-receipt-download')) {
+        return downloadReceiptToDevice(State.modal);
+      }
+
+      if (t.hasAttribute('data-receipt-share')) {
+        return shareReceiptPreview(State.modal);
+      }
+
+      if (t.hasAttribute('data-toggle-calc')) {
+        State.ui.attCalcOpen = !State.ui.attCalcOpen;
+        if (State.ui.attCalcOpen) {
+          const subs = getErpAttendanceSubjects();
+          State.ui.attCalcResult = recomputeAttendanceCalc();
+          if (!subs.length && State.isLive) {
+            loadRouteData(State.ui.attTab === 'individual' ? 'attendance-all' : 'attendance', true);
+            if (!State.data.attendanceAll) loadRouteData('attendance-all', true);
+          }
+        }
+        return render();
+      }
+
+      if (t.hasAttribute('data-check-network')) {
+        await checkConnectivity(true);
+        return render();
+      }
+
+      if (t.hasAttribute('data-calc-attendance')) {
+        const subs = getErpAttendanceSubjects();
+        State.ui.attCalcResult = recomputeAttendanceCalc();
+        if (!subs.length) {
+          if (State.isLive) {
+            loadRouteData(State.ui.attTab === 'individual' ? 'attendance-all' : 'attendance', true);
+          } else {
+            toast('No ERP attendance records loaded yet.');
+          }
+        }
+        return render();
+      }
+
+      if (t.hasAttribute('data-refresh-route')) {
+        const rid = t.getAttribute('data-refresh-route');
+        loadRouteData(rid, true);
+        return;
+      }
+
+      if (t.hasAttribute('data-select-tile-slot')) {
+        State.ui.editTileSlot = parseInt(t.getAttribute('data-select-tile-slot'), 10) || 0;
+        return render();
+      }
+      if (t.hasAttribute('data-assign-tile')) {
+        const idx = Number.isInteger(State.ui.editTileSlot) ? State.ui.editTileSlot : 0;
+        const id = t.getAttribute('data-assign-tile');
+        State.heroTiles[idx] = id;
+        localStorage.setItem('skit_erp_hero_tiles', JSON.stringify(State.heroTiles));
+        const meta = resolveShortcutMeta(id);
+        toast(`Slot ${idx + 1} set to ${meta.title}`);
+        return render();
+      }
+      if (t.hasAttribute('data-reset-tiles')) {
+        State.heroTiles = (ERP.DEFAULT_HERO_TILES || ['routine', 'marks', 'event-qr', '__all_apps__']).slice();
+        localStorage.setItem('skit_erp_hero_tiles', JSON.stringify(State.heroTiles));
+        toast('Dashboard icons reset to default.');
+        return render();
+      }
+
+      if (t.hasAttribute('data-toggle-alerts')) {
+        if (!State.alertsEnabled) {
+          const perm = await ERP.Schedule.requestAlertPermission();
+          State.alertsEnabled = true;
+          localStorage.setItem('skit_erp_alerts', '1');
+          toast(perm === 'granted' ? '4-min pre-class venue alerts enabled!' : 'In-app alerts ON (allow browser notifications for lock screen)');
+        } else {
+          State.alertsEnabled = false;
+          localStorage.setItem('skit_erp_alerts', '0');
+          toast('4-min class alerts paused.');
+        }
+        return render();
+      }
+      if (t.hasAttribute('data-test-notif')) {
+        const perm = await ERP.Schedule.requestAlertPermission();
+        const routine = State.data.routine || [];
+        const todayName = ERP.UI.todayWeekdayName();
+        const row = routine.find((r) => r.day.toUpperCase() === todayName) || routine[0];
+        const sampleSlot = (row && row.slots[0]) || { subject: 'Next Scheduled Class', room: 'Check Timetable', time: 'Upcoming', faculty: '' };
+        const title = `Next Class in 4 min: ${sampleSlot.subject}`;
+        const body = `Venue: ${sampleSlot.room || 'TBA'} · ${sampleSlot.time}`;
+        const sent = await ERP.Schedule.fireSystemNotification(title, body, `test-${Date.now()}`);
+        toast(sent ? `Lock-screen alert sent (${sampleSlot.room})!` : `${title} — ${body}`);
+        return render();
+      }
+
+      if (t.hasAttribute('data-toggle-drawer')) {
+        State.drawerOpen = !State.drawerOpen;
+        return render();
+      }
+      if (t.hasAttribute('data-close-drawer')) {
+        State.drawerOpen = false;
+        return render();
+      }
+      if (t.hasAttribute('data-toggle-theme')) {
+        const order = ['light', 'dark', 'auto'];
+        const next = order[(order.indexOf(State.themeMode) + 1) % order.length];
+        State.themeMode = next;
+        toast(next === 'auto' ? `Theme: Auto (System · ${isSystemDark() ? 'Dark' : 'Light'})` : `Theme: ${next === 'dark' ? 'Dark' : 'Light'}`);
+        return render();
+      }
+      if (t.hasAttribute('data-set-theme-mode')) {
+        const mode = t.getAttribute('data-set-theme-mode');
+        if (mode === 'auto' || mode === 'light' || mode === 'dark') {
+          State.themeMode = mode;
+          toast(mode === 'auto' ? `Theme: Auto (System · ${isSystemDark() ? 'Dark' : 'Light'})` : `Theme: ${mode === 'dark' ? 'Dark' : 'Light'}`);
+          return render();
+        }
+      }
+      if (t.hasAttribute('data-set-palette')) {
+        State.themePalette = t.getAttribute('data-set-palette') || 'classic';
+        const th = (ERP.THEMES || []).find((x) => x.id === State.themePalette);
+        if (th) toast(`Theme: ${th.name}`);
+        return render();
+      }
+      if (t.hasAttribute('data-set-anime-style')) {
+        const styleId = t.getAttribute('data-set-anime-style') || 'swords';
+        State.animeStyle = styleId;
+        State.wallpaperId = styleId;
+        const st = (ERP.ANIME_STYLES || []).find((s) => s.id === styleId);
+        toast(st ? `Anime: ${st.name} · ${st.fxName}` : 'Anime style updated');
+        render();
+        if (!State.minimalMode && State.themePalette === 'anime') spawnAnimeTransitionFx(styleId);
+        return;
+      }
+      if (t.hasAttribute('data-set-wallpaper')) {
+        State.wallpaperId = t.getAttribute('data-set-wallpaper') || State.animeStyle || 'swords';
+        const wp = (ERP.ANIME_STYLES || []).find((w) => w.id === State.wallpaperId);
+        toast(`Wallpaper: ${wp ? wp.name : 'Own'}`);
+        return render();
+      }
+      if (t.hasAttribute('data-toggle-minimal')) {
+        State.minimalMode = !State.minimalMode;
+        if (State.minimalMode && State.modal && State.modal.type === 'edit-shortcuts') closeModal();
+        toast(State.minimalMode ? 'Minimal mode enabled' : 'Minimal mode disabled');
+        return render();
+      }
+      if (t.hasAttribute('data-delete-notice')) {
+        e.stopPropagation();
+        const key = t.getAttribute('data-delete-notice');
+        if (key && !State.deletedNotices.includes(key)) {
+          State.deletedNotices = [...State.deletedNotices, key];
+          localStorage.setItem('skit_erp_deleted_notices', JSON.stringify(State.deletedNotices));
+        }
+        if (State.modal && State.modal.type === 'notice-detail') closeModal();
+        toast('Notice deleted');
+        return render();
+      }
+      if (t.hasAttribute('data-restore-notices')) {
+        State.deletedNotices = [];
+        localStorage.setItem('skit_erp_deleted_notices', '[]');
+        toast('Deleted notices restored');
+        return render();
+      }
+      if (t.hasAttribute('data-close-modal')) {
+        closeModal();
+        return render();
+      }
+      if (t.hasAttribute('data-check-update')) {
+        await checkForAppUpdate(true);
+        return;
+      }
+      if (t.hasAttribute('data-install-update')) {
+        startAppUpdateInstall();
+        return;
+      }
+      if (t.hasAttribute('data-save-update-repo')) {
+        const inp = document.getElementById('erp-update-repo-input');
+        const rawVal = (inp && inp.value) || State.ui.updateRepoDraft || '';
+        const slug = parseRepoSpec(rawVal);
+        if (!slug) {
+          toast('Enter valid GitHub repo like username/repo or full URL');
+          return;
+        }
+        State.updateRepo = slug;
+        localStorage.setItem('skit_erp_update_repo', slug);
+        toast(`Saved update repo: ${slug}`);
+        await checkForAppUpdate(true);
+        return;
+      }
+
+      if (t.hasAttribute('data-google-nav')) {
+        const act = t.getAttribute('data-google-nav');
+        const m = routeMeta(State.route);
+        if (root.SKITAndroid && typeof root.SKITAndroid.googleNavAction === 'function') {
+          try {
+            const res = root.SKITAndroid.googleNavAction(act, m.erpPath || '');
+            if (act === 'back' && res === 'at_root') {
+              navigate('dashboard');
+            }
+          } catch (_) {}
+        } else if (act === 'back') {
+          navigate('dashboard');
+        }
+        return;
+      }
+
+      if (t.hasAttribute('data-open-modal')) {
+        const type = t.getAttribute('data-open-modal');
+        if (type === 'edit-shortcuts' && State.minimalMode) return;
+        if (type === 'search') State.ui.cmdQ = '';
+        State.modal = { type };
+        if (type === 'notifications' && State.isLive && !State.data.notices) {
+          loadRouteData('notice');
+        }
+        render();
+        return;
+      }
+      if (t.hasAttribute('data-set-state')) {
+        const [k, ...rest] = t.getAttribute('data-set-state').split(':');
+        State.ui[k] = rest.join(':');
+        if ((k === 'attCalcMode' || k === 'attTab') && State.ui.attCalcOpen) {
+          State.ui.attCalcResult = recomputeAttendanceCalc();
+        }
+        if (!t.hasAttribute('data-route')) return render();
+      }
+      if (t.hasAttribute('data-toggle-state')) {
+        const k = t.getAttribute('data-toggle-state');
+        State.ui[k] = !State.ui[k];
+        return render();
+      }
+      if (t.hasAttribute('data-copy')) {
+        const val = t.getAttribute('data-copy');
+        navigator.clipboard?.writeText(val).then(() => toast(`Copied: ${val}`)).catch(() => toast(val));
+        return;
+      }
+      if (t.hasAttribute('data-classic-toggle')) {
+        sessionStorage.setItem('skit_erp_classic', '1');
+        location.reload();
+        return;
+      }
+      if (t.hasAttribute('data-load-folder')) {
+        const [folder, path] = t.getAttribute('data-load-folder').split(':');
+        State.ui.msgFolder = folder;
+        if (State.isLive) {
+          render();
+          try {
+            const { doc } = await ERP.Parser.fetchPage(path);
+            State.data.conversations = ERP.Parser.parseConversations(doc);
+          } catch (err) {
+            toast(`Failed to load ${folder}`);
+          }
+        }
+        return render();
+      }
+      if (t.hasAttribute('data-open-notice')) {
+        const url = t.getAttribute('data-open-notice');
+        const title = t.getAttribute('data-title');
+        const date = t.getAttribute('data-date');
+        const noticeKey = t.getAttribute('data-notice-key') || '';
+        if (!State.isLive || !url || url === '#notice') {
+          State.modal = { type: 'notice-detail', title, date, noticeKey, text: 'Open this notice in Live Mode on erp.skit.ac.in to view attached circular scans and PDF preview.', images: [] };
+          return render();
+        }
+        State.modal = { type: 'notice-detail', title, date, noticeKey, loading: true };
+        render();
+        try {
+          const { doc } = await ERP.Parser.fetchPage(url);
+          const parsed = ERP.Parser.parseNoticeDetail(doc, url);
+          State.modal = { type: 'notice-detail', ...parsed, title: parsed.title || title, date, noticeKey, loading: false };
+        } catch (err) {
+          State.modal = { type: 'notice-detail', title, date, noticeKey, text: 'Could not load notice details.', url, loading: false };
+        }
+        return render();
+      }
+      if (t.hasAttribute('data-open-msg')) {
+        const url = t.getAttribute('data-open-msg');
+        const title = t.getAttribute('data-title');
+        if (!State.isLive || !url || url === '#conversation') {
+          State.modal = { type: 'msg-detail', title, items: [] };
+          return render();
+        }
+        State.modal = { type: 'msg-detail', title, loading: true };
+        render();
+        try {
+          const { doc } = await ERP.Parser.fetchPage(url);
+          const items = ERP.Parser.parseConversationDetail(doc);
+          State.modal = { type: 'msg-detail', title, items, loading: false };
+        } catch (_) {
+          State.modal = { type: 'msg-detail', title, items: [], loading: false };
+        }
+        return render();
+      }
+      if (t.hasAttribute('data-route')) {
+        const rid = t.getAttribute('data-route');
+        if (rid === 'dashboard' && t.classList && t.classList.contains('erp-bottom-btn')) {
+          const now = Date.now();
+          if (now - dashLastTapAt > 2500) dashTapCount = 0;
+          dashTapCount += 1;
+          dashLastTapAt = now;
+          if (dashTapCount >= 15) {
+            dashTapCount = 0;
+            openNyanEasterEgg();
+            return;
+          }
+        } else {
+          dashTapCount = 0;
+        }
+        navigate(rid, t.hasAttribute('data-set-state'));
+      }
+    });
+
+    mount.addEventListener('input', (e) => {
+      if (e.target.hasAttribute && e.target.hasAttribute('data-att-sum')) {
+        const key = e.target.getAttribute('data-att-sum');
+        State.ui.attSummarySim = State.ui.attSummarySim || {};
+        State.ui.attSummarySim[key] = e.target.value;
+        return;
+      }
+      if (e.target.hasAttribute && e.target.hasAttribute('data-att-sub')) {
+        const [subId, field] = e.target.getAttribute('data-att-sub').split(':');
+        State.ui.attSubjectSims = State.ui.attSubjectSims || {};
+        State.ui.attSubjectSims[subId] = State.ui.attSubjectSims[subId] || {};
+        State.ui.attSubjectSims[subId][field] = e.target.value;
+        return;
+      }
+      const k = e.target.getAttribute && e.target.getAttribute('data-bind-input');
+      if (!k) return;
+      State.ui[k] = e.target.value;
+      const zoneName = e.target.getAttribute('data-zone-target');
+      const zoneEl = zoneName ? mount.querySelector(`[data-zone="${zoneName}"]`) : null;
+      const ctx = {
+        data: State.data,
+        shell: State.shell,
+        ui: State.ui,
+        isLive: State.isLive,
+        minimalMode: State.minimalMode,
+        deletedNotices: State.deletedNotices
+      };
+      if (zoneEl) {
+        if (zoneName === 'notices-list') zoneEl.innerHTML = ERP.Views.renderNoticesList(ctx);
+        else if (zoneName === 'subjects-list') zoneEl.innerHTML = ERP.Views.renderSubjectsList(ctx);
+        else if (zoneName === 'msg-list') zoneEl.innerHTML = ERP.Views.renderConversationsList(ctx);
+        else if (zoneName === 'wifi-rules') zoneEl.innerHTML = ERP.Views.renderWifiRules(ctx);
+        else if (zoneName === 'teacher-list') zoneEl.innerHTML = ERP.Views.renderDirectoryList(ctx, false);
+        else if (zoneName === 'staff-list') zoneEl.innerHTML = ERP.Views.renderDirectoryList(ctx, true);
+        else if (zoneName === 'cmd-results') zoneEl.innerHTML = renderSearchModalBody();
+        else if (zoneName === 'shortcut-picker') {
+          const bodyEl = mount.querySelector('[data-zone="edit-shortcuts-body"]');
+          if (bodyEl) {
+            const q = (State.ui.shortcutQ || '').toLowerCase();
+            const slot = Number.isInteger(State.ui.editTileSlot) ? State.ui.editTileSlot : 0;
+            const options = [
+              { id: '__all_apps__', title: 'All Apps', category: 'Shortcut', icon: 'grid', keywords: 'apps drawer search' },
+              ...ERP.ROUTES.filter((r) => !r.isActionModal)
+            ].filter((r) => !q || `${r.title} ${r.category} ${r.keywords}`.toLowerCase().includes(q));
+            zoneEl.innerHTML = options.map((r) => {
+              const isSelected = State.heroTiles[slot] === r.id;
+              return `<button class="erp-app-tile" style="${isSelected ? 'border-color:var(--electric);background:var(--electric-soft);' : ''}" data-assign-tile="${esc(r.id)}">
+                ${ERP.icon(r.icon, 20)}
+                <span>${esc(r.title)}</span>
+              </button>`;
+            }).join('');
+          }
+        }
+        return;
+      }
+      if (k === 'attTarget') {
+        if (State.ui.attCalcOpen) State.ui.attCalcResult = recomputeAttendanceCalc();
+        return;
+      }
+      render();
+    });
+
+    mount.addEventListener('change', async (e) => {
+      if (e.target.matches('[data-upload-wallpaper]')) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const encodeImg = (maxSide, quality) => {
+                const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+                const w = Math.max(1, Math.round((img.width || 720) * scale));
+                const h = Math.max(1, Math.round((img.height || 1280) * scale));
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                return canvas.toDataURL('image/jpeg', quality);
+              };
+              let dataUrl = encodeImg(1080, 0.82);
+              try {
+                localStorage.setItem('skit_erp_custom_bg', dataUrl);
+              } catch (_) {
+                dataUrl = encodeImg(720, 0.68);
+                localStorage.setItem('skit_erp_custom_bg', dataUrl);
+              }
+              State.customWallpaper = dataUrl;
+              State.wallpaperId = 'own';
+              toast('Own wallpaper applied!');
+              render();
+            } catch (_) {
+              toast('Image too large for storage — try a smaller image.');
+            }
+          };
+          img.onerror = () => toast('Invalid image file.');
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+      if (e.target.matches('[data-fee-session]') && State.isLive) {
+        const sess = e.target.value;
+        toast(`Loading session ${sess}...`);
+        try {
+          const body = new URLSearchParams({ acad_session: sess });
+          const { doc } = await ERP.Parser.postPage('/fee/fee_statement', body);
+          const parsed = ERP.Parser.parseFeeStatement(doc);
+          if (parsed.sessions && parsed.sessions.length) {
+            parsed.sessions.forEach((s) => { s.selected = (s.value === sess); });
+          } else if (State.data.feeStatement && State.data.feeStatement.sessions) {
+            parsed.sessions = State.data.feeStatement.sessions.map((s) => ({ ...s, selected: s.value === sess }));
+          }
+          State.data.feeStatement = parsed;
+          render();
+        } catch (_) {
+          toast('Session filter reload failed.');
+        }
+      }
+      if (e.target.matches('[data-gyan-subject]') && State.isLive && e.target.value) {
+        const sub = encodeURIComponent(e.target.value);
+        try {
+          const { doc } = await ERP.Parser.fetchPage(`/vlectures/gyandan/${sub}`);
+          State.data.gyandaan = ERP.Parser.parseGyandaan(doc);
+          render();
+        } catch (_) { toast('Could not load topics'); }
+      }
+      if (e.target.matches('[data-gyan-topic]') && State.isLive && e.target.value) {
+        const subSel = mount.querySelector('[data-gyan-subject]');
+        const sub = encodeURIComponent((subSel && subSel.value) || '');
+        const topic = encodeURIComponent(e.target.value);
+        try {
+          const { doc } = await ERP.Parser.fetchPage(`/vlectures/gyandan/${sub}/${topic}`);
+          State.data.gyandaan = ERP.Parser.parseGyandaan(doc);
+          render();
+        } catch (_) { toast('Could not load video'); }
+      }
+    });
+
+    mount.addEventListener('submit', async (e) => {
+      const form = e.target.closest('form[data-erp-form]');
+      if (!form) return;
+      e.preventDefault();
+
+      if (form.hasAttribute('data-validate-password')) {
+        const np = form.querySelector('[name="new_password"]').value;
+        const rp = form.querySelector('[name="re_password"]').value;
+        if (np !== rp) return toast('New password and confirmation do not match.');
+      }
+
+      if (!State.isLive) {
+        toast('Preview Mode: Form validated! Enable Live Mode on erp.skit.ac.in to submit.');
+        return;
+      }
+
+      const action = form.getAttribute('data-erp-form');
+      const url = new URL(action, 'https://erp.skit.ac.in').href;
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          credentials: 'include',
+          body: new FormData(form)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        toast('Submitted successfully!');
+        loadRouteData(State.route, true);
+      } catch (err) {
+        toast(`Submission failed: ${err.message}`);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        State.modal = { type: 'search' };
+        render();
+        const inp = document.getElementById('erp-cmd-input');
+        if (inp) inp.focus();
+      } else if (e.key === 'Escape' && State.modal) {
+        closeModal();
+        render();
+      }
+    });
+  }
+
+  let dashTapCount = 0;
+  let dashLastTapAt = 0;
+  let nyanRafId = 0;
+  let nyanTimers = [];
+
+  function clearNyanTimers() {
+    nyanTimers.forEach((id) => { try { clearTimeout(id); } catch (_) {} });
+    nyanTimers = [];
+  }
+
+  function closeNyanEasterEgg(restoreBars = true) {
+    clearNyanTimers();
+    if (nyanRafId) {
+      try { cancelAnimationFrame(nyanRafId); } catch (_) {}
+      nyanRafId = 0;
+    }
+    const existing = document.getElementById('erp-nyan-overlay');
+    if (existing) existing.remove();
+    if (restoreBars) applyTheme();
+  }
+
+  function buildWavyRainbowSvg(offsetPhase) {
+    const segs = 11;
+    const segW = 20;
+    const colors = ['#ff1e27', '#ff9900', '#ffff00', '#33ff00', '#0099ff', '#7b3fe4'];
+    const stripeH = 10;
+    let rects = '';
+    for (let i = 0; i < segs; i++) {
+      const waveY = Math.round(Math.sin(offsetPhase + i * 0.9) * 3.5);
+      const x = i * segW;
+      for (let c = 0; c < 6; c++) {
+        const y = 8 + c * stripeH + waveY;
+        rects += `<rect x="${x}" y="${y}" width="${segW + 1}" height="${stripeH}" fill="${colors[c]}"/>`;
+      }
+    }
+    return rects;
+  }
+
+  function spawnAnimeTransitionFx(styleId) {
+    if (typeof document === 'undefined' || !document.body) return;
+    document.querySelectorAll('.erp-anime-fx').forEach((n) => { try { n.remove(); } catch (_) {} });
+    const variant = Math.floor(Math.random() * 4);
+    const el = document.createElement('div');
+    el.className = 'erp-anime-fx';
+    el.setAttribute('data-fx', styleId || 'swords');
+    el.setAttribute('data-variant', String(variant));
+    el.setAttribute('aria-hidden', 'true');
+
+    const carSvg = (accent = '#f97316') => `
+      <svg class="fx-car-svg" viewBox="0 0 120 46" fill="none">
+        <path d="M8 31l8-11 22-11h34l20 10 18 4 4 8v4H8z" fill="#18181b" stroke="${accent}" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M36 11l16-6h22l14 9H34z" fill="#38bdf8" fill-opacity="0.45" stroke="#38bdf8" stroke-width="1.5"/>
+        <path d="M12 19l-10-4v6h10z" fill="${accent}"/>
+        <circle cx="30" cy="36" r="8" fill="#09090b" stroke="#22d3ee" stroke-width="2.5"/><circle cx="30" cy="36" r="3" fill="${accent}"/>
+        <circle cx="92" cy="36" r="8" fill="#09090b" stroke="#22d3ee" stroke-width="2.5"/><circle cx="92" cy="36" r="3" fill="${accent}"/>
+        <ellipse cx="109" cy="25" rx="4" ry="2.2" fill="#fef08a"/>
+      </svg>`;
+    const shurikenSvg = (c = '#a78bfa') => `
+      <svg class="fx-shuriken-svg" viewBox="0 0 48 48" fill="none">
+        <path d="M24 2l5.5 16.5L46 24l-16.5 5.5L24 46l-5.5-16.5L2 24l16.5-5.5z" fill="#1e1b4b" stroke="${c}" stroke-width="2.4"/>
+        <circle cx="24" cy="24" r="4.5" fill="#34d399"/>
+      </svg>`;
+    const gundamVfinSvg = () => `
+      <svg class="fx-gundam-svg" viewBox="0 0 120 84" fill="none">
+        <path d="M28 40L44 18h32l16 22-16 30H44z" fill="#0f172a" stroke="#38bdf8" stroke-width="2.4"/>
+        <path d="M8 10L60 32 112 10 80 38 60 34 40 38z" fill="#facc15" stroke="#ffffff" stroke-width="1.4"/>
+        <polygon points="60,20 67,30 60,36 53,30" fill="#ef4444"/>
+        <path d="M40 44l14 4M80 44l-14 4" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/>
+      </svg>`;
+
+    if (styleId === 'swords') {
+      el.innerHTML = `
+        <div class="fx-sw-slash s1"></div>
+        <div class="fx-sw-slash s2"></div>
+        <div class="fx-sw-spark p1"></div>
+        <div class="fx-sw-spark p2"></div>
+        <div class="fx-sw-spark p3"></div>
+        <div class="fx-sw-spark p4"></div>
+        <div class="fx-sw-ring"></div>
+      `;
+    } else if (styleId === 'cars') {
+      el.innerHTML = `
+        <div class="fx-car-skid k1"></div>
+        <div class="fx-car-skid k2"></div>
+        <div class="fx-car-unit u1">${carSvg('#fb923c')}</div>
+        <div class="fx-car-unit u2">${carSvg('#22d3ee')}</div>
+        <div class="fx-car-smoke m1"></div>
+        <div class="fx-car-smoke m2"></div>
+        <div class="fx-car-smoke m3"></div>
+      `;
+    } else if (styleId === 'mecha') {
+      el.innerHTML = `
+        <div class="fx-mecha-beam b1"></div>
+        <div class="fx-mecha-beam b2"></div>
+        <div class="fx-mecha-reticle">${gundamVfinSvg()}</div>
+        <div class="fx-mecha-hex h1"></div>
+        <div class="fx-mecha-hex h2"></div>
+      `;
+    } else {
+      el.innerHTML = `
+        <div class="fx-nin-star n1">${shurikenSvg('#a78bfa')}</div>
+        <div class="fx-nin-star n2">${shurikenSvg('#34d399')}</div>
+        <div class="fx-nin-star n3">${shurikenSvg('#c084fc')}</div>
+        <div class="fx-nin-star n4">${shurikenSvg('#38bdf8')}</div>
+        <div class="fx-nin-streak t1"></div>
+        <div class="fx-nin-streak t2"></div>
+        <div class="fx-nin-seal"></div>
+      `;
+    }
+    document.body.appendChild(el);
+    setTimeout(() => { try { el.remove(); } catch (_) {} }, 640);
+  }
+
+  function openNyanEasterEgg() {
+    closeNyanEasterEgg(false);
+    if (root.SKITAndroid && typeof root.SKITAndroid.hideGoogleView === 'function') {
+      try { root.SKITAndroid.hideGoogleView(); } catch (_) {}
+    }
+    if (!document.body) return;
+    if (root.SKITAndroid && typeof root.SKITAndroid.setBarColors === 'function') {
+      try { root.SKITAndroid.setBarColors('#02081c', '#02081c', false, false); } catch (_) {}
+    }
+
+    const overlay = document.createElement('div');
+    overlay.id = 'erp-nyan-overlay';
+    overlay.className = 'erp-nyan-overlay';
+
+    const stars = Array.from({ length: 28 }, (_, idx) => ({
+      x: (idx * 37) % 100,
+      y: (idx * 53 + 7) % 94,
+      size: (idx % 3) + 2,
+      isCross: idx % 5 === 0,
+      speed: 0.28 + (idx % 4) * 0.14
+    }));
+
+    overlay.innerHTML = `
+      <div class="erp-nyan-stars">
+        ${stars.map((s) => s.isCross
+          ? `<span class="erp-nyan-cross" style="left:${s.x}%;top:${s.y}%;"></span>`
+          : `<span class="erp-nyan-star" style="left:${s.x}%;top:${s.y}%;width:${s.size}px;height:${s.size}px;"></span>`
+        ).join('')}
+      </div>
+      <div class="erp-nyan-warp" aria-hidden="true">
+        <div class="erp-nyan-ring r1"></div>
+        <div class="erp-nyan-ring r2"></div>
+        <div class="erp-nyan-ring r3"></div>
+        <div class="erp-nyan-flash-core"></div>
+      </div>
+      <div class="erp-nyan-stage">
+        <div class="erp-nyan-runner" data-nyan-runner>
+          <svg class="erp-nyan-rainbow-svg" data-nyan-rainbow viewBox="0 0 220 78" preserveAspectRatio="none" aria-hidden="true">
+            ${buildWavyRainbowSvg(0)}
+          </svg>
+          <svg class="erp-nyan-cat" data-nyan-cat width="136" height="90" viewBox="0 0 48 32" aria-label="Nyan Cat">
+            <!-- Pop-Tart Golden Toasted Biscuit Base -->
+            <path d="M9 5h23l2 2v16l-2 2H9l-2-2V7z" fill="#e6b06b" stroke="#0f172a" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M9 6h22l1.5 1.5v15l-1.5 1.5H9.5l-1.5-1.5v-15z" fill="#f7cc8b"/>
+            <!-- Strawberry Icing & Highlight -->
+            <rect x="10" y="7" width="21" height="15" rx="3.2" fill="#ff73b9"/>
+            <path d="M12 8.5h17a1.5 1.5 0 0 1 1.5 1.5v1.5c-5-1-12 1-19.5 0V10a1.5 1.5 0 0 1 1-1.5z" fill="#ff9ed0" opacity="0.75"/>
+            <!-- Pixel Sprinkles -->
+            <rect x="13" y="10" width="2.2" height="2.2" rx=".5" fill="#d81b60"/>
+            <rect x="19" y="9.5" width="2.2" height="2.2" rx=".5" fill="#be185d"/>
+            <rect x="25" y="12" width="2.2" height="2.2" rx=".5" fill="#d81b60"/>
+            <rect x="15" y="15.5" width="2.2" height="2.2" rx=".5" fill="#be185d"/>
+            <rect x="22" y="17.5" width="2.2" height="2.2" rx=".5" fill="#d81b60"/>
+            <rect x="12.5" y="19" width="2" height="2" rx=".5" fill="#f43f5e"/>
+            <!-- Tail -->
+            <path d="M2 14h5.5v3.5H2.5a1.5 1.5 0 0 1-.5-3.5z" fill="#9ca3af" stroke="#0f172a" stroke-width="1.3"/>
+            <!-- Animated Legs Frame A -->
+            <g data-nyan-legs-a>
+              <rect x="9" y="24.5" width="4" height="4.2" rx="1" fill="#9ca3af" stroke="#0f172a" stroke-width="1.3"/>
+              <rect x="16" y="24.5" width="4" height="4.2" rx="1" fill="#9ca3af" stroke="#0f172a" stroke-width="1.3"/>
+              <rect x="24" y="24.5" width="4" height="4.2" rx="1" fill="#9ca3af" stroke="#0f172a" stroke-width="1.3"/>
+              <rect x="31" y="24.5" width="4" height="4.2" rx="1" fill="#9ca3af" stroke="#0f172a" stroke-width="1.3"/>
+            </g>
+            <!-- Animated Legs Frame B -->
+            <g data-nyan-legs-b style="display:none;">
+              <rect x="7.5" y="24" width="4" height="4.2" rx="1" fill="#9ca3af" stroke="#0f172a" stroke-width="1.3"/>
+              <rect x="17.5" y="24" width="4" height="4.2" rx="1" fill="#9ca3af" stroke="#0f172a" stroke-width="1.3"/>
+              <rect x="22.5" y="24" width="4" height="4.2" rx="1" fill="#9ca3af" stroke="#0f172a" stroke-width="1.3"/>
+              <rect x="33" y="23.5" width="4" height="4.2" rx="1" fill="#9ca3af" stroke="#0f172a" stroke-width="1.3"/>
+            </g>
+            <!-- Cat Ears -->
+            <polygon points="27,10 30.5,3.5 34.5,10" fill="#9ca3af" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/>
+            <polygon points="29.2,9 30.8,5.8 32.8,9" fill="#f472b6" opacity="0.65"/>
+            <polygon points="37.5,10 41.5,3.5 44.5,10" fill="#9ca3af" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round"/>
+            <polygon points="39.2,9 41,5.8 42.8,9" fill="#f472b6" opacity="0.65"/>
+            <!-- Cat Head -->
+            <rect x="27" y="9" width="18.5" height="14.5" rx="5.5" fill="#9ca3af" stroke="#0f172a" stroke-width="1.5"/>
+            <rect x="28.5" y="10.2" width="15.5" height="4" rx="2" fill="#b4bcc8" opacity="0.5"/>
+            <!-- Sparkling Eyes -->
+            <rect x="30.8" y="13.2" width="3" height="3.2" rx="1" fill="#0f172a"/>
+            <rect x="31.2" y="13.5" width="1.2" height="1.2" fill="#ffffff"/>
+            <rect x="39.5" y="13.2" width="3" height="3.2" rx="1" fill="#0f172a"/>
+            <rect x="39.9" y="13.5" width="1.2" height="1.2" fill="#ffffff"/>
+            <!-- Nose, :3 Smile & Rosy Cheeks -->
+            <rect x="28.5" y="17" width="3.2" height="2" rx="1" fill="#fb7185"/>
+            <rect x="41.5" y="17" width="3.2" height="2" rx="1" fill="#fb7185"/>
+            <rect x="35.8" y="16" width="1.8" height="1.4" rx=".5" fill="#0f172a"/>
+            <path d="M33.2 18.8 q1.8 1.8 3.5 0 q1.7 1.8 3.5 0" fill="none" stroke="#0f172a" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div data-nyan-info style="display:none;width:100%;max-width:350px;"></div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const starEls = Array.from(overlay.querySelectorAll('.erp-nyan-star, .erp-nyan-cross'));
+    const runnerEl = overlay.querySelector('[data-nyan-runner]');
+    const catEl = overlay.querySelector('[data-nyan-cat]');
+    const rainbowEl = overlay.querySelector('[data-nyan-rainbow]');
+    const legsA = overlay.querySelector('[data-nyan-legs-a]');
+    const legsB = overlay.querySelector('[data-nyan-legs-b]');
+    const infoEl = overlay.querySelector('[data-nyan-info]');
+
+    let holding = false;
+    let holdStart = 0;
+    let unlocked = false;
+    let exiting = false;
+    let flyX = 0;
+    let phase = 0;
+    let rainbowTick = 0;
+    let lastTs = Date.now();
+
+    const startHold = () => {
+      if (unlocked || exiting) return;
+      if (!holding) {
+        holding = true;
+        holdStart = Date.now();
+      }
+    };
+    const endHold = () => {
+      if (unlocked || exiting) return;
+      holding = false;
+      holdStart = 0;
+    };
+
+    overlay.addEventListener('touchstart', startHold, { passive: true });
+    overlay.addEventListener('touchend', endHold);
+    overlay.addEventListener('touchcancel', endHold);
+    overlay.addEventListener('mousedown', startHold);
+    overlay.addEventListener('mouseup', endHold);
+    overlay.addEventListener('mouseleave', endHold);
+
+    const triggerExitSequence = () => {
+      if (exiting) return;
+      exiting = true;
+      if (infoEl) {
+        infoEl.style.transition = 'opacity 0.55s ease, transform 0.55s ease';
+        infoEl.style.opacity = '0';
+        infoEl.style.transform = 'scale(0.94)';
+      }
+
+      // 4.5-second heavy cosmic warp animation back to Dashboard
+      nyanTimers.push(setTimeout(() => {
+        if (!document.getElementById('erp-nyan-overlay')) return;
+        overlay.classList.add('is-warping');
+      }, 650));
+
+      nyanTimers.push(setTimeout(() => {
+        if (!document.getElementById('erp-nyan-overlay')) return;
+        navigate('dashboard');
+        const rootEl = document.getElementById('skit-erp-plus-root');
+        if (rootEl) rootEl.classList.add('is-cosmic-return');
+        overlay.classList.add('is-fading');
+      }, 3350));
+
+      nyanTimers.push(setTimeout(() => {
+        const rootEl = document.getElementById('skit-erp-plus-root');
+        if (rootEl) rootEl.classList.remove('is-cosmic-return');
+        closeNyanEasterEgg(true);
+      }, 4500));
+    };
+
+    const step = () => {
+      if (!document.getElementById('erp-nyan-overlay')) return;
+      const now = Date.now();
+      const dt = Math.min(50, Math.max(8, now - lastTs));
+      lastTs = now;
+
+      let speed = 1;
+      if (exiting) {
+        speed = 9.5;
+        flyX += (dt / 1000) * 680;
+        if (runnerEl) runnerEl.style.transform = `translateX(${flyX.toFixed(0)}px) scale(${(1 + Math.min(0.35, flyX / 600)).toFixed(2)})`;
+      } else if (unlocked) {
+        speed = 6.5;
+      } else if (holding && holdStart > 0) {
+        const elapsed = now - holdStart;
+        speed = 1 + Math.min(1, elapsed / 8000) * 6.0;
+        if (elapsed >= 8000) {
+          unlocked = true;
+          holding = false;
+          if (infoEl) {
+            infoEl.style.display = 'block';
+            infoEl.innerHTML = `
+              <div class="erp-nyan-card">
+                <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#f472b6;margin-bottom:6px;">Nyan Overdrive</div>
+                <div style="font-size:20px;font-weight:800;color:#ffffff;margin-bottom:5px;">Made by Chander Kant</div>
+                <div style="margin-bottom:10px;"><span class="erp-pill primary" style="background:rgba(56,189,248,0.22);color:#7dd3fc;">Branch: DS</span></div>
+                <p style="margin:0;font-size:13.5px;line-height:1.5;color:#e2e8f0;">
+                  "It was a side fun project — the default app lacks personality, so I made mine."
+                </p>
+              </div>
+            `;
+          }
+          // Info card stays for 10 seconds, then cat blasts off screen & cosmic warp returns to Dashboard
+          nyanTimers.push(setTimeout(triggerExitSequence, 10000));
+        }
+      }
+
+      phase += (dt / 1000) * speed * 8;
+      rainbowTick += dt * speed;
+      const bounceY = Math.sin(phase) * (unlocked || exiting ? 9 : 5.5);
+      const tilt = Math.cos(phase * 0.8) * (unlocked || exiting ? 5 : 2.2);
+      if (catEl) catEl.style.transform = `translateY(${bounceY.toFixed(1)}px) rotate(${tilt.toFixed(1)}deg)`;
+      const frameB = Math.floor(phase * 0.8) % 2 === 1;
+      if (legsA && legsB) {
+        legsA.style.display = frameB ? 'none' : '';
+        legsB.style.display = frameB ? '' : 'none';
+      }
+      if (rainbowEl && rainbowTick > 60) {
+        rainbowTick = 0;
+        rainbowEl.innerHTML = buildWavyRainbowSvg(phase * 0.7);
+      }
+
+      const stretchW = speed > 2.2 ? Math.min(26, Math.round(speed * 3.5)) : 0;
+      stars.forEach((s, idx) => {
+        s.x -= s.speed * speed * (dt / 16);
+        if (s.x < -6) s.x = 104;
+        const el = starEls[idx];
+        if (el) {
+          el.style.left = `${s.x.toFixed(1)}%`;
+          if (!s.isCross) el.style.width = `${s.size + stretchW}px`;
+        }
+      });
+
+      nyanRafId = requestAnimationFrame(step);
+    };
+
+    nyanRafId = requestAnimationFrame(step);
+  }
+
+  ERP.openNyanEasterEgg = openNyanEasterEgg;
+  ERP.closeNyanEasterEgg = closeNyanEasterEgg;
+
+  ERP.handleBack = function () {
+    if (document.getElementById('erp-nyan-overlay')) {
+      closeNyanEasterEgg();
+      return 'handled';
+    }
+    if (State.modal) {
+      closeModal();
+      render();
+      return 'handled';
+    }
+    if ((State.route === 'gmail' || State.route === 'classroom') && root.SKITAndroid && typeof root.SKITAndroid.googleNavAction === 'function') {
+      try {
+        if (root.SKITAndroid.googleNavAction('back', '') === 'went_back') {
+          return 'handled';
+        }
+      } catch (_) {}
+    }
+    if (State.isLive && State.route !== 'dashboard') {
+      navigate('dashboard');
+      return 'handled';
+    }
+    return 'exit';
+  };
+
+  ERP.mount = function (options = {}) {
+    const isErp = ERP.Parser.isErpOrigin();
+    if (isErp && ERP.Parser.isLoginOrBypassPath()) {
+      // Never interfere with login/Turnstile, password reset, or payment gateway
+      return;
+    }
+
+    if (isErp && sessionStorage.getItem('skit_erp_classic') === '1') {
+      // Classic ERP fallback with a crisp one-tap return button
+      const pill = document.createElement('button');
+      pill.textContent = '✨ Switch to SKIT ERP++';
+      pill.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:99999;padding:10px 15px;border-radius:999px;border:none;background:#0f766e;color:#fff;font-weight:700;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer;';
+      pill.onclick = () => {
+        sessionStorage.removeItem('skit_erp_classic');
+        location.reload();
+      };
+      document.body.appendChild(pill);
+      return;
+    }
+
+    State.isLive = isErp;
+
+    // Inject styles if running inside erp.skit.ac.in (userscript / WebView)
+    const cssText = typeof options.inlineCss === 'string'
+      ? options.inlineCss
+      : (options.inlineCss && typeof options.inlineCss.value === 'string' ? options.inlineCss.value : '');
+    if (cssText && !document.getElementById('skit-erp-plus-styles')) {
+      const st = document.createElement('style');
+      st.id = 'skit-erp-plus-styles';
+      st.textContent = cssText;
+      (document.head || document.documentElement).appendChild(st);
+    }
+
+    if (isErp) {
+      if (document.body) document.body.classList.add('skit-erp-plus-active');
+      document.querySelectorAll('body > header, body > .wrapper, body > aside').forEach((el) => {
+        el.style.display = 'none';
+      });
+      const normPath = location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+      const mapped = ERP.PATH_TO_ROUTE[normPath] || 'dashboard';
+      State.route = mapped;
+      try {
+        ingestDocument(mapped, document, document.documentElement.innerHTML);
+      } catch (_) {}
+    } else {
+      const hashRoute = location.hash.replace(/^#\/?/, '').trim();
+      if (hashRoute && ERP.Views[hashRoute]) State.route = hashRoute;
+    }
+
+    let rootEl = document.getElementById('skit-erp-plus-root');
+    if (!rootEl) {
+      rootEl = document.createElement('div');
+      rootEl.id = 'skit-erp-plus-root';
+      document.body.prepend(rootEl);
+    }
+
+    bindGlobalEvents();
+    render();
+    if (isErp && State.route === 'dashboard') {
+      loadRouteData('routine');
+    }
+
+    // System theme auto-switch listener (supports native Android uiMode + browser matchMedia)
+    if (!root.__SKIT_THEME_MQ_BOUND__) {
+      root.__SKIT_THEME_MQ_BOUND__ = true;
+      let lastSysDark = isSystemDark();
+      const syncSysTheme = () => {
+        const nextSysDark = isSystemDark();
+        if (nextSysDark !== lastSysDark) {
+          lastSysDark = nextSysDark;
+          if (State.themeMode === 'auto') render();
+        }
+      };
+      root.__SKIT_SYNC_SYSTEM_THEME__ = syncSysTheme;
+      if (darkMq) {
+        if (typeof darkMq.addEventListener === 'function') darkMq.addEventListener('change', syncSysTheme);
+        else if (typeof darkMq.addListener === 'function') darkMq.addListener(syncSysTheme);
+      }
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSysTheme(); });
+      window.addEventListener('focus', syncSysTheme);
+      window.addEventListener('pageshow', syncSysTheme);
+      root.__SKIT_THEME_TICKER__ = setInterval(() => {
+        if (State.themeMode === 'auto') syncSysTheme();
+      }, 1500);
+    }
+
+    // Network online/offline listeners + active connectivity probe
+    if (!root.__SKIT_NET_BOUND__) {
+      root.__SKIT_NET_BOUND__ = true;
+      window.addEventListener('online', () => { checkConnectivity(); });
+      window.addEventListener('offline', () => { setOnlineState(false); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) checkConnectivity(); });
+      window.addEventListener('focus', () => { checkConnectivity(); });
+      window.addEventListener('resize', () => { if (State.route === 'gmail' || State.route === 'classroom') syncNativeGoogleView(); });
+    }
+    checkConnectivity();
+    if (!root.__SKIT_UPDATER_INIT__) {
+      root.__SKIT_UPDATER_INIT__ = true;
+      setTimeout(() => { checkForAppUpdate(false); }, 1800);
+    }
+
+    // Start 15s live ticker for Green/Yellow/Red class colors + 4-min lock-screen notifications
+    if (State.isLive && !root.__SKIT_TICKER__) {
+      const tick = () => {
+        checkConnectivity();
+    if (!root.__SKIT_UPDATER_INIT__) {
+      root.__SKIT_UPDATER_INIT__ = true;
+      setTimeout(() => { checkForAppUpdate(false); }, 1800);
+    }
+        const routine = State.data.routine || [];
+        ERP.Schedule.checkPreClassNotifications(routine, State.alertsEnabled, (msg) => toast(msg));
+        if ((State.route === 'dashboard' || State.route === 'routine') && !State.modal) {
+          const activeTag = document.activeElement && document.activeElement.tagName;
+          if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && activeTag !== 'SELECT') {
+            render();
+          }
+        }
+      };
+      root.__SKIT_TICKER__ = setInterval(tick, 15000);
+      tick();
+    }
+  };
+
+  // Auto-boot when loaded in standalone index.html
+  if (typeof document !== 'undefined' && !window.__SKIT_ERP_MANUAL_BOOT__) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => ERP.mount());
+    } else {
+      ERP.mount();
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
