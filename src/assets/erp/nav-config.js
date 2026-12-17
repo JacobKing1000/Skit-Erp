@@ -333,18 +333,9 @@
 
   ERP.ANIME_STYLES = [
     {
-      id: 'swords',
-      name: 'Swords · Atelier',
-      fxName: 'Crimson Damascus UI',
-      icon: 'award',
-      statusBar: '#0d070a',
-      accent: '#e11d48',
-      css: artBg('swords', svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><rect width="400" height="800" fill="#0d070a"/></svg>`))
-    },
-    {
       id: 'cars',
       name: 'Cars · GT-R Night',
-      fxName: 'Obsidian Crimson UI',
+      fxName: '3x2 Obsidian Cockpit UI',
       icon: 'car',
       statusBar: '#07080d',
       accent: '#dc2626',
@@ -352,17 +343,26 @@
     },
     {
       id: 'mecha',
-      name: 'Mecha · Orbital',
-      fxName: 'Cobalt Hangar HUD',
+      name: 'Mecha · Gundam HUD',
+      fxName: 'NERV Tactical Ops Console',
       icon: 'shield',
       statusBar: '#040912',
       accent: '#0ea5e9',
       css: artBg('mecha', svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><rect width="400" height="800" fill="#040912"/></svg>`))
     },
     {
+      id: 'swords',
+      name: 'System · Awakened',
+      fxName: 'Holo RPG Window & Orb Dock',
+      icon: 'award',
+      statusBar: '#05060e',
+      accent: '#38bdf8',
+      css: artBg('swords', svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800"><rect width="400" height="800" fill="#05060e"/></svg>`))
+    },
+    {
       id: 'ninja',
-      name: 'Ninja · Kyoto',
-      fxName: 'Emerald Stealth UI',
+      name: 'Kage · Tokyo Noir',
+      fxName: 'Editorial Split & Side Rail',
       icon: 'sparkles',
       statusBar: '#06080d',
       accent: '#10b981',
@@ -373,8 +373,8 @@
   ERP.WALLPAPERS = ERP.ANIME_STYLES;
 
   ERP.APP_UPDATE = {
-    versionCode: 8,
-    versionName: '1.2.5',
+    versionCode: 9,
+    versionName: '1.3.0',
     defaultRepo: 'JacobKing1000/Skit-Erp',
     branch: 'main'
   };

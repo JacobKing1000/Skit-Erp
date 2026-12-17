@@ -281,10 +281,304 @@
     const attBanner = (ctx.data.attendance && ctx.data.attendance.banner) || '';
     const attMatch = attBanner.match(/Aggregate\s*:\s*([\d.]+)%?/i);
     const attVal = attMatch ? `${attMatch[1]}%` : '--';
+    const attNum = attMatch ? Math.max(0, Math.min(100, parseFloat(attMatch[1]) || 0)) : 75;
     const dueTotal = (d.dueFees || []).reduce((sum, f) => sum + parseFirstAmount(f.amount || f.due || f.title || ''), 0);
     const dueText = (d.dueFees && d.dueFees.length) ? (dueTotal > 0 ? `Rs. ${dueTotal.toLocaleString('en-IN')}` : `${d.dueFees.length} due`) : 'Clear';
     const msgCount = (d.recentMessages || []).length;
     const eyebrowSub = d.profileSummary.subtitle ? ` · ${d.profileSummary.subtitle}` : '';
+    const artFor = (id) => {
+      if ((ctx.wallpaperId === 'own' || ctx.wallpaperId === 'custom') && ctx.customWallpaper) return ctx.customWallpaper;
+      return (ERP.ANIME_ART && ERP.ANIME_ART[id]) || '';
+    };
+    const latestNotice = activeNotices[0] || null;
+    const miniRingSvg = (pct, strokeHex) => {
+      const r = 20, circ = 2 * Math.PI * r;
+      const dash = (Math.max(0, Math.min(100, pct)) / 100) * circ;
+      return `<svg class="erp-mini-ring" width="54" height="54" viewBox="0 0 54 54" aria-hidden="true">
+        <circle cx="27" cy="27" r="${r}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5"/>
+        <circle cx="27" cy="27" r="${r}" fill="none" stroke="${strokeHex}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 27 27)"/>
+        <text x="27" y="31" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="800">${esc(attVal)}</text>
+      </svg>`;
+    };
+
+    if (ctx.themePalette === 'anime' && !minimal) {
+      const st = ctx.animeStyle || 'cars';
+      const scheduleFeed = todaySlots.length
+        ? renderScheduleCards(todaySlots, todayName, simMode)
+        : `<div class="erp-empty" style="padding:14px 10px;"><div>No classes scheduled for <b>${esc(todayName)}</b>.</div>${mondayRow ? `<button class="erp-btn erp-btn-sm" style="margin-top:8px;" data-set-state="routineDay:MONDAY" data-route="routine">Preview Monday (${mondayRow.slots.length})</button>` : ''}</div>`;
+
+      // THEME 1: CARS — Midnight GT-R Cockpit (Exact Reference Layout)
+      if (st === 'cars') {
+        const carArt = artFor('cars');
+        const gtrTiles = [
+          { label: 'Attendance', icon: 'check', attr: 'data-route="attendance"' },
+          { label: 'Notices', icon: 'bell', attr: 'data-route="notice"' },
+          { label: 'Timetable', icon: 'clock', attr: 'data-route="routine"' },
+          { label: 'Marks', icon: 'award', attr: 'data-route="marks"' },
+          { label: 'Profile', icon: 'user', attr: 'data-route="profile"' },
+          { label: 'More', icon: 'grid', attr: 'data-open-modal="search"' }
+        ];
+        return `
+          <section class="erp-gtr-hero">
+            <div class="erp-car-dash-hood erp-gtr-showcase">
+              ${carArt ? `<img class="erp-gtr-hero-img" src="${carArt}" alt="GT-R Night Showcase"/>` : ''}
+              <div class="erp-gtr-hero-scrim"></div>
+              <div class="erp-gtr-hero-top">
+                <span class="erp-car-grill">SKIT // GT-R NIGHT</span>
+                <span class="erp-gtr-day-tag">${esc(todayName.slice(0, 3))}</span>
+              </div>
+              <div class="erp-gtr-hero-copy">
+                <div class="erp-gtr-hello">${esc(d.profileSummary.name || 'Student Portal')}</div>
+                <h1 class="erp-gtr-metric">${esc(heroTitle)}</h1>
+                <div class="erp-gtr-sub">${esc(heroSub)}</div>
+              </div>
+            </div>
+          </section>
+
+          <div class="erp-sheet erp-gtr-sheet">
+            <button class="erp-gtr-notice-bar" type="button" ${latestNotice ? `data-open-notice="${esc(latestNotice.href || '#notice')}" data-title="${esc(latestNotice.title || 'Notice')}" data-date="${esc(latestNotice.date || '')}"` : 'data-route="notice"'}>
+              <span class="erp-gtr-notice-ico">${ERP.icon('bell', 18)}</span>
+              <span class="erp-gtr-notice-copy">
+                <span class="erp-gtr-notice-k">Latest Notice</span>
+                <span class="erp-gtr-notice-v">${esc((latestNotice && latestNotice.title) || `${activeNotices.length} circular notices available`)}</span>
+              </span>
+              <span class="erp-gtr-chev">${ERP.icon('chevronRight', 16)}</span>
+            </button>
+
+            <div class="erp-gtr-bento">
+              ${gtrTiles.map((b) => `
+                <button class="erp-gtr-tile" type="button" ${b.attr}>
+                  <span class="erp-gtr-tile-ico">${ERP.icon(b.icon, 21)}</span>
+                  <span class="erp-gtr-tile-lbl">${esc(b.label)}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <button class="erp-gtr-att-card" type="button" data-route="attendance">
+              ${miniRingSvg(attNum, '#22c55e')}
+              <span class="erp-gtr-att-copy">
+                <span class="erp-gtr-att-title">Overall Attendance</span>
+                <span class="erp-gtr-att-meta">${todaySlots.length} Classes Today · Fees: ${esc(dueText)}</span>
+              </span>
+              <span class="erp-gtr-chev">${ERP.icon('chevronRight', 16)}</span>
+            </button>
+
+            <div class="erp-card">
+              <div class="erp-card-header">
+                <h3 class="erp-card-title">${ERP.icon('clock', 16)} Live Schedule</h3>
+                <button class="erp-btn erp-btn-sm" data-route="routine">Full Week</button>
+              </div>
+              ${scheduleFeed}
+            </div>
+          </div>
+        `;
+      }
+
+      // THEME 2: MECHA — Gundam / NERV Orbital Command HUD
+      if (st === 'mecha') {
+        const mechaArt = artFor('mecha');
+        const filledBars = Math.round((attNum / 100) * 10);
+        return `
+          <section class="erp-mecha-hud">
+            <div class="erp-mecha-hazard-strip">
+              <span class="erp-mecha-tag">UNIT // SKIT-01</span>
+              <button class="erp-mecha-ticker" type="button" data-route="notice">
+                [!] ${esc((latestNotice && latestNotice.title) || 'MAGI SYNC ACTIVE · VIEW DIRECTIVES')}
+              </button>
+            </div>
+
+            <div class="erp-mecha-split">
+              <button class="erp-mecha-unit-card" type="button" data-route="attendance">
+                ${mechaArt ? `<img class="erp-mecha-unit-img" src="${mechaArt}" alt="Orbital Mecha Unit"/>` : ''}
+                <div class="erp-mecha-unit-scrim"></div>
+                <div class="erp-mecha-unit-hud">
+                  <span class="erp-mecha-mono">SYNC RATIO // ${esc(attVal)}</span>
+                  <div class="erp-mecha-seg-bar" aria-hidden="true">
+                    ${Array.from({ length: 10 }, (_, idx) => `<i class="${idx < filledBars ? 'is-on' : ''}"></i>`).join('')}
+                  </div>
+                </div>
+              </button>
+
+              <div class="erp-mecha-right-col">
+                <button class="erp-mecha-pod" type="button" data-route="routine">
+                  <span class="erp-mecha-mono">MISSION // TODAY</span>
+                  <span class="erp-mecha-pod-val">${esc(heroTitle)}</span>
+                  <span class="erp-mecha-pod-sub">${esc(heroSub)}</span>
+                </button>
+                <button class="erp-mecha-pod" type="button" data-route="fees">
+                  <span class="erp-mecha-mono">LOGISTICS // FEES</span>
+                  <span class="erp-mecha-pod-val">${esc(dueText)}</span>
+                  <span class="erp-mecha-pod-sub">${activeNotices.length} INTEL · ${msgCount} MSG</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="erp-mecha-ops-deck">
+              <button class="erp-mecha-op is-wide" type="button" data-route="routine">
+                ${ERP.icon('clock', 18)}
+                <span>TIMETABLE MATRIX (${todaySlots.length})</span>
+              </button>
+              <button class="erp-mecha-op" type="button" data-route="marks">
+                ${ERP.icon('award', 17)}
+                <span>MARKS</span>
+              </button>
+              <button class="erp-mecha-op" type="button" data-open-modal="search">
+                ${ERP.icon('grid', 17)}
+                <span>OPS</span>
+              </button>
+            </div>
+          </section>
+
+          <div class="erp-sheet erp-mecha-sheet">
+            <div class="erp-card">
+              <div class="erp-card-header">
+                <h3 class="erp-card-title">${ERP.icon('shield', 16)} DEPLOYMENT TIMELINE (${esc(todayName.slice(0, 3))})</h3>
+                <button class="erp-btn erp-btn-sm" data-route="routine">SECTOR MAP</button>
+              </div>
+              ${scheduleFeed}
+            </div>
+          </div>
+        `;
+      }
+
+      // THEME 3: SWORDS — Solo Leveling [ SYSTEM ] Awakening UI
+      if (st === 'swords') {
+        const swordArt = artFor('swords');
+        const hpWidth = Math.max(8, Math.min(100, attNum));
+        const skills = [
+          { id: 'routine', label: 'Quest Time Table', icon: 'clock' },
+          { id: 'attendance', label: 'HP Attendance', icon: 'check' },
+          { id: 'marks', label: 'Rank & Marks', icon: 'award' },
+          { id: 'notice', label: 'Directives', icon: 'bell' },
+          { id: 'fees', label: 'Treasury', icon: 'wallet' },
+          { id: 'profile', label: 'Player Card', icon: 'user' }
+        ];
+        return `
+          <section class="erp-sys-stage">
+            <div class="erp-sys-window">
+              <div class="erp-sys-head">
+                <span class="erp-sys-bang">!</span>
+                <span>SYSTEM // AWAKENED STATUS</span>
+                <span class="erp-sys-lvl">${esc(todayName.slice(0, 3))}</span>
+              </div>
+              <div class="erp-sys-body">
+                <div class="erp-sys-info">
+                  <div class="erp-sys-player">${esc(d.profileSummary.name || 'PLAYER ONE')}</div>
+                  <div class="erp-sys-job">${esc(d.profileSummary.subtitle || 'SKIT SYSTEM USER')}</div>
+                  <div class="erp-sys-hp-label"><span>HP (ATTENDANCE)</span><b>${esc(attVal)}</b></div>
+                  <div class="erp-sys-hp-track"><div class="erp-sys-hp-fill" style="width:${hpWidth}%;"></div></div>
+                  <div class="erp-sys-mini-stats">
+                    <span data-route="fees">GOLD: <b>${esc(dueText)}</b></span>
+                    <span data-route="notice">QUESTS: <b>${activeNotices.length}</b></span>
+                  </div>
+                </div>
+                ${swordArt ? `<div class="erp-sys-char-frame"><img src="${swordArt}" alt="Awakened Swordsman"/></div>` : ''}
+              </div>
+            </div>
+
+            <div class="erp-sys-split">
+              <button class="erp-sys-quest-box" type="button" data-route="routine">
+                <span class="erp-sys-k">[ DAILY QUEST ]</span>
+                <span class="erp-sys-v">${esc(heroTitle)}</span>
+                <span class="erp-sys-s">${esc(heroSub)}</span>
+              </button>
+              <button class="erp-sys-quest-box" type="button" ${latestNotice ? `data-open-notice="${esc(latestNotice.href || '#notice')}" data-title="${esc(latestNotice.title || 'Notice')}" data-date="${esc(latestNotice.date || '')}"` : 'data-route="notice"'}>
+                <span class="erp-sys-k">[ ! ] DIRECTIVE</span>
+                <span class="erp-sys-v">${esc((latestNotice && latestNotice.title) || 'Check System Notices')}</span>
+                <span class="erp-sys-s">Tap to inspect log</span>
+              </button>
+            </div>
+
+            <div class="erp-sys-skill-rail">
+              ${skills.map((sk) => `
+                <button class="erp-sys-skill-pill" type="button" data-route="${esc(sk.id)}">
+                  ${ERP.icon(sk.icon, 14)} <span>${esc(sk.label)}</span>
+                </button>
+              `).join('')}
+              <button class="erp-sys-skill-pill is-accent" type="button" data-open-modal="search">
+                ${ERP.icon('grid', 14)} <span>Skill Tree</span>
+              </button>
+            </div>
+          </section>
+
+          <div class="erp-sheet erp-sys-sheet">
+            <div class="erp-card">
+              <div class="erp-card-header">
+                <h3 class="erp-card-title">${ERP.icon('sparkles', 16)} Active Quest Schedule</h3>
+                <button class="erp-btn erp-btn-sm" data-route="routine">All Quests</button>
+              </div>
+              ${scheduleFeed}
+            </div>
+          </div>
+        `;
+      }
+
+      // THEME 4: NINJA — Tokyo Noir Editorial Asymmetric Split
+      const ninjaArt = artFor('ninja');
+      return `
+        <section class="erp-noir-hero">
+          <div class="erp-noir-split">
+            <div class="erp-noir-left">
+              <div class="erp-noir-kicker">TOKYO NOIR // ${esc(todayName.slice(0, 3))}</div>
+              <button class="erp-noir-kpi-btn" type="button" data-route="attendance">
+                <span class="erp-noir-kpi">${esc(attVal)}</span>
+                <span class="erp-noir-kpi-lbl">Attendance Sync</span>
+              </button>
+              <button class="erp-noir-mini-card" type="button" data-route="routine">
+                <b>${esc(heroTitle)}</b>
+                <span>${esc(heroSub)}</span>
+              </button>
+              <div class="erp-noir-stat-row">
+                <button class="erp-noir-chip" type="button" data-route="fees">Fees: ${esc(dueText)}</button>
+                <button class="erp-noir-chip" type="button" data-route="notice">${activeNotices.length} Notices</button>
+              </div>
+            </div>
+            ${ninjaArt ? `
+              <button class="erp-noir-char-card" type="button" data-route="profile" aria-label="Profile">
+                <img src="${ninjaArt}" alt="Tokyo Cyber Shinobi"/>
+                <span class="erp-noir-char-name">${esc((d.profileSummary.name || 'Profile').split(' ')[0])}</span>
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="erp-noir-pill-strip">
+            <button class="erp-noir-pill" type="button" data-route="routine">${ERP.icon('clock', 14)} Schedule</button>
+            <button class="erp-noir-pill" type="button" data-route="attendance">${ERP.icon('check', 14)} Attendance</button>
+            <button class="erp-noir-pill" type="button" data-route="marks">${ERP.icon('award', 14)} Marks</button>
+            <button class="erp-noir-pill" type="button" data-route="subject">${ERP.icon('book', 14)} Subjects</button>
+            <button class="erp-noir-pill" type="button" data-route="laundry">${ERP.icon('shirt', 14)} Laundry</button>
+            <button class="erp-noir-pill is-menu" type="button" data-open-modal="search">${ERP.icon('menu', 14)} Side Menu →</button>
+          </div>
+        </section>
+
+        <div class="erp-sheet erp-noir-sheet">
+          <div class="erp-card">
+            <div class="erp-card-header">
+              <h3 class="erp-card-title">${ERP.icon('clock', 16)} Tonight &amp; Today's Run</h3>
+              <button class="erp-btn erp-btn-sm" data-route="routine">Week</button>
+            </div>
+            ${scheduleFeed}
+          </div>
+          ${activeNotices.length ? `
+            <div class="erp-card">
+              <div class="erp-card-header">
+                <h3 class="erp-card-title">${ERP.icon('bell', 16)} Intel Feed (${activeNotices.length})</h3>
+                <button class="erp-btn erp-btn-sm" data-route="notice">All</button>
+              </div>
+              <div class="erp-list">
+                ${activeNotices.slice(0, 3).map((n) => `
+                  <div class="erp-list-item clickable" data-open-notice="${esc(n.href || '#notice')}" data-title="${esc(n.title || 'Notice')}" data-date="${esc(n.date || '')}" data-notice-key="${esc(noticeKey(n))}">
+                    <div class="erp-item-main"><div class="erp-item-title">${esc(n.title)}</div>${n.date ? `<div class="erp-item-meta">${esc(n.date)}</div>` : ''}</div>
+                    ${ERP.icon('chevronRight', 15)}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
     const isCarDash = ctx.themePalette === 'anime' && ctx.animeStyle === 'cars' && !minimal;
 
     return `

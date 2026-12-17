@@ -144,10 +144,10 @@
       lightNav = resolved !== 'dark';
     } else if (palette === 'anime') {
       const st = (ERP.ANIME_STYLES || []).find((s) => s.id === animeStyle);
-      const navLight = { swords: '#f8f5f0', cars: '#eef1f5', mecha: '#edf3f8', ninja: '#f3f4f6' };
-      const navDark = { swords: '#090609', cars: '#08090c', mecha: '#040912', ninja: '#06070b' };
-      statusHex = (st && st.statusBar) || '#11070c';
-      navHex = resolved === 'dark' ? (navDark[animeStyle] || '#090609') : (navLight[animeStyle] || '#f8f5f0');
+      const navLight = { swords: '#eef4ff', cars: '#f1f3f7', mecha: '#edf3f8', ninja: '#f3f4f6' };
+      const navDark = { swords: '#05060e', cars: '#07080d', mecha: '#040912', ninja: '#06080d' };
+      statusHex = (st && st.statusBar) || '#07080d';
+      navHex = resolved === 'dark' ? (navDark[animeStyle] || '#07080d') : (navLight[animeStyle] || '#f1f3f7');
       lightStatus = false;
       lightNav = resolved !== 'dark';
     }
@@ -185,10 +185,10 @@
     } else if (pal === 'anime') {
       const sub = State.animeStyle || 'swords';
       const subCfg = {
-        swords: { accent: '#be123c', dAccent: '#f43f5e', lBg: '#f8f5f0', dBg: '#090609', dCard: '#140c10', lBor: '#e7d5d8', dBor: 'rgba(244,63,94,0.34)' },
-        cars: { accent: '#dc2626', dAccent: '#ef4444', lBg: '#f1f3f7', dBg: '#07080d', dCard: '#11121a', lBor: '#d1d5db', dBor: 'rgba(239,68,68,0.34)' },
-        mecha: { accent: '#0369a1', dAccent: '#38bdf8', lBg: '#edf3f8', dBg: '#040912', dCard: '#0b1526', lBor: '#cbd5e1', dBor: 'rgba(56,189,248,0.30)' },
-        ninja: { accent: '#059669', dAccent: '#34d399', lBg: '#f3f4f6', dBg: '#06080d', dCard: '#10121b', lBor: '#e2e8f0', dBor: 'rgba(52,211,153,0.28)' }
+        swords: { accent: '#0284c7', dAccent: '#38bdf8', lBg: '#eef4ff', dBg: '#05060e', dCard: '#0c1020', lBor: '#bfdbfe', dBor: 'rgba(56,189,248,0.36)' },
+        cars: { accent: '#dc2626', dAccent: '#ef4444', lBg: '#f1f3f7', dBg: '#07080d', dCard: '#11121a', lBor: '#d1d5db', dBor: 'rgba(239,68,68,0.36)' },
+        mecha: { accent: '#0369a1', dAccent: '#38bdf8', lBg: '#edf3f8', dBg: '#040912', dCard: '#0b1526', lBor: '#cbd5e1', dBor: 'rgba(56,189,248,0.34)' },
+        ninja: { accent: '#059669', dAccent: '#34d399', lBg: '#f3f4f6', dBg: '#06080d', dCard: '#10121b', lBor: '#e2e8f0', dBor: 'rgba(52,211,153,0.32)' }
       }[sub] || { accent: '#be123c', dAccent: '#f43f5e', lBg: '#f8f5f0', dBg: '#090609', dCard: '#140c10', lBor: '#e7d5d8', dBor: 'rgba(244,63,94,0.28)' };
       accent = isDark ? subCfg.dAccent : subCfg.accent;
       bg = isDark ? subCfg.dBg : subCfg.lBg;
@@ -780,22 +780,81 @@
       if (minHidden && minHidden.has(r.id)) return false;
       return !q || `${r.title} ${r.category} ${r.keywords}`.toLowerCase().includes(q);
     });
+    const isAnimeMenu = State.themePalette === 'anime' && !State.minimalMode;
+    const st = State.animeStyle || 'cars';
+    const artUri = ((State.wallpaperId === 'own' || State.wallpaperId === 'custom') && State.customWallpaper)
+      ? State.customWallpaper
+      : (ERP.ANIME_ART && ERP.ANIME_ART[st]) || '';
+    const menuTitles = {
+      cars: ['GT-R LAUNCHER', `${hits.length} Cockpit Modules`],
+      mecha: ['SYS // OPS CONSOLE', `${hits.length} Tactical Modules`],
+      swords: ['[ SKILL INVENTORY ]', `${hits.length} Active Skills`],
+      ninja: ['TOKYO NOIR RAIL', `${hits.length} Quick Routes`]
+    };
+    const [mTitle, mSub] = menuTitles[st] || ['All Apps', `${hits.length} modules`];
+
+    const renderMenuTiles = () => {
+      if (!isAnimeMenu || st === 'cars') {
+        return `<div class="erp-app-grid">${hits.map((r) => `
+          <button class="erp-app-tile" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
+            ${ERP.icon(r.icon, 21)}
+            <span>${esc(r.title)}</span>
+          </button>`).join('')}</div>`;
+      }
+      if (st === 'mecha') {
+        const cats = [...new Set(hits.map((r) => r.category))];
+        return `<div class="erp-menu-ops-wrap">${cats.map((cat) => `
+          <div class="erp-menu-ops-sec">
+            <div class="erp-mecha-mono" style="margin-bottom:6px;">SEC // ${esc(cat.toUpperCase())}</div>
+            <div class="erp-menu-ops-list">${hits.filter((r) => r.category === cat).map((r, i) => `
+              <button class="erp-app-tile is-ops-row" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
+                <span class="erp-ops-code">M${String(i + 1).padStart(2, '0')}</span>
+                ${ERP.icon(r.icon, 18)}
+                <span class="erp-ops-name">${esc(r.title)}</span>
+                ${ERP.icon('chevronRight', 14)}
+              </button>`).join('')}</div>
+          </div>`).join('')}</div>`;
+      }
+      if (st === 'swords') {
+        return `<div class="erp-menu-skill-grid">${hits.map((r) => `
+          <button class="erp-app-tile is-skill-orb" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
+            <span class="erp-skill-orb-ring">${ERP.icon(r.icon, 20)}</span>
+            <span>${esc(r.title)}</span>
+          </button>`).join('')}</div>`;
+      }
+      // ninja -> Right-edge sleek horizontal list rows
+      const cats = [...new Set(hits.map((r) => r.category))];
+      return `<div class="erp-menu-noir-list">${cats.map((cat) => `
+        <div class="erp-menu-noir-sec">
+          <div class="erp-noir-cat">${esc(cat)}</div>
+          ${hits.filter((r) => r.category === cat).map((r) => `
+            <button class="erp-app-tile is-noir-row" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
+              <span class="erp-noir-row-ico">${ERP.icon(r.icon, 17)}</span>
+              <span class="erp-noir-row-title">${esc(r.title)}</span>
+              ${ERP.icon('chevronRight', 14)}
+            </button>`).join('')}
+        </div>`).join('')}</div>`;
+    };
+
     return `
+      ${isAnimeMenu && artUri ? `
+        <div class="erp-menu-banner is-${esc(st)}">
+          <img src="${artUri}" alt="${esc(mTitle)}"/>
+          <div class="erp-menu-banner-scrim"></div>
+          <div class="erp-menu-banner-copy">
+            <b>${esc(mTitle)}</b>
+            <span>${esc(mSub)}</span>
+          </div>
+        </div>
+      ` : ''}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-        <span class="erp-nav-group-label" style="padding:0;">All Apps (${hits.length})</span>
+        <span class="erp-nav-group-label" style="padding:0;">${isAnimeMenu ? esc(mTitle) : `All Apps (${hits.length})`}</span>
         <div style="display:flex;align-items:center;gap:6px;">
           <button class="erp-btn erp-btn-sm" data-route="settings">${ERP.icon('settings', 14)} Settings</button>
           ${!State.minimalMode ? `<button class="erp-btn erp-btn-primary erp-btn-sm" data-open-modal="edit-shortcuts">${ERP.icon('grid', 14)} Edit Icons</button>` : ''}
         </div>
       </div>
-      <div class="erp-app-grid">
-        ${hits.map((r) => `
-          <button class="erp-app-tile" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
-            ${ERP.icon(r.icon, 21)}
-            <span>${esc(r.title)}</span>
-          </button>
-        `).join('')}
-      </div>
+      ${renderMenuTiles()}
       ${!State.minimalMode ? `
         <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
           <div class="erp-nav-group-label" style="padding-left:0;">External SKIT Portals</div>
@@ -984,13 +1043,14 @@
       `;
     }
     if (m.type === 'search') {
+      const isSideRail = State.themePalette === 'anime' && State.animeStyle === 'ninja' && !State.minimalMode;
       return `
-        <div class="erp-modal-backdrop" data-close-backdrop>
-          <div class="erp-modal">
+        <div class="erp-modal-backdrop ${isSideRail ? 'is-side-rail' : ''}" data-close-backdrop>
+          <div class="erp-modal ${isSideRail ? 'is-side-rail' : ''}">
             <div class="erp-modal-head">
               <div class="erp-input-wrap" style="flex:1;">
                 ${ERP.icon('search', 16)}
-                <input id="erp-cmd-input" class="erp-input" type="search" placeholder="Jump to any ERP module or action..." value="${esc(State.ui.cmdQ || '')}" data-bind-input="cmdQ" data-zone-target="cmd-results">
+                <input id="erp-cmd-input" class="erp-input" type="search" placeholder="${isSideRail ? 'Filter routes...' : 'Jump to any ERP module or action...'}" value="${esc(State.ui.cmdQ || '')}" data-bind-input="cmdQ" data-zone-target="cmd-results">
               </div>
               <button class="erp-icon-btn erp-icon-btn-light" data-close-modal aria-label="Close">${ERP.icon('close', 18)}</button>
             </div>
@@ -1493,17 +1553,29 @@
         })}
       </main>
 
-      <nav class="erp-bottomnav" aria-label="Primary Mobile Navigation">
-        ${bottomRoutes.map((r) => `
-          <button class="erp-bottom-btn ${State.route === r.id ? 'active' : ''}" data-route="${esc(r.id)}">
-            <span class="erp-bottom-icon">${ERP.icon(r.icon, 20)}</span>
-            <span>${esc(r.title === 'Fee Statement' ? 'Fees' : r.title)}</span>
-          </button>
-        `).join('')}
-        <button class="erp-bottom-btn ${State.modal && State.modal.type === 'search' ? 'active' : ''}" data-open-modal="search">
-          <span class="erp-bottom-icon">${ERP.icon('grid', 20)}</span>
-          <span>Apps</span>
-        </button>
+      <nav class="erp-bottomnav ${State.themePalette === 'anime' && !State.minimalMode ? `is-dock-${esc(State.animeStyle)}` : ''}" aria-label="Primary Mobile Navigation">
+        ${(() => {
+          const appsBtn = `
+            <button class="erp-bottom-btn erp-dock-apps ${State.modal && State.modal.type === 'search' ? 'active' : ''}" data-open-modal="search">
+              <span class="erp-bottom-icon">${ERP.icon(State.themePalette === 'anime' && State.animeStyle === 'swords' && !State.minimalMode ? 'sparkles' : (State.themePalette === 'anime' && State.animeStyle === 'ninja' && !State.minimalMode ? 'menu' : 'grid'), 20)}</span>
+              <span>${State.themePalette === 'anime' && State.animeStyle === 'swords' && !State.minimalMode ? 'Skills' : (State.themePalette === 'anime' && State.animeStyle === 'ninja' && !State.minimalMode ? 'Menu' : (State.themePalette === 'anime' && State.animeStyle === 'mecha' && !State.minimalMode ? 'OPS' : 'Apps'))}</span>
+            </button>
+          `;
+          const routeBtns = bottomRoutes.map((r) => {
+            const lbl = r.title === 'Fee Statement' ? 'Fees' : (State.themePalette === 'anime' && State.animeStyle === 'mecha' && !State.minimalMode ? r.id.slice(0, 5).toUpperCase() : r.title);
+            return `
+              <button class="erp-bottom-btn ${State.route === r.id ? 'active' : ''}" data-route="${esc(r.id)}">
+                <span class="erp-bottom-icon">${ERP.icon(r.icon, 20)}</span>
+                <span>${esc(lbl)}</span>
+              </button>
+            `;
+          });
+          if (State.themePalette === 'anime' && State.animeStyle === 'swords' && !State.minimalMode && routeBtns.length >= 2) {
+            const mid = Math.floor(routeBtns.length / 2);
+            return [...routeBtns.slice(0, mid), appsBtn, ...routeBtns.slice(mid)].join('');
+          }
+          return [...routeBtns, appsBtn].join('');
+        })()}
       </nav>
 
       ${renderModal()}

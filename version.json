@@ -1,7 +1,7 @@
 {
-  "versionCode": 8,
-  "versionName": "1.2.5",
+  "versionCode": 9,
+  "versionName": "1.3.0",
   "apkUrl": "https://github.com/JacobKing1000/Skit-Erp/raw/main/SKIT-ERP-Plus.apk",
-  "notes": "Fixed Swords Apps icons & UI lag, matched reference obsidian glow card styling across all 4 anime themes, added 60fps clip-path & spring tab/sub-tab animations, and pre-warmed core tabs",
+  "notes": "Built 4 completely distinct anime theme UIs from scratch (Cars GT-R Cockpit, Mecha Gundam HUD, System Awakened RPG, Tokyo Noir Split + Side Rail) with custom hero artwork, bespoke menus, and 60fps animations",
   "publishedAt": "2026-12-17"
 }
