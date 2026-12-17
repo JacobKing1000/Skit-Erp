@@ -158,13 +158,19 @@
       <div class="erp-gwrap-shell">
         <div class="erp-gwrap-bar">
           <div class="erp-gwrap-left">
-            <button class="erp-btn erp-btn-sm ${canBack ? '' : 'is-dim'}" type="button" data-google-nav="back" aria-label="Back" ${canBack ? '' : 'disabled'}>&larr; Back</button>
-            <span class="erp-gwrap-title">${ERP.icon(serviceKey, 15)} ${esc(title)}</span>
+            <button class="erp-btn erp-btn-sm ${canBack ? '' : 'is-dim'}" type="button" data-google-nav="back" aria-label="Back" ${canBack ? '' : 'disabled'}>&larr;</button>
+            <div class="erp-gwrap-tabs" role="tablist" aria-label="Google Workspace">
+              <button class="erp-gwrap-tab ${serviceKey === 'gmail' ? 'active' : ''}" type="button" data-route="gmail">${ERP.icon('gmail', 14)}<span>Gmail</span></button>
+              <button class="erp-gwrap-tab ${serviceKey === 'classroom' ? 'active' : ''}" type="button" data-route="classroom">${ERP.icon('classroom', 14)}<span>Classroom</span></button>
+            </div>
           </div>
           <div class="erp-gwrap-actions">
-            <span class="erp-pill primary">${esc(palName)} · ${esc(resolvedMode)}</span>
+            <div class="erp-gwrap-zoom">
+              <button class="erp-btn erp-btn-sm" type="button" data-google-nav="zoom_out" title="Zoom out" aria-label="Zoom out">A-</button>
+              <button class="erp-btn erp-btn-sm" type="button" data-google-nav="zoom_in" title="Zoom in" aria-label="Zoom in">A+</button>
+            </div>
             <button class="erp-btn erp-btn-sm" type="button" data-google-nav="home" title="Reset to Home">Home</button>
-            <button class="erp-icon-btn erp-icon-btn-light" style="width:30px;height:30px;border-radius:10px;" type="button" data-google-nav="reload" aria-label="Refresh">${ERP.icon('refresh', 14)}</button>
+            <button class="erp-icon-btn erp-icon-btn-light" style="width:28px;height:28px;border-radius:9px;" type="button" data-google-nav="reload" aria-label="Refresh">${ERP.icon('refresh', 13)}</button>
           </div>
         </div>
         <div class="erp-gwrap-stage" data-google-stage="${esc(serviceKey)}" data-google-url="${esc(url)}">
@@ -195,7 +201,7 @@
   const Views = (ERP.Views = ERP.Views || {});
 
   Views.gmail = function (ctx) {
-    return renderGoogleWorkspaceView(ctx, 'gmail', 'Gmail', 'https://mail.google.com/');
+    return renderGoogleWorkspaceView(ctx, 'gmail', 'Gmail', 'https://mail.google.com/mail/u/0/?nocheckbrowser=1#inbox');
   };
 
   Views.classroom = function (ctx) {

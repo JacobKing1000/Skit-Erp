@@ -311,30 +311,57 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: 6px;
+  padding: 5px 10px;
   background: var(--bg-elev);
   border-bottom: 1px solid var(--border);
 }
 .erp-gwrap-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
-.erp-gwrap-title {
+.erp-gwrap-tabs {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 13px;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+}
+.erp-gwrap-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
   font-weight: 700;
-  color: var(--text);
-  white-space: nowrap;
+  cursor: pointer;
+}
+.erp-gwrap-tab.active {
+  background: var(--electric);
+  color: #ffffff;
+}
+.erp-gwrap-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.erp-gwrap-zoom .erp-btn-sm {
+  padding: 4px 7px;
+  font-size: 11px;
+  font-weight: 800;
 }
 .erp-gwrap-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 .erp-gwrap-bar .is-dim {

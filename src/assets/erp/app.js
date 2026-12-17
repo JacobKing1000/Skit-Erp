@@ -174,7 +174,7 @@
       bg = isDark ? '#0b0614' : '#fffbf0';
     }
 
-    // Surgical, non-destructive theme CSS: relies on WebView AlgorithmicDarkening + clean GM3 tokens so layout never clusters
+    // Surgical, non-destructive theme CSS: relies on WebView AlgorithmicDarkening + clean GM3 tokens + hides promo/app banners
     return `
       :root {
         color-scheme: ${isDark ? 'dark' : 'light'} !important;
@@ -184,6 +184,14 @@
       }
       html, body {
         background-color: ${bg};
+      }
+      a[href*="play.google.com/store/apps"],
+      [aria-label*="Get the Gmail app"],
+      [aria-label*="Get the Classroom app"],
+      [data-promo-id],
+      .bq9,
+      .brC-aT5-aOt-Jw {
+        display: none !important;
       }
       ::-webkit-scrollbar { width: 0; height: 0; display: none; }
     `;
@@ -206,7 +214,7 @@
     const vh = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : (rect.bottom || 800);
     const topPx = Math.max(0, Math.round(rect.top * dpr));
     const bottomPx = Math.max(0, Math.round((vh - rect.bottom) * dpr));
-    const url = stageEl.getAttribute('data-google-url') || (State.route === 'classroom' ? 'https://classroom.google.com/' : 'https://mail.google.com/');
+    const url = stageEl.getAttribute('data-google-url') || (State.route === 'classroom' ? 'https://classroom.google.com/' : 'https://mail.google.com/mail/u/0/?nocheckbrowser=1#inbox');
     const isDark = getResolvedTheme() === 'dark';
     googleWorkspaceBooted = true;
     try {
