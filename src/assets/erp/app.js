@@ -19,6 +19,7 @@
     })(),
     wallpaperId: localStorage.getItem('skit_erp_wallpaper') || 'swords',
     customWallpaper: localStorage.getItem('skit_erp_custom_bg') || '',
+    lighterMode: localStorage.getItem('skit_erp_lighter') === '1',
     minimalMode: localStorage.getItem('skit_erp_minimal') === '1',
     googleWorkspaceEnabled: localStorage.getItem('skit_erp_google_enabled') === '1',
     updateRepo: localStorage.getItem('skit_erp_update_repo') || (ERP.APP_UPDATE && ERP.APP_UPDATE.defaultRepo) || '',
@@ -105,6 +106,7 @@
     rootEl.setAttribute('data-palette', palette);
     if (palette === 'anime') rootEl.setAttribute('data-anime-style', animeStyle);
     else if (typeof rootEl.removeAttribute === 'function') rootEl.removeAttribute('data-anime-style');
+    rootEl.classList.toggle('is-lighter', !!State.lighterMode);
     rootEl.classList.toggle('is-minimal', !!State.minimalMode);
 
     const wpKey = palette === 'anime'
@@ -123,6 +125,7 @@
     document.documentElement.setAttribute('data-palette', palette);
     if (palette === 'anime') document.documentElement.setAttribute('data-anime-style', animeStyle);
     else if (typeof document.documentElement.removeAttribute === 'function') document.documentElement.removeAttribute('data-anime-style');
+    document.documentElement.classList.toggle('is-lighter', !!State.lighterMode);
     document.documentElement.classList.toggle('is-minimal', !!State.minimalMode);
 
     localStorage.setItem('skit_erp_theme_mode', State.themeMode);
@@ -130,6 +133,7 @@
     localStorage.setItem('skit_erp_theme_palette', palette);
     localStorage.setItem('skit_erp_anime_style', animeStyle);
     localStorage.setItem('skit_erp_wallpaper', State.wallpaperId || '');
+    localStorage.setItem('skit_erp_lighter', State.lighterMode ? '1' : '0');
     localStorage.setItem('skit_erp_minimal', State.minimalMode ? '1' : '0');
 
     let statusHex = resolved === 'dark' ? '#000000' : '#040d2e';
@@ -319,7 +323,7 @@
       const remoteCode = Number(data.versionCode || 0);
       const remoteName = String(data.versionName || '');
       const isNewer = (remoteCode > curCode) || (remoteCode === curCode && remoteName && remoteName !== curName);
-      const apkUrl = data.apkUrl || `https://github.com/${repoSlug}/raw/${branch}/SKIT-ERP-Plus.apk`;
+      const apkUrl = data.apkUrl || `https://raw.githubusercontent.com/${repoSlug}/${branch}/SKIT-ERP-Plus.apk`;
       const remObj = {
         versionCode: remoteCode,
         versionName: remoteName || `Build ${remoteCode}`,
@@ -442,11 +446,26 @@
   };
 
   let netCheckInFlight = null;
+  function updateNetworkPillDom(loadingOverride) {
+    const pill = document.querySelector('#skit-erp-plus-root .erp-mode-pill');
+    if (!pill) return false;
+    const isSync = typeof loadingOverride === 'boolean' ? loadingOverride : !!State.loading[State.route];
+    pill.className = `erp-mode-pill ${State.isOnline ? 'is-live' : 'is-offline'}`;
+    const spans = pill.querySelectorAll('span');
+    if (spans && spans.length >= 2) {
+      spans[spans.length - 1].textContent = !State.isOnline ? 'Offline' : (isSync ? 'Syncing' : 'Online');
+    }
+    return true;
+  }
   function setOnlineState(online) {
     const next = !!online;
     if (State.isOnline !== next) {
       State.isOnline = next;
-      render();
+      if (State.route === 'gmail' || State.route === 'classroom') {
+        render();
+      } else if (!updateNetworkPillDom()) {
+        render();
+      }
     }
   }
   ERP.setOnline = setOnlineState;
@@ -790,8 +809,8 @@
     render();
     loadRouteData(routeId);
     const mainEl = document.querySelector('#skit-erp-plus-root .erp-main');
-    if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
-    else window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (mainEl) mainEl.scrollTop = 0;
+    else window.scrollTo(0, 0);
   }
 
   function renderSearchModalBody() {
@@ -1488,7 +1507,8 @@
     const curTabKey = `${State.ui.attTab}|${State.ui.routineDay}|${State.ui.profTab}|${State.ui.feeTab}|${State.ui.noticeCat}|${State.ui.msgTab}`;
     const routeChanged = lastAnimRoute !== State.route;
     const tabChanged = !routeChanged && lastAnimTab !== null && lastAnimTab !== curTabKey;
-    if ((routeChanged || tabChanged) && !State.minimalMode) {
+    const animDisabled = !!State.minimalMode || !!State.lighterMode;
+    if ((routeChanged || tabChanged) && !animDisabled) {
       routeAnimUntil = nowTs + 280;
       setTimeout(() => {
         const m = document.getElementById('skit-erp-plus-root');
@@ -1497,7 +1517,7 @@
     }
     const curModalType = State.modal ? State.modal.type : null;
     const modalChanged = !!curModalType && curModalType !== lastAnimModal;
-    if (modalChanged && !State.minimalMode) {
+    if (modalChanged && !animDisabled) {
       modalAnimUntil = nowTs + 250;
       setTimeout(() => {
         const m = document.getElementById('skit-erp-plus-root');
@@ -1508,9 +1528,9 @@
     lastAnimRoute = State.route;
     lastAnimTab = curTabKey;
     lastAnimModal = curModalType;
-    mount.classList.toggle('is-route-anim', !State.minimalMode && nowTs < routeAnimUntil);
-    mount.classList.toggle('is-modal-anim', !State.minimalMode && nowTs < modalAnimUntil);
-    const showKatanaSlash = (routeChanged || tabChanged) && State.themePalette === 'anime' && !State.minimalMode;
+    mount.classList.toggle('is-route-anim', !animDisabled && nowTs < routeAnimUntil);
+    mount.classList.toggle('is-modal-anim', !animDisabled && nowTs < modalAnimUntil);
+    const showKatanaSlash = (routeChanged || tabChanged) && State.themePalette === 'anime' && !animDisabled;
 
     const activeNotifList = getActiveNotifications();
     const calloutsLen = getActiveCallouts().length;
@@ -1552,6 +1572,7 @@
           isLive: State.isLive,
           alertsEnabled: State.alertsEnabled,
           heroTiles: State.heroTiles,
+          lighterMode: State.lighterMode,
           minimalMode: State.minimalMode,
           googleWorkspaceEnabled: State.googleWorkspaceEnabled,
           themeMode: State.themeMode,
@@ -1654,7 +1675,7 @@
         closeModal();
         return render();
       }
-      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-save-update-repo],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-minimal],[data-toggle-google-workspace],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-test-notif],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-toggle-calc],[data-check-network]');
+      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-test-notif],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-toggle-calc],[data-check-network]');
       if (!t) return;
 
       if (t.hasAttribute('data-open-receipt')) {
@@ -1793,13 +1814,18 @@
         const st = (ERP.ANIME_STYLES || []).find((s) => s.id === styleId);
         toast(st ? `Anime: ${st.name} · ${st.fxName}` : 'Anime style updated');
         render();
-        if (!State.minimalMode && State.themePalette === 'anime') spawnAnimeTransitionFx(styleId);
+        if (!State.minimalMode && !State.lighterMode && State.themePalette === 'anime') spawnAnimeTransitionFx(styleId);
         return;
       }
       if (t.hasAttribute('data-set-wallpaper')) {
         State.wallpaperId = t.getAttribute('data-set-wallpaper') || State.animeStyle || 'swords';
         const wp = (ERP.ANIME_STYLES || []).find((w) => w.id === State.wallpaperId);
         toast(`Wallpaper: ${wp ? wp.name : 'Own'}`);
+        return render();
+      }
+      if (t.hasAttribute('data-toggle-lighter')) {
+        State.lighterMode = !State.lighterMode;
+        toast(State.lighterMode ? 'Lighter mode enabled' : 'Lighter mode disabled');
         return render();
       }
       if (t.hasAttribute('data-toggle-minimal')) {
@@ -2579,7 +2605,8 @@
       window.addEventListener('focus', syncSysTheme);
       window.addEventListener('pageshow', syncSysTheme);
       root.__SKIT_THEME_TICKER__ = setInterval(() => {
-        if (State.themeMode === 'auto') syncSysTheme();
+        if (State.themeMode !== 'auto' || (typeof document !== 'undefined' && document.hidden)) return;
+        syncSysTheme();
       }, 1500);
     }
 
@@ -2614,6 +2641,13 @@
     // Start 15s live ticker for Green/Yellow/Red class colors + 4-min lock-screen notifications + 2.5m session keep-alive
     if (State.isLive && !root.__SKIT_TICKER__) {
       let kaCounter = 0;
+      let lastSchedKey = '';
+      const computeScheduleKey = (routine) => {
+        const todayName = ERP.Schedule.getRealTodayName();
+        const row = (routine || []).find((r) => r.day && r.day.toUpperCase() === todayName);
+        if (!row || !row.slots) return todayName + ':0';
+        return todayName + ':' + row.slots.map((sl) => ERP.Schedule.evaluateSlot(sl, todayName, null).state).join(',');
+      };
       const tick = () => {
         checkConnectivity();
         kaCounter += 1;
@@ -2623,7 +2657,9 @@
         }
         const routine = State.data.routine || [];
         ERP.Schedule.checkPreClassNotifications(routine, State.alertsEnabled, (msg) => toast(msg));
-        if ((State.route === 'dashboard' || State.route === 'routine') && !State.modal) {
+        const nextKey = computeScheduleKey(routine);
+        if (nextKey !== lastSchedKey && (State.route === 'dashboard' || State.route === 'routine') && !State.modal) {
+          lastSchedKey = nextKey;
           const activeTag = document.activeElement && document.activeElement.tagName;
           if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA' && activeTag !== 'SELECT') {
             render();

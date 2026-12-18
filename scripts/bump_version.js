@@ -18,7 +18,7 @@ v.versionCode = code;
 v.versionName = name;
 v.notes = notes;
 v.publishedAt = new Date().toISOString().slice(0, 10);
-if (slug) v.apkUrl = `https://github.com/${slug}/raw/main/SKIT-ERP-Plus.apk`;
+if (slug) v.apkUrl = `https://raw.githubusercontent.com/${slug}/main/SKIT-ERP-Plus.apk`;
 fs.writeFileSync(vPath, JSON.stringify(v, null, 2) + '\n', 'utf8');
 
 const navPath = path.join(repoRoot, 'src', 'assets', 'erp', 'nav-config.js');

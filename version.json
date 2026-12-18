@@ -1,7 +1,7 @@
 {
-  "versionCode": 12,
-  "versionName": "1.3.3",
-  "apkUrl": "https://github.com/JacobKing1000/Skit-Erp/raw/main/SKIT-ERP-Plus.apk",
-  "notes": "Simplify App Updates UI, embed high-res anime GT-R image in Cars theme, remove upper card shadow across all themes & Awakened, update Awakened avatar",
-  "publishedAt": "2026-12-17"
+  "versionCode": 13,
+  "versionName": "1.3.4",
+  "apkUrl": "https://raw.githubusercontent.com/JacobKing1000/Skit-Erp/main/SKIT-ERP-Plus.apk",
+  "notes": "Low-end phone GPU/DOM optimizations, Make App Lighter toggle above Minimal Mode, and direct APK download URL",
+  "publishedAt": "2026-12-18"
 }

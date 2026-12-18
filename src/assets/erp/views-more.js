@@ -719,6 +719,16 @@
         <div class="erp-card">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
             <div style="min-width:0;flex:1;">
+              <div class="erp-item-title">Make App Lighter</div>
+              <div class="erp-item-meta">Reduces animations, shadows, and blur effects for smoother performance on lighter phones</div>
+            </div>
+            <button class="erp-switch ${ctx.lighterMode ? 'is-on' : ''}" type="button" data-toggle-lighter aria-pressed="${ctx.lighterMode ? 'true' : 'false'}" aria-label="Toggle Lighter Mode"></button>
+          </div>
+        </div>
+
+        <div class="erp-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <div style="min-width:0;flex:1;">
               <div class="erp-item-title">Minimal Mode</div>
               <div class="erp-item-meta">Simpler, flatter UI without charts, timeline strips, or extra decorations</div>
             </div>
