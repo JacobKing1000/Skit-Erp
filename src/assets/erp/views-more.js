@@ -778,6 +778,7 @@
           const upMeta = ERP.APP_UPDATE || { versionCode: 2, versionName: '1.1.0' };
           const u = ctx.updateState || {};
           const rem = u.remote || null;
+          const pct = Math.max(0, Math.min(100, Number(u.progress) || 0));
           return `
             <div class="erp-card">
               <div class="erp-card-header">
@@ -793,9 +794,17 @@
                   <button class="erp-btn erp-btn-sm ${u.checking ? '' : 'erp-btn-primary'}" type="button" data-check-update ${u.checking ? 'disabled' : ''}>${u.checking ? 'Checking...' : 'Check Now'}</button>
                 </div>
               </div>
+              ${u.status === 'downloading' || u.status === 'installing' ? `
+                <div style="margin-bottom:10px;">
+                  <div class="erp-progress-track" style="height:8px;border-radius:999px;background:var(--bg-muted);overflow:hidden;">
+                    <div style="height:100%;width:${pct}%;background:var(--electric);transition:width 0.2s ease;"></div>
+                  </div>
+                  <div style="font-size:11.5px;color:var(--text-subtle);margin-top:4px;">${pct}% · ${esc(u.statusText || 'Downloading update...')}</div>
+                </div>
+              ` : ''}
               ${u.available ? `
                 <button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-install-update>
-                  ${ERP.icon('download', 15)} Update Now · v${esc((rem && rem.versionName) || '')}
+                  ${ERP.icon('download', 15)} ${u.status === 'permission' ? 'Allow &amp; Install Update' : (u.status === 'downloading' ? 'Downloading...' : `Update Now · v${esc((rem && rem.versionName) || '')}`)}
                 </button>
               ` : ''}
             </div>

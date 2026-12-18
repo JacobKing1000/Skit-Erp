@@ -1456,6 +1456,57 @@
     return-object v0
 .end method
 
+.method public final downloadAndInstallUpdate(Ljava/lang/String;Ljava/lang/String;)V
+    .registers 7
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    if-nez p1, :cond_3
+
+    return-void
+
+    :cond_3
+    new-instance v0, Ljava/lang/Thread;
+
+    new-instance v1, Lin/ac/skit/erpplus/MainActivity$UpdateTask;
+
+    iget-object v2, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+
+    const/4 v3, 0x0
+
+    invoke-direct {v1, v2, p1, p2, v3}, Lin/ac/skit/erpplus/MainActivity$UpdateTask;-><init>(Lin/ac/skit/erpplus/MainActivity;Ljava/lang/String;Ljava/lang/String;Z)V
+
+    invoke-direct {v0, v1}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
+
+    invoke-virtual {v0}, Ljava/lang/Thread;->start()V
+
+    return-void
+.end method
+
+.method public final installPendingUpdate()V
+    .registers 6
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    new-instance v0, Ljava/lang/Thread;
+
+    new-instance v1, Lin/ac/skit/erpplus/MainActivity$UpdateTask;
+
+    iget-object v2, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+
+    const/4 v3, 0x0
+
+    const/4 v4, 0x1
+
+    invoke-direct {v1, v2, v3, v3, v4}, Lin/ac/skit/erpplus/MainActivity$UpdateTask;-><init>(Lin/ac/skit/erpplus/MainActivity;Ljava/lang/String;Ljava/lang/String;Z)V
+
+    invoke-direct {v0, v1}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
+
+    invoke-virtual {v0}, Ljava/lang/Thread;->start()V
+
+    return-void
+.end method
+
 .method public final openExternalUrl(Ljava/lang/String;)V
     .registers 5
     .annotation runtime Landroid/webkit/JavascriptInterface;

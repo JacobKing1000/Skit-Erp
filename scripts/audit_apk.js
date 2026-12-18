@@ -91,7 +91,7 @@ while (axOff < manifestBuf.length) {
   axOff += csz;
 }
 assert.strictEqual(axOff, manifestBuf.length, 'AXML chunks walk cleanly to EOF');
-assert(!manifestBuf.toString('utf16le').includes('REQUEST_INSTALL_PACKAGES'), 'REQUEST_INSTALL_PACKAGES permission removed for Play Protect safety');
+assert(manifestBuf.toString('utf16le').includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'REQUEST_INSTALL_PACKAGES permission present for in-app installer');
 
 const spHdr = manifestBuf.readUInt16LE(10);
 const strCount = manifestBuf.readUInt32LE(16);
@@ -138,11 +138,10 @@ assert(bundleText.includes('grid-template-columns: repeat(2, 1fr)'), 'Bundle inc
 assert(!appText.includes('1.0x NYAN'), '1.0x NYAN pill removed');
 assert(dex3Buf.includes('isSystemDark'), 'classes3.dex contains native isSystemDark bridge method');
 assert(dex3Buf.includes('showGoogleView'), 'classes3.dex contains native showGoogleView bridge method');
-assert(dex3Buf.includes('openExternalUrl'), 'classes3.dex contains safe openExternalUrl bridge method');
+assert(dex3Buf.includes('downloadAndInstallUpdate'), 'classes3.dex contains native downloadAndInstallUpdate bridge method');
+assert(dex3Buf.includes('UpdateTask'), 'classes3.dex contains in-app UpdateTask');
 assert(dex3Buf.includes('persistErpSessionCookies'), 'classes3.dex contains persistErpSessionCookies');
 assert(dex3Buf.includes('restoreErpSessionCookies'), 'classes3.dex contains restoreErpSessionCookies');
-assert(!dex3Buf.includes('UpdateTask'), 'classes3.dex does not contain APK self-downloader UpdateTask');
-assert(!dex3Buf.includes('application/vnd.android.package-archive'), 'classes3.dex does not contain package-archive installer intent');
 assert(dex3Buf.includes('gmailWebView'), 'classes3.dex contains separate gmailWebView field');
 assert(dex3Buf.includes('classroomWebView'), 'classes3.dex contains separate classroomWebView field');
 assert(dex3Buf.includes('setAlgorithmicDarkeningAllowed'), 'classes3.dex configures WebView native dark mode');
@@ -165,7 +164,7 @@ console.log(JSON.stringify({
   hasInstallPermission: manifestBuf.toString('utf16le').includes('REQUEST_INSTALL_PACKAGES'),
   hasIsSystemDarkInDex: dex3Buf.includes('isSystemDark'),
   hasGoogleBridgeInDex: dex3Buf.includes('showGoogleView'),
-  hasExternalBrowserUpdater: dex3Buf.includes('openExternalUrl'),
+  hasInAppUpdaterBridge: dex3Buf.includes('downloadAndInstallUpdate'),
   hasSessionCookiePersistence: dex3Buf.includes('persistErpSessionCookies'),
   bundleSize: bundleText.length
 }, null, 2));

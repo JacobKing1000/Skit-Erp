@@ -389,8 +389,8 @@
   ERP.WALLPAPERS = ERP.ANIME_STYLES;
 
   ERP.APP_UPDATE = {
-    versionCode: 13,
-    versionName: '1.3.4',
+    versionCode: 14,
+    versionName: '1.3.5',
     defaultRepo: 'JacobKing1000/Skit-Erp',
     branch: 'main'
   };
@@ -3940,6 +3940,7 @@
           const upMeta = ERP.APP_UPDATE || { versionCode: 2, versionName: '1.1.0' };
           const u = ctx.updateState || {};
           const rem = u.remote || null;
+          const pct = Math.max(0, Math.min(100, Number(u.progress) || 0));
           return `
             <div class="erp-card">
               <div class="erp-card-header">
@@ -3955,9 +3956,17 @@
                   <button class="erp-btn erp-btn-sm ${u.checking ? '' : 'erp-btn-primary'}" type="button" data-check-update ${u.checking ? 'disabled' : ''}>${u.checking ? 'Checking...' : 'Check Now'}</button>
                 </div>
               </div>
+              ${u.status === 'downloading' || u.status === 'installing' ? `
+                <div style="margin-bottom:10px;">
+                  <div class="erp-progress-track" style="height:8px;border-radius:999px;background:var(--bg-muted);overflow:hidden;">
+                    <div style="height:100%;width:${pct}%;background:var(--electric);transition:width 0.2s ease;"></div>
+                  </div>
+                  <div style="font-size:11.5px;color:var(--text-subtle);margin-top:4px;">${pct}% · ${esc(u.statusText || 'Downloading update...')}</div>
+                </div>
+              ` : ''}
               ${u.available ? `
                 <button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-install-update>
-                  ${ERP.icon('download', 15)} Update Now · v${esc((rem && rem.versionName) || '')}
+                  ${ERP.icon('download', 15)} ${u.status === 'permission' ? 'Allow &amp; Install Update' : (u.status === 'downloading' ? 'Downloading...' : `Update Now · v${esc((rem && rem.versionName) || '')}`)}
                 </button>
               ` : ''}
             </div>
@@ -4378,15 +4387,21 @@
       toast('No update package URL found.');
       return;
     }
-    State.updateState = { ...u, status: 'available', progress: 100, statusText: 'Opening download in browser — tap Open & Update when done.' };
-    render();
-    if (root.SKITAndroid && typeof root.SKITAndroid.openExternalUrl === 'function') {
-      try {
-        root.SKITAndroid.openExternalUrl(u.remote.apkUrl);
+    if (root.SKITAndroid && typeof root.SKITAndroid.downloadAndInstallUpdate === 'function') {
+      if (u.status === 'permission' && typeof root.SKITAndroid.installPendingUpdate === 'function') {
+        root.SKITAndroid.installPendingUpdate();
         return;
-      } catch (_) {}
+      }
+      State.updateState = { ...u, status: 'downloading', progress: 2, statusText: 'Downloading update...' };
+      render();
+      try {
+        root.SKITAndroid.downloadAndInstallUpdate(u.remote.apkUrl, u.remote.versionName || '');
+      } catch (err) {
+        toast('Could not start in-app updater');
+      }
+    } else {
+      window.open(u.remote.apkUrl, '_blank', 'noopener');
     }
-    window.open(u.remote.apkUrl, '_blank', 'noopener');
   }
 
   let lastKeepAliveAt = 0;
@@ -4978,9 +4993,10 @@
             <div style="font-size:13.5px;font-weight:800;color:var(--text);">App Update Available · v${esc(rem.versionName)}</div>
             <span class="erp-pill primary">New</span>
           </div>
-          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(rem.notes || 'A new update is available. Tap below to download and update.')}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${esc(rem.notes || 'A new update is available. Tap below to download and install inside the app.')}</div>
+          ${up.status === 'downloading' || up.status === 'installing' ? `<div style="font-size:11.5px;font-weight:700;color:var(--electric);margin-bottom:8px;">${esc(up.statusText || 'Downloading...')} ${Number(up.progress) || 0}%</div>` : ''}
           <button class="erp-btn erp-btn-primary erp-btn-sm erp-btn-block" type="button" data-install-update>
-            ${ERP.icon('download', 14)} Update Now · v${esc(rem.versionName)}
+            ${ERP.icon('download', 14)} ${up.status === 'permission' ? 'Allow &amp; Install Update' : (up.status === 'downloading' ? 'Downloading...' : `Update Now · v${esc(rem.versionName)}`)}
           </button>
         </div>
       ` : ''}

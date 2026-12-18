@@ -123,9 +123,15 @@ function patchManifestForRelease(axml, versionMeta) {
     strings.push(axml.subarray(off + 2, off + 2 + len * 2).toString('utf16le'));
   }
 
+  const permName = 'android.permission.REQUEST_INSTALL_PACKAGES';
+  const hadInstallPerm = strings.includes(permName);
+  const permIdx = hadInstallPerm ? strings.indexOf(permName) : strings.length;
+  if (!hadInstallPerm) strings.push(permName);
+
   const vNameStr = versionMeta && versionMeta.versionName ? String(versionMeta.versionName) : '';
   const tail = Buffer.from(axml.subarray(8 + oldSpSize));
-  let p = 0;
+  const usesPermNameIdx = strings.indexOf('uses-permission');
+  let p = 0, insertAt = -1, template80 = null;
   while (p < tail.length) {
     const t = tail.readUInt16LE(p), csz = tail.readUInt32LE(p + 4);
     if (t === 0x0102) {
@@ -151,8 +157,19 @@ function patchManifestForRelease(axml, versionMeta) {
           }
         }
       }
+      if (!hadInstallPerm && !template80 && tail.readUInt32LE(p + 20) === usesPermNameIdx && attrCount === 1 && csz === 56) {
+        if (tail.readUInt16LE(p + 56) === 0x0103 && tail.readUInt32LE(p + 60) === 24) {
+          template80 = Buffer.from(tail.subarray(p, p + 80));
+          template80.writeUInt32LE(permIdx, 44);
+          template80.writeUInt32LE(permIdx, 52);
+          insertAt = p + 80;
+        }
+      }
     }
     p += csz;
+  }
+  if (!hadInstallPerm && (insertAt < 0 || !template80)) {
+    throw new Error('Could not locate uses-permission chunk');
   }
 
   const strBufs = strings.map((s) => {
@@ -177,12 +194,15 @@ function patchManifestForRelease(axml, versionMeta) {
   }
   strData.copy(newSp, newStringsStart);
 
-  const totalLen = 8 + newSp.length + tail.length;
+  const newTail = hadInstallPerm
+    ? tail
+    : Buffer.concat([tail.subarray(0, insertAt), template80, tail.subarray(insertAt)]);
+  const totalLen = 8 + newSp.length + newTail.length;
   const out = Buffer.alloc(totalLen);
   axml.copy(out, 0, 0, 8);
   out.writeUInt32LE(totalLen, 4);
   newSp.copy(out, 8);
-  tail.copy(out, 8 + newSp.length);
+  newTail.copy(out, 8 + newSp.length);
   return out;
 }
 
