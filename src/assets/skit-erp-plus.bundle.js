@@ -392,8 +392,8 @@
   ERP.WALLPAPERS = ERP.ANIME_STYLES;
 
   ERP.APP_UPDATE = {
-    versionCode: 21,
-    versionName: '1.4.2',
+    versionCode: 22,
+    versionName: '1.4.3',
     defaultRepo: 'JacobKing1000/Skit-Erp',
     branch: 'main'
   };
@@ -5177,26 +5177,66 @@
       const row = routine.find((r) => r.day && r.day.toUpperCase() === todayName);
       const slots = (row && row.slots) || [];
       const nowD = new Date();
+      const nowMin = nowD.getHours() * 60 + nowD.getMinutes();
       const timeNow = `${String(nowD.getHours()).padStart(2, '0')}:${String(nowD.getMinutes()).padStart(2, '0')}`;
 
+      const ttBars = routine.slice(0, 6).map((r) => {
+        const hrs = (r.slots || []).reduce((s, sl) => s + (parseFloat(sl.duration) || 1), 0);
+        return { d: String(r.day || '').slice(0, 3).toUpperCase(), h: Number(hrs.toFixed(1)), act: String(r.day || '').toUpperCase() === todayName };
+      });
+      const weeklyHrs = ttBars.reduce((s, b) => s + (b.h || 0), 0);
       const ttTitle = `${todayName.charAt(0) + todayName.slice(1).toLowerCase()} · ${slots.length} classes`;
-      const ttSub = `SKIT ERP++ · Synced ${timeNow}`;
+      const ttSub = `${weeklyHrs}h/wk · Synced ${timeNow}`;
       const ttBody = slots.length
         ? slots.slice(0, 5).map((s) => `${s.time} · ${s.subject}${s.room ? ` (${s.room})` : ''}`).join('\n')
         : 'No classes scheduled today';
+
+      let doneCount = 0;
+      let lectHrs = 0;
+      let labHrs = 0;
+      let pickedNext = null;
+      const ncDots = [];
+      const ttSlots = slots.slice(0, 5).map((sl) => {
+        const st = ERP.Schedule.evaluateSlot(sl, todayName, null);
+        const dur = parseFloat(sl.duration) || 1;
+        if (/lab|practical/i.test(`${sl.subject || ''} ${sl.room || ''}`) || dur > 1.2) labHrs += dur;
+        else lectHrs += dur;
+        if (st.state === 'ended') doneCount += 1;
+        const stKey = st.state === 'red' ? 'live' : (st.state === 'yellow' || st.state === 'green' ? 'next' : (st.state === 'ended' ? 'ended' : 'later'));
+        ncDots.push(stKey);
+        if (!pickedNext && (st.state === 'red' || st.state === 'yellow' || st.state === 'green' || st.state === 'later')) {
+          pickedNext = { sl, st };
+        }
+        return { t: sl.time || '', s: sl.subject || 'Class', r: sl.room || '', st: stKey };
+      });
+      if (slots.length > 5) {
+        for (const sl of slots.slice(5)) {
+          const st = ERP.Schedule.evaluateSlot(sl, todayName, null);
+          if (st.state === 'ended') doneCount += 1;
+          ncDots.push(st.state === 'red' ? 'live' : (st.state === 'yellow' || st.state === 'green' ? 'next' : (st.state === 'ended' ? 'ended' : 'later')));
+        }
+      }
 
       let ncBadge = 'NEXT CLASSROOM';
       let ncSubject = slots.length ? 'All classes completed' : 'No classes today';
       let ncRoom = slots.length ? 'Done for the day' : 'Enjoy your break';
       let ncTime = `Updated ${timeNow}`;
-      for (const sl of slots) {
-        const st = ERP.Schedule.evaluateSlot(sl, todayName, null);
-        if (st.state === 'red' || st.state === 'yellow' || st.state === 'green' || st.state === 'later') {
-          ncBadge = st.state === 'red' ? 'LIVE CLASSROOM' : (st.badge ? st.badge.toUpperCase() : 'NEXT CLASSROOM');
-          ncSubject = sl.subject || 'Class';
-          ncRoom = `Venue: ${sl.room || 'TBA'}`;
-          ncTime = `${sl.time || ''}${sl.faculty ? ` · ${sl.faculty}` : ''}`;
-          break;
+      let ncRingPct = slots.length ? Math.round((doneCount / slots.length) * 100) : 0;
+      let ncRingLabel = slots.length ? `${doneCount}/${slots.length}` : '0/0';
+      if (pickedNext) {
+        const { sl, st } = pickedNext;
+        ncBadge = st.state === 'red' ? 'LIVE CLASSROOM' : (st.badge ? st.badge.toUpperCase() : 'NEXT CLASSROOM');
+        ncSubject = sl.subject || 'Class';
+        ncRoom = `Venue: ${sl.room || 'TBA'}`;
+        ncTime = `${sl.time || ''}${sl.faculty ? ` · ${sl.faculty}` : ''}`;
+        if (st.state === 'red' && ERP.Schedule && typeof ERP.Schedule.parseTimeRange === 'function') {
+          const rng = ERP.Schedule.parseTimeRange(sl.time);
+          if (rng && rng.endMin > rng.startMin) {
+            const elapsed = Math.max(0, Math.min(rng.endMin - rng.startMin, nowMin - rng.startMin));
+            const rem = Math.max(0, rng.endMin - nowMin);
+            ncRingPct = Math.round((elapsed / (rng.endMin - rng.startMin)) * 100);
+            ncRingLabel = `${rem}m`;
+          }
         }
       }
 
@@ -5205,17 +5245,39 @@
       const aggMatch = banner.match(/Aggregate\s*:\s*([\d.]+)%?/i);
       const aggNum = aggMatch ? parseFloat(aggMatch[1]) : rep.aggPct;
       const attPct = aggNum != null ? `${ERP.UI.fmtPct2(aggNum)}%` : '--%';
+      const subs = getErpAttendanceSubjects();
+      const totP = subs.reduce((s, x) => s + (x.present || 0) + (x.makeup || 0), 0);
+      const totH = subs.reduce((s, x) => s + (x.total || 0), 0);
+      const attCounts = totH > 0 ? `${totP}/${totH}` : '';
+      const attSubjects = subs
+        .filter((x) => (x.total || 0) > 0)
+        .map((x) => ({
+          n: String(x.name || x.code || 'Subject').replace(/^(?:[A-Z]{2,5}\d{2,4}[.\d]*\s*[-:]?\s*)/i, ''),
+          p: Number((((x.present || 0) + (x.makeup || 0)) / x.total * 100).toFixed(1))
+        }))
+        .sort((a, b) => a.p - b.p)
+        .slice(0, 4);
       const attStatus = rep.isAlert
-        ? `Below ${rep.threshold}% · Take classes`
-        : (aggNum != null ? `Safe · Target ${rep.threshold}%` : 'Live Attendance');
+        ? `Below ${rep.threshold}%`
+        : (aggNum != null ? `Safe · Goal ${rep.threshold}%` : 'Live Attendance');
       const attSub = rep.lowSubjects.length
         ? `Focus: ${rep.lowSubjects.slice(0, 2).map((x) => `${x.name} (${ERP.UI.fmtPct2(x.pct)}%)`).join(', ')}`
-        : (aggNum != null ? `Synced ${timeNow} · On track` : 'Open app to sync attendance');
+        : (aggNum != null ? `Synced ${timeNow} · ${attCounts || 'On track'}` : 'Open app to sync attendance');
 
       root.SKITAndroid.updateWidgetData(JSON.stringify({
         ttTitle, ttSub, ttBody,
+        ttSlots, ttBars,
+        ttDone: doneCount, ttTotal: slots.length,
+        ttLect: Number(lectHrs.toFixed(1)), ttLab: Number(labHrs.toFixed(1)),
         ncBadge, ncSubject, ncRoom, ncTime,
-        attPct, attStatus, attSub
+        ncDone: doneCount, ncTotal: slots.length,
+        ncRingPct, ncRingLabel, ncDots,
+        attPct, attStatus, attSub,
+        attPctNum: aggNum != null ? Number(aggNum.toFixed(2)) : -1,
+        attThreshold: rep.threshold || 75,
+        attAlert: !!rep.isAlert,
+        attCounts,
+        attSubjects
       }));
     } catch (_) {}
   }

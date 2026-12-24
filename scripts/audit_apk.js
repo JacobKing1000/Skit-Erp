@@ -164,6 +164,8 @@ assert(dex3Buf.includes('setAppLockEnabled'), 'classes3.dex contains App Lock br
 assert(dex3Buf.includes('requestSensitiveUnlock'), 'classes3.dex contains Wi-Fi sensitive biometric unlock bridge');
 assert(dex3Buf.includes('updateWidgetData'), 'classes3.dex contains Home-Screen Widget bridge');
 assert(dex3Buf.includes('WidgetHelper'), 'classes3.dex contains WidgetHelper');
+assert(dex3Buf.includes('WidgetChartRenderer'), 'classes3.dex contains graphical WidgetChartRenderer');
+assert(dex3Buf.includes('setImageViewBitmap'), 'classes3.dex renders graphical Bitmap charts onto widgets');
 
 console.log(JSON.stringify({
   apkPath,

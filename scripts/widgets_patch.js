@@ -4,7 +4,8 @@ const assert = require('assert');
 const ID_NAMES = [
   'w_tt_root', 'w_tt_title', 'w_tt_sub', 'w_tt_body',
   'w_nc_root', 'w_nc_badge', 'w_nc_subject', 'w_nc_room', 'w_nc_time',
-  'w_att_root', 'w_att_pct', 'w_att_status', 'w_att_sub'
+  'w_att_root', 'w_att_pct', 'w_att_status', 'w_att_sub',
+  'w_tt_img', 'w_nc_img', 'w_att_img'
 ];
 const LAYOUT_NAMES = ['widget_timetable', 'widget_nextclass', 'widget_attendance'];
 const XML_NAMES = ['widget_timetable_info', 'widget_nextclass_info', 'widget_attendance_info'];
@@ -340,6 +341,7 @@ const LAYOUT_ATTRS = {
   layout_width: 0x010100f4,
   layout_height: 0x010100f5,
   layout_marginTop: 0x010100f8,
+  scaleType: 0x0101011d,
   text: 0x0101014f,
   maxLines: 0x01010153
 };
@@ -349,21 +351,32 @@ const WIDGET_INFO_ATTRS = {
   minHeight: 0x01010140,
   updatePeriodMillis: 0x01010250,
   initialLayout: 0x01010251,
+  resizeMode: 0x010103c3,
   widgetCategory: 0x010103c4
 };
 
 function buildWidgetXmlAndLayouts(resMeta) {
   const { ids, layouts } = resMeta;
+  assert.strictEqual(ids.w_tt_root, 0x7f05004b, 'w_tt_root resource ID');
+  assert.strictEqual(ids.w_nc_root, 0x7f05004f, 'w_nc_root resource ID');
+  assert.strictEqual(ids.w_att_root, 0x7f050054, 'w_att_root resource ID');
+  assert.strictEqual(ids.w_tt_img, 0x7f050058, 'w_tt_img resource ID');
+  assert.strictEqual(ids.w_nc_img, 0x7f050059, 'w_nc_img resource ID');
+  assert.strictEqual(ids.w_att_img, 0x7f05005a, 'w_att_img resource ID');
+  assert.strictEqual(layouts.widget_timetable, 0x7f070009, 'widget_timetable layout ID');
+  assert.strictEqual(layouts.widget_nextclass, 0x7f07000a, 'widget_nextclass layout ID');
+  assert.strictEqual(layouts.widget_attendance, 0x7f07000b, 'widget_attendance layout ID');
   const files = new Map();
 
-  // 3 widget provider XMLs
+  // 3 widget provider XMLs (resizable horizontal + vertical)
   files.set('res/xml/widget_timetable_info.xml', compileAxml({
     tag: 'appwidget-provider',
     attrs: [
       { name: 'minWidth', type: 0x05, val: dp(250) },
-      { name: 'minHeight', type: 0x05, val: dp(110) },
+      { name: 'minHeight', type: 0x05, val: dp(140) },
       { name: 'updatePeriodMillis', type: 0x10, val: 1800000 },
       { name: 'initialLayout', type: 0x01, val: layouts.widget_timetable },
+      { name: 'resizeMode', type: 0x11, val: 3 },
       { name: 'widgetCategory', type: 0x11, val: 1 }
     ]
   }, WIDGET_INFO_ATTRS));
@@ -375,6 +388,7 @@ function buildWidgetXmlAndLayouts(resMeta) {
       { name: 'minHeight', type: 0x05, val: dp(110) },
       { name: 'updatePeriodMillis', type: 0x10, val: 1800000 },
       { name: 'initialLayout', type: 0x01, val: layouts.widget_nextclass },
+      { name: 'resizeMode', type: 0x11, val: 3 },
       { name: 'widgetCategory', type: 0x11, val: 1 }
     ]
   }, WIDGET_INFO_ATTRS));
@@ -382,80 +396,38 @@ function buildWidgetXmlAndLayouts(resMeta) {
   files.set('res/xml/widget_attendance_info.xml', compileAxml({
     tag: 'appwidget-provider',
     attrs: [
-      { name: 'minWidth', type: 0x05, val: dp(110) },
+      { name: 'minWidth', type: 0x05, val: dp(180) },
       { name: 'minHeight', type: 0x05, val: dp(110) },
       { name: 'updatePeriodMillis', type: 0x10, val: 1800000 },
       { name: 'initialLayout', type: 0x01, val: layouts.widget_attendance },
+      { name: 'resizeMode', type: 0x11, val: 3 },
       { name: 'widgetCategory', type: 0x11, val: 1 }
     ]
   }, WIDGET_INFO_ATTRS));
 
-  const tv = (idVal, textStr, szSp, colorHex, opts = {}) => ({
-    tag: 'TextView',
+  const chartHostLayout = (rootId, imgId) => compileAxml({
+    tag: 'FrameLayout',
     attrs: [
-      { name: 'id', type: 0x01, val: idVal },
+      { name: 'id', type: 0x01, val: rootId },
       { name: 'layout_width', type: 0x10, val: -1 },
-      { name: 'layout_height', type: 0x10, val: -2 },
-      ...(opts.marginTop ? [{ name: 'layout_marginTop', type: 0x05, val: dp(opts.marginTop) }] : []),
-      { name: 'text', type: 0x03, val: textStr },
-      { name: 'textSize', type: 0x05, val: sp(szSp) },
-      ...(opts.bold ? [{ name: 'textStyle', type: 0x11, val: 1 }] : []),
-      { name: 'textColor', type: 0x1c, val: colorHex | 0 },
-      ...(opts.maxLines ? [{ name: 'maxLines', type: 0x10, val: opts.maxLines }, { name: 'ellipsize', type: 0x10, val: 3 }] : [])
-    ]
-  });
-
-  files.set('res/layout/widget_timetable.xml', compileAxml({
-    tag: 'LinearLayout',
-    attrs: [
-      { name: 'id', type: 0x01, val: ids.w_tt_root },
-      { name: 'layout_width', type: 0x10, val: -1 },
-      { name: 'layout_height', type: 0x10, val: -1 },
-      { name: 'orientation', type: 0x10, val: 1 },
-      { name: 'background', type: 0x1c, val: 0xff0b132b | 0 },
-      { name: 'padding', type: 0x05, val: dp(12) }
+      { name: 'layout_height', type: 0x10, val: -1 }
     ],
     children: [
-      tv(ids.w_tt_title, 'Today Timetable', 14, 0xffffffff, { bold: true, maxLines: 1 }),
-      tv(ids.w_tt_sub, 'SKIT ERP++', 11, 0xff93c5fd, { marginTop: 2, maxLines: 1 }),
-      tv(ids.w_tt_body, 'Open SKIT ERP++ to sync today classes', 12, 0xffe2e8f0, { marginTop: 6, maxLines: 6 })
+      {
+        tag: 'ImageView',
+        attrs: [
+          { name: 'id', type: 0x01, val: imgId },
+          { name: 'layout_width', type: 0x10, val: -1 },
+          { name: 'layout_height', type: 0x10, val: -1 },
+          { name: 'scaleType', type: 0x10, val: 3 }
+        ]
+      }
     ]
-  }, LAYOUT_ATTRS));
+  }, LAYOUT_ATTRS);
 
-  files.set('res/layout/widget_nextclass.xml', compileAxml({
-    tag: 'LinearLayout',
-    attrs: [
-      { name: 'id', type: 0x01, val: ids.w_nc_root },
-      { name: 'layout_width', type: 0x10, val: -1 },
-      { name: 'layout_height', type: 0x10, val: -1 },
-      { name: 'orientation', type: 0x10, val: 1 },
-      { name: 'background', type: 0x1c, val: 0xff0b132b | 0 },
-      { name: 'padding', type: 0x05, val: dp(12) }
-    ],
-    children: [
-      tv(ids.w_nc_badge, 'NEXT CLASSROOM', 11, 0xff38bdf8, { bold: true, maxLines: 1 }),
-      tv(ids.w_nc_subject, 'No upcoming class', 15, 0xffffffff, { bold: true, marginTop: 4, maxLines: 2 }),
-      tv(ids.w_nc_room, 'Venue: —', 12, 0xff10b981, { bold: true, marginTop: 4, maxLines: 1 }),
-      tv(ids.w_nc_time, 'Open app to sync timetable', 11, 0xff94a3b8, { marginTop: 3, maxLines: 1 })
-    ]
-  }, LAYOUT_ATTRS));
-
-  files.set('res/layout/widget_attendance.xml', compileAxml({
-    tag: 'LinearLayout',
-    attrs: [
-      { name: 'id', type: 0x01, val: ids.w_att_root },
-      { name: 'layout_width', type: 0x10, val: -1 },
-      { name: 'layout_height', type: 0x10, val: -1 },
-      { name: 'orientation', type: 0x10, val: 1 },
-      { name: 'background', type: 0x1c, val: 0xff0b132b | 0 },
-      { name: 'padding', type: 0x05, val: dp(12) }
-    ],
-    children: [
-      tv(ids.w_att_pct, '--%', 24, 0xff10b981, { bold: true, maxLines: 1 }),
-      tv(ids.w_att_status, 'Live Attendance', 12, 0xffffffff, { bold: true, marginTop: 3, maxLines: 1 }),
-      tv(ids.w_att_sub, 'Open SKIT ERP++ to sync', 11, 0xff94a3b8, { marginTop: 4, maxLines: 3 })
-    ]
-  }, LAYOUT_ATTRS));
+  files.set('res/layout/widget_timetable.xml', chartHostLayout(ids.w_tt_root, ids.w_tt_img));
+  files.set('res/layout/widget_nextclass.xml', chartHostLayout(ids.w_nc_root, ids.w_nc_img));
+  files.set('res/layout/widget_attendance.xml', chartHostLayout(ids.w_att_root, ids.w_att_img));
 
   return files;
 }

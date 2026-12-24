@@ -3,7 +3,7 @@
 .source "WidgetHelper.kt"
 
 .method public static saveAndRefreshAll(Landroid/content/Context;Ljava/lang/String;)V
-    .registers 6
+    .registers 10
     :try_start_0
     new-instance v0, Lorg/json/JSONObject;
     invoke-direct {v0, p1}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
@@ -33,6 +33,54 @@
     move-result-object v3
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
 
+    const-string v2, "ttSlots"
+    invoke-virtual {v0, v2}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
+    move-result-object v3
+    if-eqz v3, :def_tts
+    invoke-virtual {v3}, Lorg/json/JSONArray;->toString()Ljava/lang/String;
+    move-result-object v3
+    goto :put_tts
+    :def_tts
+    const-string v3, "[]"
+    :put_tts
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "ttBars"
+    invoke-virtual {v0, v2}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
+    move-result-object v3
+    if-eqz v3, :def_ttb
+    invoke-virtual {v3}, Lorg/json/JSONArray;->toString()Ljava/lang/String;
+    move-result-object v3
+    goto :put_ttb
+    :def_ttb
+    const-string v3, "[]"
+    :put_ttb
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "ttDone"
+    const/4 v3, 0x0
+    invoke-virtual {v0, v2, v3}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
+    move-result v4
+    invoke-interface {v1, v2, v4}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "ttTotal"
+    invoke-virtual {v0, v2, v3}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
+    move-result v4
+    invoke-interface {v1, v2, v4}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "ttLect"
+    const-wide/16 v4, 0x0
+    invoke-virtual {v0, v2, v4, v5}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;D)D
+    move-result-wide v6
+    double-to-float v3, v6
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putFloat(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "ttLab"
+    invoke-virtual {v0, v2, v4, v5}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;D)D
+    move-result-wide v6
+    double-to-float v3, v6
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putFloat(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;
+
     const-string v2, "ncBadge"
     const-string v3, "NEXT CLASSROOM"
     invoke-virtual {v0, v2, v3}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
@@ -52,9 +100,33 @@
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
 
     const-string v2, "ncTime"
-    const-string v3, "Tap to open Time Table"
+    const-string v3, "Open app to sync timetable"
     invoke-virtual {v0, v2, v3}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v3
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "ncRingPct"
+    const/4 v3, 0x0
+    invoke-virtual {v0, v2, v3}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
+    move-result v4
+    invoke-interface {v1, v2, v4}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "ncRingLabel"
+    const-string v3, "0/0"
+    invoke-virtual {v0, v2, v3}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v3
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "ncDots"
+    invoke-virtual {v0, v2}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
+    move-result-object v3
+    if-eqz v3, :def_ncd
+    invoke-virtual {v3}, Lorg/json/JSONArray;->toString()Ljava/lang/String;
+    move-result-object v3
+    goto :put_ncd
+    :def_ncd
+    const-string v3, "[]"
+    :put_ncd
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
 
     const-string v2, "attPct"
@@ -70,9 +142,40 @@
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
 
     const-string v2, "attSub"
-    const-string v3, "Open app to refresh"
+    const-string v3, "Open app to sync"
     invoke-virtual {v0, v2, v3}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
     move-result-object v3
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "attPctNum"
+    const-wide/high16 v4, -0x4010000000000000L    # -1.0
+    invoke-virtual {v0, v2, v4, v5}, Lorg/json/JSONObject;->optDouble(Ljava/lang/String;D)D
+    move-result-wide v6
+    double-to-float v3, v6
+    invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putFloat(Ljava/lang/String;F)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "attThreshold"
+    const/16 v3, 0x4b
+    invoke-virtual {v0, v2, v3}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
+    move-result v4
+    invoke-interface {v1, v2, v4}, Landroid/content/SharedPreferences$Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "attAlert"
+    const/4 v3, 0x0
+    invoke-virtual {v0, v2, v3}, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;Z)Z
+    move-result v4
+    invoke-interface {v1, v2, v4}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+
+    const-string v2, "attSubjects"
+    invoke-virtual {v0, v2}, Lorg/json/JSONObject;->optJSONArray(Ljava/lang/String;)Lorg/json/JSONArray;
+    move-result-object v3
+    if-eqz v3, :def_ats
+    invoke-virtual {v3}, Lorg/json/JSONArray;->toString()Ljava/lang/String;
+    move-result-object v3
+    goto :put_ats
+    :def_ats
+    const-string v3, "[]"
+    :put_ats
     invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences$Editor;->putString(Ljava/lang/String;Ljava/lang/String;)Landroid/content/SharedPreferences$Editor;
 
     invoke-interface {v1}, Landroid/content/SharedPreferences$Editor;->apply()V
@@ -132,161 +235,118 @@
 .end method
 
 .method public static updateTimetable(Landroid/content/Context;Landroid/appwidget/AppWidgetManager;[I)V
-    .registers 13
+    .registers 11
+    :try_start_0
     const-string v0, "skit_erp_widgets"
     const/4 v1, 0x0
     invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
     move-result-object v0
 
-    const-string v2, "ttTitle"
-    const-string v3, "Today Timetable"
-    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-static {v0}, Lin/ac/skit/erpplus/WidgetChartRenderer;->renderTimetable(Landroid/content/SharedPreferences;)Landroid/graphics/Bitmap;
     move-result-object v2
 
-    const-string v3, "ttSub"
-    const-string v4, "SKIT ERP++"
-    invoke-interface {v0, v3, v4}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    const/16 v3, 0x65
+    invoke-static {p0, v3}, Lin/ac/skit/erpplus/WidgetHelper;->buildLaunchPendingIntent(Landroid/content/Context;I)Landroid/app/PendingIntent;
     move-result-object v3
 
-    const-string v4, "ttBody"
-    const-string v5, "Open SKIT ERP++ to sync classes"
-    invoke-interface {v0, v4, v5}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
     move-result-object v4
 
-    const/16 v5, 0x65
-    invoke-static {p0, v5}, Lin/ac/skit/erpplus/WidgetHelper;->buildLaunchPendingIntent(Landroid/content/Context;I)Landroid/app/PendingIntent;
-    move-result-object v5
-
-    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
-    move-result-object v6
-
-    array-length v7, p2
+    array-length v5, p2
     :loop
-    if-ge v1, v7, :done
-    new-instance v8, Landroid/widget/RemoteViews;
-    const v9, 0x7f070009
-    invoke-direct {v8, v6, v9}, Landroid/widget/RemoteViews;-><init>(Ljava/lang/String;I)V
-    const v9, 0x7f05004c
-    invoke-virtual {v8, v9, v2}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
-    const v9, 0x7f05004d
-    invoke-virtual {v8, v9, v3}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
-    const v9, 0x7f05004e
-    invoke-virtual {v8, v9, v4}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
-    const v9, 0x7f05004b
-    invoke-virtual {v8, v9, v5}, Landroid/widget/RemoteViews;->setOnClickPendingIntent(ILandroid/app/PendingIntent;)V
-    aget v9, p2, v1
-    invoke-virtual {p1, v9, v8}, Landroid/appwidget/AppWidgetManager;->updateAppWidget(ILandroid/widget/RemoteViews;)V
+    if-ge v1, v5, :done
+    new-instance v6, Landroid/widget/RemoteViews;
+    const v7, 0x7f070009
+    invoke-direct {v6, v4, v7}, Landroid/widget/RemoteViews;-><init>(Ljava/lang/String;I)V
+    const v7, 0x7f050058
+    invoke-virtual {v6, v7, v2}, Landroid/widget/RemoteViews;->setImageViewBitmap(ILandroid/graphics/Bitmap;)V
+    const v7, 0x7f05004b
+    invoke-virtual {v6, v7, v3}, Landroid/widget/RemoteViews;->setOnClickPendingIntent(ILandroid/app/PendingIntent;)V
+    aget v7, p2, v1
+    invoke-virtual {p1, v7, v6}, Landroid/appwidget/AppWidgetManager;->updateAppWidget(ILandroid/widget/RemoteViews;)V
     add-int/lit8 v1, v1, 0x1
     goto :loop
     :done
+    :try_end_0
+    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
+    :catch_0
     return-void
 .end method
 
 .method public static updateNextClass(Landroid/content/Context;Landroid/appwidget/AppWidgetManager;[I)V
-    .registers 14
+    .registers 11
+    :try_start_0
     const-string v0, "skit_erp_widgets"
     const/4 v1, 0x0
     invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
     move-result-object v0
 
-    const-string v2, "ncBadge"
-    const-string v3, "NEXT CLASSROOM"
-    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-static {v0}, Lin/ac/skit/erpplus/WidgetChartRenderer;->renderNextClass(Landroid/content/SharedPreferences;)Landroid/graphics/Bitmap;
     move-result-object v2
 
-    const-string v3, "ncSubject"
-    const-string v4, "No upcoming class"
-    invoke-interface {v0, v3, v4}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    const/16 v3, 0x66
+    invoke-static {p0, v3}, Lin/ac/skit/erpplus/WidgetHelper;->buildLaunchPendingIntent(Landroid/content/Context;I)Landroid/app/PendingIntent;
     move-result-object v3
 
-    const-string v4, "ncRoom"
-    const-string v5, "Venue: -"
-    invoke-interface {v0, v4, v5}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
     move-result-object v4
 
-    const-string v5, "ncTime"
-    const-string v6, "Open app to sync timetable"
-    invoke-interface {v0, v5, v6}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-    move-result-object v5
-
-    const/16 v6, 0x66
-    invoke-static {p0, v6}, Lin/ac/skit/erpplus/WidgetHelper;->buildLaunchPendingIntent(Landroid/content/Context;I)Landroid/app/PendingIntent;
-    move-result-object v6
-
-    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
-    move-result-object v7
-
-    array-length v8, p2
+    array-length v5, p2
     :loop
-    if-ge v1, v8, :done
-    new-instance v9, Landroid/widget/RemoteViews;
-    const v10, 0x7f07000a
-    invoke-direct {v9, v7, v10}, Landroid/widget/RemoteViews;-><init>(Ljava/lang/String;I)V
-    const v10, 0x7f050050
-    invoke-virtual {v9, v10, v2}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
-    const v10, 0x7f050051
-    invoke-virtual {v9, v10, v3}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
-    const v10, 0x7f050052
-    invoke-virtual {v9, v10, v4}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
-    const v10, 0x7f050053
-    invoke-virtual {v9, v10, v5}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
-    const v10, 0x7f05004f
-    invoke-virtual {v9, v10, v6}, Landroid/widget/RemoteViews;->setOnClickPendingIntent(ILandroid/app/PendingIntent;)V
-    aget v10, p2, v1
-    invoke-virtual {p1, v10, v9}, Landroid/appwidget/AppWidgetManager;->updateAppWidget(ILandroid/widget/RemoteViews;)V
+    if-ge v1, v5, :done
+    new-instance v6, Landroid/widget/RemoteViews;
+    const v7, 0x7f07000a
+    invoke-direct {v6, v4, v7}, Landroid/widget/RemoteViews;-><init>(Ljava/lang/String;I)V
+    const v7, 0x7f050059
+    invoke-virtual {v6, v7, v2}, Landroid/widget/RemoteViews;->setImageViewBitmap(ILandroid/graphics/Bitmap;)V
+    const v7, 0x7f05004f
+    invoke-virtual {v6, v7, v3}, Landroid/widget/RemoteViews;->setOnClickPendingIntent(ILandroid/app/PendingIntent;)V
+    aget v7, p2, v1
+    invoke-virtual {p1, v7, v6}, Landroid/appwidget/AppWidgetManager;->updateAppWidget(ILandroid/widget/RemoteViews;)V
     add-int/lit8 v1, v1, 0x1
     goto :loop
     :done
+    :try_end_0
+    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
+    :catch_0
     return-void
 .end method
 
 .method public static updateAttendance(Landroid/content/Context;Landroid/appwidget/AppWidgetManager;[I)V
-    .registers 13
+    .registers 11
+    :try_start_0
     const-string v0, "skit_erp_widgets"
     const/4 v1, 0x0
     invoke-virtual {p0, v0, v1}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
     move-result-object v0
 
-    const-string v2, "attPct"
-    const-string v3, "--%"
-    invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-static {v0}, Lin/ac/skit/erpplus/WidgetChartRenderer;->renderAttendance(Landroid/content/SharedPreferences;)Landroid/graphics/Bitmap;
     move-result-object v2
 
-    const-string v3, "attStatus"
-    const-string v4, "Live Attendance"
-    invoke-interface {v0, v3, v4}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    const/16 v3, 0x67
+    invoke-static {p0, v3}, Lin/ac/skit/erpplus/WidgetHelper;->buildLaunchPendingIntent(Landroid/content/Context;I)Landroid/app/PendingIntent;
     move-result-object v3
 
-    const-string v4, "attSub"
-    const-string v5, "Open app to sync attendance"
-    invoke-interface {v0, v4, v5}, Landroid/content/SharedPreferences;->getString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
     move-result-object v4
 
-    const/16 v5, 0x67
-    invoke-static {p0, v5}, Lin/ac/skit/erpplus/WidgetHelper;->buildLaunchPendingIntent(Landroid/content/Context;I)Landroid/app/PendingIntent;
-    move-result-object v5
-
-    invoke-virtual {p0}, Landroid/content/Context;->getPackageName()Ljava/lang/String;
-    move-result-object v6
-
-    array-length v7, p2
+    array-length v5, p2
     :loop
-    if-ge v1, v7, :done
-    new-instance v8, Landroid/widget/RemoteViews;
-    const v9, 0x7f07000b
-    invoke-direct {v8, v6, v9}, Landroid/widget/RemoteViews;-><init>(Ljava/lang/String;I)V
-    const v9, 0x7f050055
-    invoke-virtual {v8, v9, v2}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
-    const v9, 0x7f050056
-    invoke-virtual {v8, v9, v3}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
-    const v9, 0x7f050057
-    invoke-virtual {v8, v9, v4}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
-    const v9, 0x7f050054
-    invoke-virtual {v8, v9, v5}, Landroid/widget/RemoteViews;->setOnClickPendingIntent(ILandroid/app/PendingIntent;)V
-    aget v9, p2, v1
-    invoke-virtual {p1, v9, v8}, Landroid/appwidget/AppWidgetManager;->updateAppWidget(ILandroid/widget/RemoteViews;)V
+    if-ge v1, v5, :done
+    new-instance v6, Landroid/widget/RemoteViews;
+    const v7, 0x7f07000b
+    invoke-direct {v6, v4, v7}, Landroid/widget/RemoteViews;-><init>(Ljava/lang/String;I)V
+    const v7, 0x7f05005a
+    invoke-virtual {v6, v7, v2}, Landroid/widget/RemoteViews;->setImageViewBitmap(ILandroid/graphics/Bitmap;)V
+    const v7, 0x7f050054
+    invoke-virtual {v6, v7, v3}, Landroid/widget/RemoteViews;->setOnClickPendingIntent(ILandroid/app/PendingIntent;)V
+    aget v7, p2, v1
+    invoke-virtual {p1, v7, v6}, Landroid/appwidget/AppWidgetManager;->updateAppWidget(ILandroid/widget/RemoteViews;)V
     add-int/lit8 v1, v1, 0x1
     goto :loop
     :done
+    :try_end_0
+    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
+    :catch_0
     return-void
 .end method
