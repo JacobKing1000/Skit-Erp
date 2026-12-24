@@ -1639,6 +1639,7 @@ html, body {
 }
 
 .erp-receipt-stage {
+  position: relative;
   background: #ffffff;
   color: #0f172a;
   border: 1px solid var(--border);
@@ -1661,6 +1662,8 @@ html, body {
   gap: 10px;
   padding: 8px;
   background: #f1f5f9;
+  max-height: 58dvh;
+  overflow: auto;
 }
 
 .erp-receipt-page-img {
@@ -1670,6 +1673,88 @@ html, body {
   border-radius: 8px;
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
   background: #ffffff;
+  transform-origin: top left;
+}
+
+.erp-modal.is-enlarged {
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border-top: none;
+}
+.erp-modal.is-enlarged .erp-modal-body {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+}
+.erp-modal.is-enlarged .erp-receipt-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.erp-modal.is-enlarged .erp-receipt-frame {
+  flex: 1;
+  height: 100% !important;
+}
+.erp-modal.is-enlarged .erp-receipt-pages {
+  flex: 1;
+  max-height: none;
+}
+
+.erp-media-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.erp-media-wrap.is-inline {
+  display: inline-block;
+  width: auto;
+}
+
+.erp-enlarge-fab {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.84);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(8px);
+}
+.erp-enlarge-fab:active {
+  transform: scale(0.96);
+}
+
+.erp-media-lightbox-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b1120;
+  border-radius: 14px;
+  position: relative;
+  padding: 10px;
+}
+.erp-media-lightbox-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  transition: width 0.18s ease;
 }
 
 .erp-toast-wrap {

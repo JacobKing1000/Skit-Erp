@@ -88,7 +88,7 @@
         <div class="erp-card">
           <div class="erp-item-title">Enrollment Form PDF</div>
           <p class="erp-subtitle" style="margin-bottom:12px;">${esc(d.details || 'Exam Cell: examination@skit.ac.in')}</p>
-          ${d.pdfUrl ? `<a class="erp-btn erp-btn-primary erp-btn-block" href="${esc(d.pdfUrl)}" target="_blank" rel="noopener">${ERP.icon('download', 16)} ${esc(d.linkText || 'Download Form')}</a>` : `<span class="erp-pill">Available in Live Mode</span>`}
+          ${d.pdfUrl ? `<button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-open-receipt="${esc(d.pdfUrl)}" data-receipt-title="Enrollment Form PDF">${ERP.icon('download', 16)} ${esc(d.linkText || 'Preview / Download Form')}</button>` : `<span class="erp-pill">Available in Live Mode</span>`}
         </div>
       </div>
     `;
@@ -102,7 +102,7 @@
         <div class="erp-card">
           <div class="erp-item-title">${esc(d.linkText || 'Provisional Semester Marksheet')}</div>
           <p class="erp-subtitle" style="margin-bottom:12px;">${esc(d.details || 'Exam Cell: examination@skit.ac.in')}</p>
-          ${d.pdfUrl ? `<a class="erp-btn erp-btn-primary erp-btn-block" href="${esc(d.pdfUrl)}" target="_blank" rel="noopener">${ERP.icon('download', 16)} Open Marksheet PDF</a>` : `<span class="erp-pill">Available in Live Mode</span>`}
+          ${d.pdfUrl ? `<button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-open-receipt="${esc(d.pdfUrl)}" data-receipt-title="Marksheet PDF">${ERP.icon('download', 16)} Open Marksheet PDF</button>` : `<span class="erp-pill">Available in Live Mode</span>`}
         </div>
       </div>
     `;
@@ -322,9 +322,9 @@
           <span class="erp-qr-corner tr"></span>
           <span class="erp-qr-corner bl"></span>
           <span class="erp-qr-corner br"></span>
-          <div class="erp-qr-inner">
+          <div class="erp-qr-inner erp-media-wrap is-inline">
             ${q.qrSrc
-              ? `<img src="${esc(q.qrSrc)}" alt="Gate QR">`
+              ? `<img src="${esc(q.qrSrc)}" alt="Gate QR"><button class="erp-enlarge-fab" type="button" data-open-media="${esc(q.qrSrc)}" data-media-title="Gate Pass QR Code" aria-label="Enlarge QR">${ERP.icon('maximize', 13)} Enlarge</button>`
               : `<div style="width:190px;height:190px;display:grid;place-items:center;color:#475569;font-size:12.5px;padding:12px;">Live student QR renders here after signing in at erp.skit.ac.in</div>`}
           </div>
         </div>

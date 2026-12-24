@@ -1,7 +1,7 @@
 {
-  "versionCode": 16,
-  "versionName": "1.3.7",
+  "versionCode": 17,
+  "versionName": "1.3.8",
   "apkUrl": "https://raw.githubusercontent.com/JacobKing1000/Skit-Erp/main/SKIT-ERP-Plus.apk",
-  "notes": "Share App QR code, donut & calculator UI polish, current-session Teachers filter, and Staff Directory photos + profile preview",
+  "notes": "Fix receipt/PDF preview visibility and add bottom-right Enlarge viewer for PDFs and images",
   "publishedAt": "2026-12-24"
 }

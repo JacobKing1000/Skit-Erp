@@ -1188,7 +1188,7 @@
             <div class="erp-modal-body">
               <div class="erp-person-hero">
                 ${imgUrl
-                  ? `<img class="erp-person-photo" src="${esc(imgUrl)}" alt="${esc(p.name || 'Profile')}" data-fallback-init="${esc(init)}" data-fallback-cls="erp-avatar-lg">`
+                  ? `<div class="erp-media-wrap is-inline"><img class="erp-person-photo" src="${esc(imgUrl)}" alt="${esc(p.name || 'Profile')}" data-fallback-init="${esc(init)}" data-fallback-cls="erp-avatar-lg"><button class="erp-enlarge-fab" type="button" data-open-media="${esc(imgUrl)}" data-media-title="${esc(p.name || 'Profile Photo')}" aria-label="Enlarge photo">${ERP.icon('maximize', 13)} Enlarge</button></div>`
                   : `<div class="erp-avatar erp-avatar-lg" style="width:96px;height:96px;font-size:28px;">${esc(init)}</div>`}
                 <div class="erp-person-name">${esc(p.name || 'Staff Member')}</div>
                 <div class="erp-person-badges">
@@ -1274,6 +1274,30 @@
       `;
     }
 
+    if (m.type === 'media-preview') {
+      const zoom = m.zoom || 1;
+      const nextZoom = zoom >= 2.2 ? 1 : (zoom >= 1.5 ? 2.5 : 1.75);
+      return `
+        <div class="erp-modal-backdrop" data-close-backdrop>
+          <div class="erp-modal is-enlarged">
+            <div class="erp-modal-head">
+              <h3 class="erp-card-title" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ERP.icon('image', 17)} ${esc(m.title || 'Image Preview')}</h3>
+              <button class="erp-icon-btn erp-icon-btn-light" type="button" data-close-modal aria-label="Close">${ERP.icon('close', 18)}</button>
+            </div>
+            <div class="erp-modal-body" style="padding:8px;">
+              <div class="erp-media-lightbox-stage">
+                <img class="erp-media-lightbox-img" src="${esc(m.src)}" alt="${esc(m.title || 'Preview')}" style="${zoom > 1 ? `width:${Math.round(zoom * 100)}%;max-width:none;max-height:none;` : ''}">
+                <button class="erp-enlarge-fab" type="button" data-media-zoom="${nextZoom}" aria-label="Toggle zoom">${ERP.icon(zoom > 1 ? 'minimize' : 'maximize', 13)} ${zoom > 1 ? `${zoom}x · Reset` : 'Zoom 1.75x'}</button>
+              </div>
+            </div>
+            <div class="erp-modal-foot">
+              <button class="erp-btn erp-btn-sm" type="button" data-media-zoom="${nextZoom}">${ERP.icon('search', 14)} ${zoom === 1 ? 'Zoom In' : (zoom < 2 ? 'Zoom More' : 'Fit Screen')}</button>
+              <button class="erp-btn erp-btn-primary erp-btn-sm" style="margin-left:auto;" type="button" data-close-modal>Close</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
     if (m.type === 'notice-detail') {
       return `
         <div class="erp-modal-backdrop" data-close-backdrop>
@@ -1285,10 +1309,10 @@
             <div class="erp-modal-body">
               ${m.date ? `<div style="margin-bottom:10px;"><span class="erp-pill primary">${esc(m.date)}</span></div>` : ''}
               ${m.loading ? `<div class="erp-empty">Loading notice details...</div>` : `
-                ${(m.images || []).map((src) => `<img src="${esc(src)}" alt="Notice attachment" style="width:100%;height:auto;border-radius:12px;border:1px solid var(--border);margin-bottom:10px;">`).join('')}
+                ${(m.images || []).map((src) => `<div class="erp-media-wrap" style="margin-bottom:10px;"><img src="${esc(src)}" alt="Notice attachment" style="width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--border);"><button class="erp-enlarge-fab" type="button" data-open-media="${esc(src)}" data-media-title="${esc(m.title || 'Notice Image')}" aria-label="Enlarge image">${ERP.icon('maximize', 13)} Enlarge</button></div>`).join('')}
                 ${m.text ? `<p style="font-size:13.5px;color:var(--text-muted);">${esc(m.text)}</p>` : ''}
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
-                  ${m.pdfUrl ? `<a class="erp-btn erp-btn-primary erp-btn-sm" href="${esc(m.pdfUrl)}" target="_blank" rel="noopener">PDF Preview</a>` : ''}
+                  ${m.pdfUrl ? `<button class="erp-btn erp-btn-primary erp-btn-sm" type="button" data-open-receipt="${esc(m.pdfUrl)}" data-receipt-title="${esc(m.title || 'Notice PDF')}">${ERP.icon('file', 14)} PDF Preview</button>` : ''}
                   ${m.url ? `<a class="erp-btn erp-btn-sm" href="${esc(m.url)}" target="_blank" rel="noopener">Open Official Page</a>` : ''}
                   ${m.noticeKey ? `<button class="erp-btn erp-btn-danger erp-btn-sm" type="button" data-delete-notice="${esc(m.noticeKey)}">${ERP.icon('trash', 14)} Delete</button>` : ''}
                 </div>
@@ -1327,21 +1351,24 @@
       `;
     }
     if (m.type === 'receipt') {
-      const ready = !m.loading && !m.error && (m.kind === 'html' || m.kind === 'pdf');
+      const ready = !m.loading && !m.error && (m.kind === 'html' || m.kind === 'pdf' || m.kind === 'live-frame');
+      const enlarged = !!m.enlarged;
+      const pdfZoom = m.pdfZoom || 1;
+      const hasAndroidPdfCard = m.kind === 'pdf' && !(m.pageImages && m.pageImages.length) && root.SKITAndroid;
       return `
         <div class="erp-modal-backdrop" data-close-backdrop>
-          <div class="erp-modal">
+          <div class="erp-modal ${enlarged ? 'is-enlarged' : ''}">
             <div class="erp-modal-head">
               <div style="min-width:0;flex:1;">
-                <h3 class="erp-card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.receiptNo ? `Receipt ${m.receiptNo}` : 'Fee Receipt')}</h3>
-                ${m.title || m.meta ? `<div style="font-size:11.5px;color:var(--text-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc([m.title, m.meta].filter(Boolean).join(' · '))}</div>` : ''}
+                <h3 class="erp-card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.receiptNo ? `Receipt ${m.receiptNo}` : (m.title || 'Document Preview'))}</h3>
+                ${m.receiptNo && (m.title || m.meta) ? `<div style="font-size:11.5px;color:var(--text-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc([m.title, m.meta].filter(Boolean).join(' · '))}</div>` : (m.meta ? `<div style="font-size:11.5px;color:var(--text-subtle);">${esc(m.meta)}</div>` : '')}
               </div>
               <button class="erp-icon-btn erp-icon-btn-light" type="button" data-close-modal aria-label="Close">${ERP.icon('close', 18)}</button>
             </div>
             <div class="erp-modal-body" style="padding:12px;">
-              ${m.loading ? `<div class="erp-empty">Loading receipt preview...</div>` : m.error ? `
+              ${m.loading ? `<div class="erp-empty">Loading preview...</div>` : m.error ? `
                 <div class="erp-card" style="text-align:center;">
-                  <div style="color:var(--danger);font-weight:700;margin-bottom:8px;">Unable to load receipt preview</div>
+                  <div style="color:var(--danger);font-weight:700;margin-bottom:8px;">Unable to load preview</div>
                   <div style="font-size:12.5px;color:var(--text-subtle);margin-bottom:12px;">${esc(m.error)}</div>
                   <button class="erp-btn erp-btn-primary erp-btn-sm" type="button" data-open-receipt="${esc(m.url)}" data-receipt-no="${esc(m.receiptNo)}" data-receipt-title="${esc(m.title)}" data-receipt-meta="${esc(m.meta)}">Retry Preview</button>
                 </div>
@@ -1349,13 +1376,22 @@
                 <div class="erp-receipt-stage">
                   ${m.kind === 'pdf' && m.pageImages && m.pageImages.length ? `
                     <div class="erp-receipt-pages">
-                      ${m.pageImages.map((src, i) => `<img class="erp-receipt-page-img" src="${esc(src)}" alt="Receipt page ${i + 1}">`).join('')}
+                      ${m.pageImages.map((src, i) => `<img class="erp-receipt-page-img" src="${esc(src)}" alt="Page ${i + 1}" style="${pdfZoom > 1 ? `width:${Math.round(pdfZoom * 100)}%;max-width:none;` : ''}">`).join('')}
+                    </div>
+                  ` : hasAndroidPdfCard ? `
+                    <div class="erp-empty" style="padding:36px 18px;">
+                      <div style="font-weight:800;margin-bottom:6px;">PDF Document Ready</div>
+                      <div style="font-size:12.5px;color:#475569;margin-bottom:12px;">Inline page preview was skipped by the system PDF renderer. Tap Download to open it directly.</div>
+                      <button class="erp-btn erp-btn-primary erp-btn-sm" type="button" data-receipt-download>${ERP.icon('download', 14)} Download PDF</button>
                     </div>
                   ` : m.kind === 'pdf' && m.blobUrl ? `
-                    <iframe class="erp-receipt-frame" title="Fee Receipt Preview" src="${esc(m.blobUrl)}"></iframe>
+                    <iframe class="erp-receipt-frame" title="PDF Preview" src="${esc(m.blobUrl)}"></iframe>
+                  ` : m.kind === 'live-frame' && m.liveUrl ? `
+                    <iframe class="erp-receipt-frame" title="Document Preview" data-live-receipt-frame src="${esc(m.liveUrl)}"></iframe>
                   ` : `
-                    <iframe class="erp-receipt-frame" title="Fee Receipt Preview" sandbox="allow-same-origin" srcdoc="${esc(m.htmlDoc || '')}"></iframe>
+                    <iframe class="erp-receipt-frame" title="Document Preview" sandbox="allow-same-origin" srcdoc="${esc(m.htmlDoc || '')}"></iframe>
                   `}
+                  <button class="erp-enlarge-fab" type="button" data-toggle-enlarge-modal aria-label="${enlarged ? 'Shrink preview' : 'Enlarge preview'}">${ERP.icon(enlarged ? 'minimize' : 'maximize', 13)} ${enlarged ? 'Shrink' : 'Enlarge'}</button>
                 </div>
               `}
             </div>
@@ -1375,6 +1411,10 @@
     if (State.modal && State.modal.blobUrl) {
       try { URL.revokeObjectURL(State.modal.blobUrl); } catch (_) {}
     }
+    if (State.modal && State.modal.returnModal) {
+      State.modal = State.modal.returnModal;
+      return;
+    }
     State.modal = null;
   }
 
@@ -1388,20 +1428,108 @@
     return btoa(binary);
   }
 
-  function buildPrintableReceiptHtml(rawHtml) {
-    const cleaned = String(rawHtml || '')
-      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-      .replace(/\son(load|click|error)\s*=\s*(['"]).*?\2/gi, '');
-    const injectHead = `<base href="https://erp.skit.ac.in/"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{background:#fff!important;color:#111!important;margin:0;padding:10px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}img{max-width:100%;height:auto;}table{max-width:100%!important;width:100%!important;border-collapse:collapse;font-size:12px;}@media print{body{padding:0;}}</style>`;
-    if (/<head[^>]*>/i.test(cleaned)) {
-      return cleaned.replace(/<head[^>]*>/i, (m) => `${m}${injectHead}`);
-    }
-    return `<!DOCTYPE html><html><head>${injectHead}</head><body>${cleaned}</body></html>`;
+  function base64ToUint8Array(b64) {
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
   }
 
-  async function openReceiptPreview({ url, receiptNo = '', title = '', meta = '' }) {
+  function detectEmbeddedReceiptTarget(rawHtml, baseUrl) {
+    const str = String(rawHtml || '');
+    const b64Match = str.match(/data:application\/pdf;base64,([A-Za-z0-9+/=]{80,})/i);
+    if (b64Match) return { base64Pdf: b64Match[1] };
+
+    try {
+      const doc = new DOMParser().parseFromString(str, 'text/html');
+      const frames = Array.from(doc.querySelectorAll('iframe[src], embed[src], object[data]'));
+      for (const el of frames) {
+        const raw = (el.getAttribute('src') || el.getAttribute('data') || '').trim();
+        if (!raw || raw === '#' || /^about:blank/i.test(raw) || /^javascript:/i.test(raw)) continue;
+        try {
+          const abs = new URL(raw, baseUrl || 'https://erp.skit.ac.in/').href;
+          if (abs !== baseUrl) return { url: abs };
+        } catch (_) {}
+      }
+      const pdfLink = doc.querySelector('#subview a[href*=".pdf"], .content-wrapper a[href*=".pdf"], .invoice a[href*=".pdf"]');
+      if (pdfLink) {
+        const raw = (pdfLink.getAttribute('href') || '').trim();
+        if (raw && raw !== '#') {
+          try {
+            const abs = new URL(raw, baseUrl || 'https://erp.skit.ac.in/').href;
+            if (abs !== baseUrl) return { url: abs };
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+
+    const jsRedir = str.match(/(?:window\.location(?:\.href)?\s*=\s*|location\.replace\(\s*|window\.open\(\s*)['"]([^'"]+(?:\.pdf|printout|receipt)[^'"]*)['"]/i);
+    if (jsRedir && jsRedir[1]) {
+      try {
+        const abs = new URL(jsRedir[1], baseUrl || 'https://erp.skit.ac.in/').href;
+        if (abs !== baseUrl) return { url: abs };
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function buildPrintableReceiptHtml(rawHtml) {
+    return extractReceiptHtml(rawHtml).htmlDoc;
+  }
+
+  function extractReceiptHtml(rawHtml) {
+    const raw = String(rawHtml || '');
+    const injectHead = `<base href="https://erp.skit.ac.in/"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{background:#fff!important;color:#111!important;margin:0!important;padding:10px!important;width:100%!important;height:auto!important;min-height:0!important;overflow:auto!important;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}.wrapper,.content-wrapper,.right-side,.content,.main-footer,#subview{margin:0!important;padding:0!important;min-height:0!important;width:100%!important;height:auto!important;position:static!important;transform:none!important;display:block!important;}header,.main-header,aside,.main-sidebar,.control-sidebar,.sidebar,nav,.navbar,.breadcrumb,#loader,.preloader,.pace{display:none!important;}img{max-width:100%;height:auto;}table{max-width:100%!important;width:100%!important;border-collapse:collapse;font-size:12px;}@media print{body{padding:0!important;}}</style>`;
+
+    let headStyles = '';
+    let bodyHtml = '';
+    let hasContent = false;
+    try {
+      const doc = new DOMParser().parseFromString(raw, 'text/html');
+      doc.querySelectorAll('header, .main-header, aside, .main-sidebar, .control-sidebar, .sidebar, nav, .navbar, .breadcrumb, #loader, .preloader, .pace, .pace-activity, #skit-erp-plus-root, script').forEach((el) => el.remove());
+
+      const styleNodes = Array.from(doc.querySelectorAll('head style, head link[rel="stylesheet"]'))
+        .filter((el) => !String(el.getAttribute && el.getAttribute('href') || '').includes('skit-erp'));
+      headStyles = styleNodes.map((el) => el.outerHTML || '').join('\n');
+
+      const candidates = ['#printableArea', '#printablediv', '#printDiv', '.invoice', '.receipt', '#subview', '.content-wrapper', 'section.content', 'main', 'body'];
+      let target = null;
+      for (const sel of candidates) {
+        const el = doc.querySelector(sel);
+        if (!el) continue;
+        const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (txt.length >= 25 || el.querySelector('table, img, canvas, svg')) {
+          target = el;
+          break;
+        }
+      }
+      if (target) {
+        hasContent = true;
+        if (target.style && target.style.display === 'none') target.style.display = 'block';
+        if (target.style && target.style.visibility === 'hidden') target.style.visibility = 'visible';
+        bodyHtml = target.innerHTML || '';
+      }
+    } catch (_) {}
+
+    if (!hasContent) {
+      const cleaned = raw
+        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+        .replace(/\son(load|click|error)\s*=\s*(['"]).*?\2/gi, '');
+      const htmlDoc = /<head[^>]*>/i.test(cleaned)
+        ? cleaned.replace(/<head[^>]*>/i, (m) => `${m}${injectHead}`)
+        : `<!DOCTYPE html><html><head>${injectHead}</head><body>${cleaned}</body></html>`;
+      return { hasContent: false, htmlDoc };
+    }
+    return {
+      hasContent: true,
+      htmlDoc: `<!DOCTYPE html><html><head>${headStyles}${injectHead}</head><body>${bodyHtml}</body></html>`
+    };
+  }
+
+  async function openReceiptPreview({ url, receiptNo = '', title = '', meta = '' }, _depth = 0) {
     if (!url) return toast('Receipt link not available for this entry.');
-    closeModal();
+    const returnModal = State.modal && State.modal.type === 'notice-detail' ? State.modal : null;
+    if (!returnModal) closeModal();
     State.modal = {
       type: 'receipt',
       url,
@@ -1411,12 +1539,32 @@
       loading: true,
       kind: '',
       htmlDoc: '',
+      liveUrl: '',
       pdfBase64: '',
       pageImages: [],
       blobUrl: '',
-      error: ''
+      enlarged: false,
+      pdfZoom: 1,
+      error: '',
+      returnModal
     };
     render();
+
+    const applyPdfBytes = (buf) => {
+      const b64 = arrayBufferToBase64(buf);
+      let pageImages = [];
+      if (root.SKITAndroid && typeof root.SKITAndroid.renderPdfPagesJson === 'function') {
+        try {
+          pageImages = JSON.parse(root.SKITAndroid.renderPdfPagesJson(b64) || '[]');
+        } catch (_) {
+          pageImages = [];
+        }
+      }
+      const blobUrl = (!pageImages.length && !root.SKITAndroid && typeof URL.createObjectURL === 'function')
+        ? URL.createObjectURL(new Blob([buf], { type: 'application/pdf' }))
+        : '';
+      State.modal = { ...State.modal, loading: false, kind: 'pdf', pdfBase64: b64, pageImages, blobUrl };
+    };
 
     try {
       const { contentType: ct, buffer: buf } = await ERP.Parser.fetchRaw(url);
@@ -1427,20 +1575,24 @@
       if (!State.modal || State.modal.type !== 'receipt' || State.modal.url !== url) return;
 
       if (isPdf) {
-        const b64 = arrayBufferToBase64(buf);
-        let pageImages = [];
-        if (root.SKITAndroid && typeof root.SKITAndroid.renderPdfPagesJson === 'function') {
-          try {
-            pageImages = JSON.parse(root.SKITAndroid.renderPdfPagesJson(b64) || '[]');
-          } catch (_) {
-            pageImages = [];
-          }
-        }
-        const blobUrl = !pageImages.length ? URL.createObjectURL(new Blob([buf], { type: 'application/pdf' })) : '';
-        State.modal = { ...State.modal, loading: false, kind: 'pdf', pdfBase64: b64, pageImages, blobUrl };
+        applyPdfBytes(buf);
       } else {
         const text = new TextDecoder('utf-8').decode(buf);
-        State.modal = { ...State.modal, loading: false, kind: 'html', htmlDoc: buildPrintableReceiptHtml(text) };
+        const embedded = detectEmbeddedReceiptTarget(text, url);
+        if (embedded && embedded.base64Pdf) {
+          applyPdfBytes(base64ToUint8Array(embedded.base64Pdf));
+          render();
+          return;
+        }
+        if (embedded && embedded.url && _depth < 2) {
+          return openReceiptPreview({ url: embedded.url, receiptNo, title, meta }, _depth + 1);
+        }
+        const extracted = extractReceiptHtml(text);
+        if (extracted.hasContent) {
+          State.modal = { ...State.modal, loading: false, kind: 'html', htmlDoc: extracted.htmlDoc };
+        } else {
+          State.modal = { ...State.modal, loading: false, kind: 'live-frame', liveUrl: url, htmlDoc: extracted.htmlDoc };
+        }
       }
     } catch (err) {
       if (!State.modal || State.modal.type !== 'receipt') return;
@@ -1452,6 +1604,18 @@
   function receiptFileBase(m) {
     const raw = (m && (m.receiptNo || m.title)) || 'fee';
     return `SKIT-Receipt-${String(raw).replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'fee'}`;
+  }
+
+  function getReceiptPrintableHtml(m) {
+    if (m && m.kind === 'live-frame') {
+      try {
+        const fr = document.querySelector('iframe[data-live-receipt-frame]');
+        if (fr && fr.contentDocument && fr.contentDocument.documentElement) {
+          return extractReceiptHtml(fr.contentDocument.documentElement.outerHTML).htmlDoc;
+        }
+      } catch (_) {}
+    }
+    return (m && m.htmlDoc) || '';
   }
 
   function downloadReceiptToDevice(m) {
@@ -1470,12 +1634,13 @@
       toast(`Downloading ${base}.pdf`);
       return;
     }
-    if (m.kind === 'html' && m.htmlDoc) {
+    const htmlDoc = getReceiptPrintableHtml(m);
+    if ((m.kind === 'html' || m.kind === 'live-frame') && htmlDoc) {
       if (root.SKITAndroid && typeof root.SKITAndroid.saveHtmlAsPdfToDownloads === 'function') {
-        root.SKITAndroid.saveHtmlAsPdfToDownloads(m.htmlDoc, `${base}.pdf`);
+        root.SKITAndroid.saveHtmlAsPdfToDownloads(htmlDoc, `${base}.pdf`);
         return;
       }
-      const url = URL.createObjectURL(new Blob([m.htmlDoc], { type: 'text/html' }));
+      const url = URL.createObjectURL(new Blob([htmlDoc], { type: 'text/html' }));
       const a = document.createElement('a');
       a.href = url;
       a.download = `${base}.html`;
@@ -1504,9 +1669,10 @@
           return;
         }
       } catch (_) {}
-    } else if (m.kind === 'html' && m.htmlDoc) {
-      if (root.SKITAndroid && typeof root.SKITAndroid.shareHtmlAsPdf === 'function') {
-        root.SKITAndroid.shareHtmlAsPdf(m.htmlDoc, `${base}.pdf`, shareTitle);
+    } else if (m.kind === 'html' || m.kind === 'live-frame') {
+      const htmlDoc = getReceiptPrintableHtml(m);
+      if (htmlDoc && root.SKITAndroid && typeof root.SKITAndroid.shareHtmlAsPdf === 'function') {
+        root.SKITAndroid.shareHtmlAsPdf(htmlDoc, `${base}.pdf`, shareTitle);
         return;
       }
     }
@@ -1836,10 +2002,26 @@
     mount.addEventListener('error', (e) => {
       const img = e.target;
       if (img && img.tagName === 'IMG' && img.hasAttribute('data-fallback-init')) {
+        const wrap = img.parentNode;
         const div = document.createElement('div');
         div.className = `erp-avatar ${img.getAttribute('data-fallback-cls') || ''}`;
         div.textContent = img.getAttribute('data-fallback-init') || 'S';
         img.replaceWith(div);
+        const fab = wrap && wrap.querySelector ? wrap.querySelector('.erp-enlarge-fab') : null;
+        if (fab && fab.remove) fab.remove();
+      }
+    }, true);
+
+    mount.addEventListener('load', (e) => {
+      const fr = e.target;
+      if (fr && fr.tagName === 'IFRAME' && fr.hasAttribute('data-live-receipt-frame')) {
+        try {
+          const idoc = fr.contentDocument;
+          if (!idoc || !idoc.head) return;
+          const st = idoc.createElement('style');
+          st.textContent = 'header,.main-header,aside,.main-sidebar,.control-sidebar,.sidebar,nav,.navbar,.breadcrumb,#skit-erp-plus-root{display:none!important;}body,.wrapper,.content-wrapper,.right-side,.content{margin:0!important;padding:8px!important;min-height:0!important;width:100%!important;background:#fff!important;color:#111!important;}';
+          idoc.head.appendChild(st);
+        } catch (_) {}
       }
     }, true);
 
@@ -1848,8 +2030,34 @@
         closeModal();
         return render();
       }
-      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-download-latest],[data-share-app],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-person],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-toggle-alert-min],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-clear-att-calc],[data-clear-att-sub],[data-toggle-calc],[data-check-network]');
+      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-download-latest],[data-share-app],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-person],[data-open-media],[data-media-zoom],[data-toggle-enlarge-modal],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-toggle-alert-min],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-clear-att-calc],[data-clear-att-sub],[data-toggle-calc],[data-check-network]');
       if (!t) return;
+
+      if (t.hasAttribute('data-open-media')) {
+        const src = t.getAttribute('data-open-media') || '';
+        const title = t.getAttribute('data-media-title') || 'Image Preview';
+        if (src) {
+          State.modal = { type: 'media-preview', src, title, zoom: 1, returnModal: State.modal || null };
+          return render();
+        }
+        return;
+      }
+
+      if (t.hasAttribute('data-media-zoom')) {
+        if (State.modal && State.modal.type === 'media-preview') {
+          State.modal = { ...State.modal, zoom: parseFloat(t.getAttribute('data-media-zoom')) || 1 };
+          return render();
+        }
+        return;
+      }
+
+      if (t.hasAttribute('data-toggle-enlarge-modal')) {
+        if (State.modal && State.modal.type === 'receipt') {
+          State.modal = { ...State.modal, enlarged: !State.modal.enlarged };
+          return render();
+        }
+        return;
+      }
 
       if (t.hasAttribute('data-open-person')) {
         const [dirType, rawIdx] = String(t.getAttribute('data-open-person') || '').split(':');
