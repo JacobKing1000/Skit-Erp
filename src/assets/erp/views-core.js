@@ -828,16 +828,16 @@
               <span class="erp-pill primary">${activeSubjects.length} subjects</span>
             </div>
 
-            <div class="erp-grid erp-grid-2" style="margin-bottom:10px;">
+            <div class="erp-calc-grid">
               <div class="erp-form-group" style="margin:0;min-width:0;">
                 <label class="erp-label">Target %</label>
-                <input class="erp-input" type="number" min="1" max="100" value="${esc(targetPct)}" data-bind-input="attTarget">
+                <input class="erp-input erp-calc-input" type="number" min="1" max="100" value="${esc(targetPct)}" data-bind-input="attTarget">
               </div>
               <div class="erp-form-group" style="margin:0;min-width:0;">
                 <label class="erp-label">Simulate</label>
-                <div class="erp-tabs" style="margin:0;padding:0;">
-                  <button class="erp-tab ${!isSummaryMode ? 'active' : ''}" style="padding:8px 8px;font-size:12px;flex:1;" data-set-state="attCalcMode:subject">Per Subject</button>
-                  <button class="erp-tab ${isSummaryMode ? 'active' : ''}" style="padding:8px 8px;font-size:12px;flex:1;" data-set-state="attCalcMode:summary">Overall</button>
+                <div class="erp-seg-group">
+                  <button class="erp-seg-btn ${!isSummaryMode ? 'active' : ''}" type="button" data-set-state="attCalcMode:subject">Per Subject</button>
+                  <button class="erp-seg-btn ${isSummaryMode ? 'active' : ''}" type="button" data-set-state="attCalcMode:summary">Overall</button>
                 </div>
               </div>
             </div>
@@ -874,9 +874,9 @@
                 `${fmtPct2(calcResult.summary.percentage)}%`,
                 `${calcResult.summary.present}/${calcResult.summary.total}`
               ) : `<div style="font-size:20px;font-weight:800;margin-bottom:4px;">${fmtPct2(calcResult.summary.percentage)}% <span style="font-size:12.5px;font-weight:600;color:var(--text-subtle);">(${calcResult.summary.present}/${calcResult.summary.total})</span></div>`}
-              <div class="erp-item-meta" style="margin-top:8px;">
+              <div class="erp-calc-summary-foot">
                 <span>Total Held: <b>${calcResult.summary.total}</b></span>
-                <span>· Makeup Bonus: <b>${calcResult.summary.makeup}</b></span>
+                <span>Makeup Bonus: <b>${calcResult.summary.makeup}</b></span>
               </div>
             </div>
 

@@ -573,46 +573,171 @@
     `;
   };
 
+  function normPersonName(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/\b(dr|mr|mrs|ms|miss|prof|professor|shri|smt|er|engr)\.?\b/g, ' ')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function namesMatch(a, b) {
+    const na = normPersonName(a);
+    const nb = normPersonName(b);
+    if (!na || !nb) return false;
+    if (na === nb) return true;
+    const ta = na.split(' ');
+    const tb = nb.split(' ');
+    if (ta.length >= 2 && tb.length >= 2 && ta[ta.length - 1] === tb[tb.length - 1] && ta[0][0] === tb[0][0]) {
+      return true;
+    }
+    return (na.length >= 5 && nb.includes(na)) || (nb.length >= 5 && na.includes(nb));
+  }
+
+  function getDirPool(dir) {
+    if (!dir) return [];
+    const active = Array.isArray(dir.active) ? dir.active : [];
+    const inactive = Array.isArray(dir.inactive) ? dir.inactive : [];
+    return active.length ? active : inactive;
+  }
+
+  function mergeCollegeDirectory(ctx) {
+    const merged = [];
+    const seen = new Set();
+    const pushAll = (arr) => {
+      for (const p of arr) {
+        if (!p || !p.name) continue;
+        const nKey = `n:${normPersonName(p.name)}`;
+        const idKey = p.id ? `id:${String(p.id).toLowerCase()}|${nKey}` : nKey;
+        if (seen.has(nKey) || seen.has(idKey)) continue;
+        seen.add(nKey);
+        seen.add(idKey);
+        merged.push(p);
+      }
+    };
+    pushAll(getDirPool(ctx.data && ctx.data.teacher));
+    pushAll(getDirPool(ctx.data && ctx.data.staff));
+    return merged;
+  }
+
+  function extractRoutineFacultyMap(routine) {
+    const map = new Map();
+    for (const day of (routine || [])) {
+      for (const sl of (day.slots || [])) {
+        const rawFac = String(sl.faculty || '').trim();
+        if (!rawFac) continue;
+        const parts = rawFac.split(/[,/&]|(?:\band\b)/i).map((x) => x.trim()).filter(Boolean);
+        for (const fac of parts) {
+          const k = normPersonName(fac);
+          if (!k) continue;
+          if (!map.has(k)) map.set(k, { raw: fac, subjects: new Set() });
+          if (sl.subject) map.get(k).subjects.add(String(sl.subject).trim());
+        }
+      }
+    }
+    return map;
+  }
+
+  function getDirectoryEntries(ctx, isStaff) {
+    const collegePool = mergeCollegeDirectory(ctx);
+    if (isStaff) return collegePool;
+
+    const facMap = extractRoutineFacultyMap(ctx.data && ctx.data.routine);
+    if (!facMap.size) {
+      return getDirPool(ctx.data && ctx.data.teacher);
+    }
+
+    const matched = [];
+    const matchedKeys = new Set();
+    for (const p of collegePool) {
+      const subjects = [];
+      for (const [k, info] of facMap.entries()) {
+        if (namesMatch(p.name, info.raw)) {
+          matchedKeys.add(k);
+          for (const sub of info.subjects) {
+            if (!subjects.includes(sub)) subjects.push(sub);
+          }
+        }
+      }
+      if (subjects.length || matchedKeys.has(normPersonName(p.name))) {
+        const subLine = subjects.join(', ');
+        const baseDetails = Array.isArray(p.details) ? p.details.slice() : [];
+        if (subLine && !baseDetails.some((d) => d.label === 'Classes & Labs')) {
+          baseDetails.unshift({ label: 'Classes & Labs', value: subLine, href: '' });
+        }
+        matched.push({ ...p, assignedSubjects: subLine, details: baseDetails });
+      }
+    }
+
+    if (matched.length) return matched;
+    if (!collegePool.length) {
+      return Array.from(facMap.values()).map((info) => {
+        const subLine = Array.from(info.subjects).join(', ');
+        return {
+          id: '',
+          name: info.raw,
+          department: '',
+          role: 'Current Session Faculty',
+          assignedSubjects: subLine,
+          avatarUrl: '',
+          fullImageUrl: '',
+          details: subLine ? [{ label: 'Classes & Labs', value: subLine, href: '' }] : []
+        };
+      });
+    }
+    return getDirPool(ctx.data && ctx.data.teacher);
+  }
+
+  Views.getDirectoryEntries = getDirectoryEntries;
+
   Views.renderDirectoryList = function (ctx, isStaff) {
-    const dir = (isStaff ? ctx.data.staff : ctx.data.teacher) || { active: [], inactive: [] };
-    const status = ctx.ui.dirStatus || 'active';
+    const dirType = isStaff ? 'staff' : 'teacher';
     const q = (ctx.ui.dirQ || '').toLowerCase();
-    const list = (status === 'inactive' ? dir.inactive : dir.active) || [];
-    const filtered = list.filter((p) => !q || `${p.name} ${p.department} ${p.role}`.toLowerCase().includes(q));
+    const list = getDirectoryEntries(ctx, isStaff);
+    const indexed = list.map((p, idx) => ({ p, idx }));
+    const filtered = indexed.filter(({ p }) => !q || `${p.name} ${p.department} ${p.role} ${p.assignedSubjects || ''} ${p.email || ''} ${p.phone || ''}`.toLowerCase().includes(q));
     return `
       <div class="erp-list">
-        ${filtered.slice(0, 60).map((p) => `
-          <div class="erp-list-item">
-            ${avatarHtml('', p.name)}
+        ${filtered.slice(0, 120).map(({ p, idx }) => `
+          <div class="erp-list-item clickable" role="button" tabindex="0" data-open-person="${dirType}:${idx}">
+            ${avatarHtml(p.avatarUrl || p.fullImageUrl || '', p.name)}
             <div class="erp-item-main">
               <div class="erp-item-title">${esc(p.name)}</div>
-              <div class="erp-item-meta">${esc(p.department)} · ${esc(p.role)}</div>
+              <div class="erp-item-meta">${esc([p.assignedSubjects || '', p.department, p.role].filter(Boolean).join(' · ') || 'Tap to view profile')}</div>
             </div>
+            <span class="erp-row-chev">${ERP.icon('chevronRight', 16)}</span>
           </div>
-        `).join('') || `<div class="erp-card erp-empty">No matches.</div>`}
+        `).join('') || `<div class="erp-card erp-empty">No matching ${isStaff ? 'college staff or teachers' : 'current session teachers'} found.</div>`}
       </div>
-      ${filtered.length > 60 ? `<p class="erp-subtitle" style="text-align:center;margin-top:8px;">Showing 60 of ${filtered.length}</p>` : ''}
+      ${filtered.length > 120 ? `<p class="erp-subtitle" style="text-align:center;margin-top:8px;">Showing 120 of ${filtered.length}</p>` : ''}
     `;
   };
 
   Views.teacher = function (ctx, isStaff) {
-    const dir = (isStaff ? ctx.data.staff : ctx.data.teacher) || { active: [], inactive: [] };
-    const status = ctx.ui.dirStatus || 'active';
-    const list = (status === 'inactive' ? dir.inactive : dir.active) || [];
+    const list = getDirectoryEntries(ctx, isStaff);
     return `
       <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
         <div class="erp-page-header">
-          <div><h1 class="erp-h1">${isStaff ? 'Staff' : 'Teachers'}</h1><p class="erp-subtitle">${list.length} members</p></div>
-          <button class="erp-btn erp-btn-sm" data-route="${isStaff ? 'teacher' : 'staff'}">${isStaff ? 'Teachers' : 'Staff'}</button>
+          <div>
+            <h1 class="erp-h1">${isStaff ? 'Staff Directory' : 'Teachers'}</h1>
+            <p class="erp-subtitle">${isStaff ? `${list.length} college teachers &amp; staff · Tap to view` : `${list.length} current session teachers · Tap to view`}</p>
+          </div>
+          <button class="erp-btn erp-btn-sm" data-route="${isStaff ? 'teacher' : 'staff'}">${isStaff ? 'Teachers' : 'All Staff'}</button>
         </div>
+        ${!isStaff ? `
+          <div class="erp-dir-info-card">
+            <span class="erp-dir-info-ico">${ERP.icon('users', 16)}</span>
+            <div class="erp-dir-info-copy">
+              <div class="erp-dir-info-title">Current Session Teachers</div>
+              <div class="erp-dir-info-sub">Only shows your current teachers assigned to you in your labs and classes.</div>
+            </div>
+          </div>
+        ` : ''}
         <div class="erp-toolbar">
           <div class="erp-input-wrap erp-toolbar-grow">
             ${ERP.icon('search', 16)}
-            <input class="erp-input" type="search" placeholder="Search name, dept..." value="${esc(ctx.ui.dirQ || '')}" data-bind-input="dirQ" data-zone-target="${isStaff ? 'staff-list' : 'teacher-list'}">
-          </div>
-          <div class="erp-tabs" style="margin:0;padding:0;">
-            <button class="erp-tab ${status === 'active' ? 'active' : ''}" data-set-state="dirStatus:active">Active</button>
-            <button class="erp-tab ${status === 'inactive' ? 'active' : ''}" data-set-state="dirStatus:inactive">Inactive</button>
+            <input class="erp-input" type="search" placeholder="${isStaff ? 'Search all teachers & staff...' : 'Search your teachers, subject, dept...'}" value="${esc(ctx.ui.dirQ || '')}" data-bind-input="dirQ" data-zone-target="${isStaff ? 'staff-list' : 'teacher-list'}">
           </div>
         </div>
         <div data-zone="${isStaff ? 'staff-list' : 'teacher-list'}">${Views.renderDirectoryList(ctx, isStaff)}</div>

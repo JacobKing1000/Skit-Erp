@@ -588,7 +588,17 @@
     return ERP.ROUTES.find((r) => r.id === id) || ERP.ROUTES[0];
   }
 
-  async function loadRouteData(routeId, force = false) {
+  function loadDirectoryCompanions(routeId) {
+    if (!State.isLive || !State.isOnline) return;
+    if (routeId === 'teacher') {
+      if (!State.data.routine && !State.loading.routine) loadRouteData('routine', true);
+      if (!State.data.staff && !State.loading.staff) loadRouteData('staff', true, true);
+    } else if (routeId === 'staff') {
+      if (!State.data.teacher && !State.loading.teacher) loadRouteData('teacher', true, true);
+    }
+  }
+
+  async function loadRouteData(routeId, force = false, skipCompanions = false) {
     if (!State.isLive) return;
     if (routeId === 'gmail' || routeId === 'classroom') return;
     if (State.loading[routeId]) return;
@@ -619,12 +629,16 @@
       gyandaan: () => !!State.data.gyandaan
     };
 
-    if (!force && alreadyLoaded[routeId] && alreadyLoaded[routeId]()) return;
+    if (!force && alreadyLoaded[routeId] && alreadyLoaded[routeId]()) {
+      if (!skipCompanions) loadDirectoryCompanions(routeId);
+      return;
+    }
 
     const meta = routeMeta(routeId);
     if (!meta || !meta.erpPath || meta.erpPath.startsWith('#')) return;
 
     State.loading[routeId] = true;
+    if (!skipCompanions) loadDirectoryCompanions(routeId);
     const modeLbl = document.querySelector('#skit-erp-plus-root .erp-mode-pill span:last-child');
     if (modeLbl && State.isOnline) modeLbl.textContent = 'Syncing';
     try {
@@ -1110,15 +1124,24 @@
 
   function renderShareAppModalBody() {
     const info = getShareAppDetails();
+    const qrMarkup = ERP.Charts && typeof ERP.Charts.qrSvg === 'function'
+      ? ERP.Charts.qrSvg(info.apkUrl, 136)
+      : '';
     return `
       <div class="erp-card" style="padding:14px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
           <div style="font-size:15px;font-weight:800;color:var(--text);">SKIT ERP++ Latest App</div>
           <span class="erp-pill primary">v${esc(info.latestVer)}</span>
         </div>
         <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;line-height:1.45;">
           ${esc(info.notes)}
         </div>
+        ${qrMarkup ? `
+          <div class="erp-qr-panel">
+            <div class="erp-qr-box" aria-label="QR code to download SKIT ERP++ latest APK">${qrMarkup}</div>
+            <div class="erp-qr-caption">Scan QR to download direct v${esc(info.latestVer)} APK</div>
+          </div>
+        ` : ''}
         <div style="padding:9px 10px;border-radius:10px;background:var(--bg-soft);border:1px solid var(--border);font-size:11.5px;color:var(--text-subtle);word-break:break-all;margin-bottom:12px;">
           ${esc(info.apkUrl)}
         </div>
@@ -1142,6 +1165,50 @@
   function renderModal() {
     if (!State.modal) return '';
     const m = State.modal;
+    if (m.type === 'person-detail') {
+      const p = m.person || {};
+      const imgUrl = p.fullImageUrl || p.avatarUrl || '';
+      const init = ERP.UI.initials(p.name || 'S');
+      const details = (p.details && p.details.length)
+        ? p.details
+        : [
+            p.id ? { label: 'ID', value: p.id } : null,
+            p.department ? { label: 'Department', value: p.department } : null,
+            p.role ? { label: 'Designation', value: p.role } : null,
+            p.email ? { label: 'Email', value: p.email } : null,
+            p.phone ? { label: 'Phone', value: p.phone } : null
+          ].filter(Boolean);
+      return `
+        <div class="erp-modal-backdrop" data-close-backdrop>
+          <div class="erp-modal">
+            <div class="erp-modal-head">
+              <h3 class="erp-card-title">${ERP.icon('users', 17)} ${m.dirType === 'staff' ? 'Staff Profile' : 'Teacher Profile'}</h3>
+              <button class="erp-icon-btn erp-icon-btn-light" data-close-modal aria-label="Close">${ERP.icon('close', 18)}</button>
+            </div>
+            <div class="erp-modal-body">
+              <div class="erp-person-hero">
+                ${imgUrl
+                  ? `<img class="erp-person-photo" src="${esc(imgUrl)}" alt="${esc(p.name || 'Profile')}" data-fallback-init="${esc(init)}" data-fallback-cls="erp-avatar-lg">`
+                  : `<div class="erp-avatar erp-avatar-lg" style="width:96px;height:96px;font-size:28px;">${esc(init)}</div>`}
+                <div class="erp-person-name">${esc(p.name || 'Staff Member')}</div>
+                <div class="erp-person-badges">
+                  ${p.role ? `<span class="erp-pill primary">${esc(p.role)}</span>` : ''}
+                  ${p.department ? `<span class="erp-pill">${esc(p.department)}</span>` : ''}
+                </div>
+              </div>
+              <div class="erp-card" style="padding:4px 14px;margin-bottom:0;">
+                ${details.map((item) => `
+                  <div class="erp-kv-row">
+                    <span class="erp-kv-k">${esc(item.label)}</span>
+                    <span class="erp-kv-v">${item.href ? `<a href="${esc(item.href)}" target="_blank" rel="noopener" style="color:var(--electric);font-weight:700;">${esc(item.value)}</a>` : esc(item.value)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
     if (m.type === 'share-app') {
       return `
         <div class="erp-modal-backdrop" data-close-backdrop>
@@ -1781,8 +1848,23 @@
         closeModal();
         return render();
       }
-      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-download-latest],[data-share-app],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-toggle-alert-min],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-clear-att-calc],[data-clear-att-sub],[data-toggle-calc],[data-check-network]');
+      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-download-latest],[data-share-app],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-person],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-toggle-alert-min],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-clear-att-calc],[data-clear-att-sub],[data-toggle-calc],[data-check-network]');
       if (!t) return;
+
+      if (t.hasAttribute('data-open-person')) {
+        const [dirType, rawIdx] = String(t.getAttribute('data-open-person') || '').split(':');
+        const idx = parseInt(rawIdx, 10);
+        const ctx = { data: State.data, shell: State.shell, ui: State.ui };
+        const entries = (ERP.Views && typeof ERP.Views.getDirectoryEntries === 'function')
+          ? ERP.Views.getDirectoryEntries(ctx, dirType === 'staff')
+          : [];
+        const person = Number.isInteger(idx) ? entries[idx] : null;
+        if (person) {
+          State.modal = { type: 'person-detail', dirType, person };
+          return render();
+        }
+        return;
+      }
 
       if (t.hasAttribute('data-open-receipt')) {
         return openReceiptPreview({

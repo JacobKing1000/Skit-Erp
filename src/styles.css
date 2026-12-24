@@ -986,9 +986,14 @@ html, body {
 }
 
 .erp-donut-val {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
   fill: var(--text);
+}
+
+.erp-donut-val.is-compact {
+  font-size: 13.5px;
 }
 
 .erp-donut-lbl {
@@ -999,10 +1004,10 @@ html, body {
 
 .erp-chart-legend {
   flex: 1;
-  min-width: 140px;
+  min-width: 150px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .erp-legend-row {
@@ -1021,12 +1026,168 @@ html, body {
 
 .erp-legend-name {
   color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.25;
   flex: 1;
 }
 
 .erp-legend-val {
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
+}
+
+/* Attendance Calculator & Share QR UI */
+.erp-calc-grid {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+.erp-calc-input {
+  height: 40px;
+  padding: 8px 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.erp-seg-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  height: 40px;
+  padding: 3px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+}
+.erp-seg-btn {
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 6px;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.erp-seg-btn.active {
+  background: var(--electric);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 102, 255, 0.22);
+}
+.erp-calc-summary-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-subtle);
+}
+.erp-calc-summary-foot b {
+  color: var(--text);
+}
+
+.erp-qr-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+}
+.erp-qr-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+.erp-qr-box svg {
+  display: block;
+}
+.erp-qr-caption {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.erp-person-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 6px 0 14px;
+}
+.erp-person-photo {
+  width: 148px;
+  height: 148px;
+  border-radius: 22px;
+  object-fit: cover;
+  border: 2px solid var(--border);
+  background: var(--bg-soft);
+  box-shadow: var(--shadow-md);
+}
+.erp-person-name {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.25;
+}
+.erp-person-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.erp-dir-info-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  border: 1px solid var(--electric-soft);
+}
+.erp-dir-info-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--electric);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.erp-dir-info-copy {
+  min-width: 0;
+  flex: 1;
+}
+.erp-dir-info-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+}
+.erp-dir-info-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
 }
 
 /* Vertical Column Chart */

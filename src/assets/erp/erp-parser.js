@@ -631,18 +631,82 @@
     },
 
     parseDirectory(doc) {
-      const active = parseGenericTable(doc.querySelector('#example1'));
+      const parseDirTable = (table) => {
+        if (!table) return [];
+        let headerEls = Array.from(table.querySelectorAll('thead th'));
+        if (!headerEls.length) headerEls = Array.from(table.querySelectorAll('tr:first-child th'));
+        const headers = headerEls.map(cleanText);
+        const trs = Array.from(table.querySelectorAll('tbody tr, tr')).filter((tr, idx, arr) => {
+          const hasTd = !!tr.querySelector('td');
+          return hasTd && (tr.closest('tbody') || idx > 0 || !headers.length || arr.length === 1);
+        });
+        return trs.map((tr) => {
+          const tds = Array.from(tr.querySelectorAll('td'));
+          let avatarUrl = '';
+          let fullImageUrl = '';
+          let profileHref = '';
+          const cells = tds.map((td, idx) => {
+            const img = td.querySelector('img');
+            if (img && !avatarUrl) {
+              const rawSrc = img.getAttribute('src') || img.getAttribute('data-src') || img.getAttribute('data-original') || '';
+              if (rawSrc && !/^data:image\/svg/i.test(rawSrc)) {
+                avatarUrl = absUrl(rawSrc);
+              }
+            }
+            const link = td.querySelector('a[href]');
+            const rawHref = link ? (link.getAttribute('href') || '').trim() : '';
+            const href = (rawHref && rawHref !== '#' && !/^javascript:/i.test(rawHref)) ? absUrl(rawHref) : '';
+            if (href && !fullImageUrl && (/\.(jpe?g|png|webp|gif)(\?|$)/i.test(href) || /\/uploads\//i.test(href))) {
+              fullImageUrl = href;
+              if (!avatarUrl && img) avatarUrl = href;
+            } else if (href && !profileHref) {
+              profileHref = href;
+            }
+            return {
+              label: headers[idx] || `Field ${idx + 1}`,
+              text: cleanText(td),
+              href
+            };
+          });
+
+          const findByHdr = (re) => cells.find((c) => re.test(c.label) && c.text);
+          const textCells = cells.filter((c) => c.text && !/^(active|inactive)$/i.test(c.text));
+          const nameCell = findByHdr(/name|teacher|staff|faculty|employee/i)
+            || (cells[2] && cells[2].text ? cells[2] : (cells[1] && cells[1].text ? cells[1] : textCells[0]));
+          const deptCell = findByHdr(/dept|department|branch|section/i) || cells[3];
+          const roleCell = findByHdr(/role|desig|post|position|title/i) || cells[4];
+          const idCell = findByHdr(/emp|code|\bid\b/i) || cells[0];
+          const emailCell = findByHdr(/mail/i) || cells.find((c) => /@/.test(c.text));
+          const phoneCell = findByHdr(/phone|mobile|contact/i) || cells.find((c) => /\+?\d[\d\s-]{7,}/.test(c.text));
+
+          const details = cells.filter((c) => {
+            if (!c.text) return false;
+            if (/^status$/i.test(c.label) && /^(active|inactive)$/i.test(c.text)) return false;
+            if (/^(photo|image|pic|avatar|s\.?\s*no\.?|sr\.?\s*no\.?)$/i.test(c.label) && !c.text) return false;
+            return true;
+          }).map((c) => ({ label: c.label, value: c.text, href: c.href }));
+
+          return {
+            id: idCell ? idCell.text : '',
+            name: (nameCell && nameCell.text) || 'Staff Member',
+            department: deptCell ? deptCell.text : '',
+            role: roleCell ? roleCell.text : '',
+            email: emailCell ? emailCell.text : '',
+            phone: phoneCell ? phoneCell.text : '',
+            avatarUrl: avatarUrl || fullImageUrl || '',
+            fullImageUrl: fullImageUrl || avatarUrl || '',
+            profileHref,
+            details
+          };
+        });
+      };
+
+      const mainTable = doc.querySelector('#example1') || doc.querySelector('table');
       const allTables = doc.querySelectorAll('table');
-      const inactive = allTables[1] ? parseGenericTable(allTables[1]) : { headers: [], rows: [] };
-      const mapRow = (r) => ({
-        id: r[0] ? r[0].text : '',
-        name: r[2] ? r[2].text : (r[1] ? r[1].text : ''),
-        department: r[3] ? r[3].text : '',
-        role: r[4] ? r[4].text : ''
-      });
+      const secondTable = (allTables[1] && allTables[1] !== mainTable) ? allTables[1] : null;
       return {
-        active: active.rows.map(mapRow),
-        inactive: inactive.rows.map(mapRow)
+        active: parseDirTable(mainTable),
+        inactive: parseDirTable(secondTable)
       };
     },
 
