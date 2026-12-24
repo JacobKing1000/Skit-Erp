@@ -1,7 +1,7 @@
 {
-  "versionCode": 20,
-  "versionName": "1.4.1",
+  "versionCode": 21,
+  "versionName": "1.4.2",
   "apkUrl": "https://raw.githubusercontent.com/JacobKing1000/Skit-Erp/main/SKIT-ERP-Plus.apk",
-  "notes": "Campus Wi-Fi suggest password, fingerprint-locked current password viewer, Password and Username+Password QR codes, and share ID toggle",
+  "notes": "Redesigned Apple theme UI based on Apple Health Summary and Browse with triple Activity Rings, Pinned metric cards, and crisp Light/Dark contrast",
   "publishedAt": "2026-12-24"
 }

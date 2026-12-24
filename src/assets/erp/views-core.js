@@ -652,6 +652,200 @@
       `;
     }
 
+    // APPLE THEME — Latest Apple Health Summary UI
+    if (ctx.themePalette === 'apple' && !minimal) {
+      const evalDay = simMin != null ? realToday : todayName;
+      let endedCount = 0;
+      let liveCount = 0;
+      for (const sl of todaySlots) {
+        const st = ERP.Schedule.evaluateSlot(sl, evalDay, simMin);
+        if (st.state === 'ended') endedCount += 1;
+        else if (st.state === 'red') liveCount += 1;
+      }
+      const classPct = todaySlots.length
+        ? Math.max(0, Math.min(100, Math.round(((endedCount + liveCount * 0.5) / todaySlots.length) * 100)))
+        : 0;
+      const weeklyTotalHrs = weeklyBars.reduce((s, b) => s + (b.value || 0), 0);
+      const weeklyPct = Math.max(0, Math.min(100, Math.round((weeklyTotalHrs / 32) * 100)));
+      const nowD = new Date();
+      const dateStr = nowD.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase();
+      const studentName = d.profileSummary.name || 'Student Portal';
+      const firstName = studentName.split(/\s+/)[0] || 'Summary';
+      const scheduleFeed = todaySlots.length
+        ? `${ERP.Charts.dayStrip(todaySlots)}${renderScheduleCards(todaySlots, todayName, simMode)}`
+        : `<div class="erp-empty" style="padding:16px 10px;"><div>No classes scheduled for <b>${esc(todayName)}</b>.</div>${mondayRow ? `<button class="erp-btn erp-btn-sm" style="margin-top:8px;" data-set-state="routineDay:MONDAY" data-route="routine">Preview Monday (${mondayRow.slots.length})</button>` : ''}</div>`;
+
+      const ringCircle = (r, pct, color) => {
+        const circ = 2 * Math.PI * r;
+        const dash = (Math.max(0, Math.min(100, pct)) / 100) * circ;
+        return `
+          <circle cx="58" cy="58" r="${r}" fill="none" stroke="${color}" stroke-opacity="0.18" stroke-width="9.5"/>
+          <circle cx="58" cy="58" r="${r}" fill="none" stroke="${color}" stroke-width="9.5" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 58 58)"/>
+        `;
+      };
+
+      const shortHeroTitle = heroTitle.replace(/^Live:\s*/i, '');
+      const hasDue = d.dueFees && d.dueFees.length && dueTotal > 0;
+
+      return `
+        <section class="erp-ah-header">
+          <div class="erp-ah-header-copy">
+            <div class="erp-ah-kicker">${esc(dateStr)}${eyebrowSub ? ` · ${esc(d.profileSummary.subtitle)}` : ''}</div>
+            <h1 class="erp-ah-title">Summary</h1>
+            <div class="erp-ah-sub">${esc(studentName)}</div>
+          </div>
+          <div class="erp-ah-header-actions">
+            <button class="erp-ah-pill-btn" type="button" data-open-modal="edit-shortcuts">Edit</button>
+            <button class="erp-ah-pill-btn is-tint" type="button" data-open-modal="search">${ERP.icon('grid', 14)} Browse</button>
+          </div>
+        </section>
+
+        <div class="erp-ah-wrap">
+          ${renderOfflineBadge(ctx, 'dashboard')}
+          ${renderAttDropCard(ctx, true)}
+
+          <!-- Activity & Attendance Concentric Rings Showcase -->
+          <button class="erp-ah-rings-card" type="button" data-route="attendance">
+            <div class="erp-ah-rings-viz">
+              <svg width="116" height="116" viewBox="0 0 116 116" aria-hidden="true">
+                ${ringCircle(48, attMatch ? attNum : 0, '#ff2d55')}
+                ${ringCircle(35, classPct, '#30d158')}
+                ${ringCircle(22, weeklyPct, '#30b0c7')}
+              </svg>
+            </div>
+            <div class="erp-ah-rings-stats">
+              <div class="erp-ah-ring-row">
+                <span class="erp-ah-ring-k" style="color:var(--ah-pink);">ATTENDANCE</span>
+                <span class="erp-ah-ring-v">${esc(attVal)} <small>/ 75% goal</small></span>
+              </div>
+              <div class="erp-ah-ring-row">
+                <span class="erp-ah-ring-k" style="color:var(--ah-green);">CLASSES TODAY</span>
+                <span class="erp-ah-ring-v">${todaySlots.length ? `${endedCount}/${todaySlots.length} done` : 'Break'}</span>
+              </div>
+              <div class="erp-ah-ring-row">
+                <span class="erp-ah-ring-k" style="color:var(--ah-teal);">WEEKLY HOURS</span>
+                <span class="erp-ah-ring-v">${weeklyTotalHrs}h <small>scheduled</small></span>
+              </div>
+            </div>
+            <span class="erp-ah-chev">${ERP.icon('chevronRight', 15)}</span>
+          </button>
+
+          <!-- Pinned 2x2 Health Metrics Grid -->
+          <div class="erp-ah-sec-head">
+            <h2>Pinned</h2>
+            <button type="button" data-open-modal="search">Show All ${ERP.icon('chevronRight', 13)}</button>
+          </div>
+          <div class="erp-ah-pinned-grid">
+            <button class="erp-ah-pin-card" type="button" data-route="attendance">
+              <div class="erp-ah-pin-top">
+                <span class="erp-ah-pin-cat" style="color:var(--ah-pink);">${ERP.icon('check', 14)} Attendance</span>
+                <span class="erp-ah-pin-meta">${attMatch ? 'LIVE' : 'SYNC'} ${ERP.icon('chevronRight', 12)}</span>
+              </div>
+              <div class="erp-ah-pin-val">${esc(attVal)}</div>
+              <div class="erp-ah-pin-sub">${attMatch ? (attNum >= ctx.attAlertThreshold ? 'On track' : `Below ${ctx.attAlertThreshold}%`) : 'Tap to load'}</div>
+              <div class="erp-ah-mini-track" aria-hidden="true">
+                <span class="erp-ah-mini-fill" style="width:${Math.max(4, Math.min(100, attNum))}%;background:var(--ah-pink);"></span>
+                <i class="erp-ah-mini-mark" style="left:${Math.max(10, Math.min(95, ctx.attAlertThreshold || 75))}%;"></i>
+              </div>
+            </button>
+
+            <button class="erp-ah-pin-card" type="button" data-route="routine">
+              <div class="erp-ah-pin-top">
+                <span class="erp-ah-pin-cat" style="color:var(--ah-blue);">${ERP.icon('clock', 14)} Schedule</span>
+                <span class="erp-ah-pin-meta">${esc(todayName.slice(0, 3))} ${ERP.icon('chevronRight', 12)}</span>
+              </div>
+              <div class="erp-ah-pin-val is-compact">${esc(shortHeroTitle)}</div>
+              <div class="erp-ah-pin-sub">${esc(heroSub)}</div>
+              <div class="erp-ah-dot-track" aria-hidden="true">
+                ${todaySlots.slice(0, 6).map((sl) => {
+                  const st = ERP.Schedule.evaluateSlot(sl, evalDay, simMin);
+                  const c = st.state === 'red' ? '#ff3b30' : (st.state === 'yellow' ? '#ff9500' : (st.state === 'green' ? '#34c759' : (st.state === 'ended' ? '#8e8e93' : '#007aff')));
+                  return `<i style="background:${c};"></i>`;
+                }).join('') || '<i style="background:#8e8e93;"></i>'}
+              </div>
+            </button>
+
+            <button class="erp-ah-pin-card" type="button" data-route="fees">
+              <div class="erp-ah-pin-top">
+                <span class="erp-ah-pin-cat" style="color:var(--ah-green);">${ERP.icon('wallet', 14)} Fee Status</span>
+                <span class="erp-ah-pin-meta">LEDGER ${ERP.icon('chevronRight', 12)}</span>
+              </div>
+              <div class="erp-ah-pin-val is-compact">${esc(dueText)}</div>
+              <div class="erp-ah-pin-sub">${hasDue ? `${d.dueFees.length} pending item${d.dueFees.length > 1 ? 's' : ''}` : 'No pending dues'}</div>
+            </button>
+
+            <button class="erp-ah-pin-card" type="button" data-route="notice">
+              <div class="erp-ah-pin-top">
+                <span class="erp-ah-pin-cat" style="color:var(--ah-orange);">${ERP.icon('bell', 14)} Circulars</span>
+                <span class="erp-ah-pin-meta">${msgCount} MSG ${ERP.icon('chevronRight', 12)}</span>
+              </div>
+              <div class="erp-ah-pin-val">${activeNotices.length}</div>
+              <div class="erp-ah-pin-sub">${esc((latestNotice && latestNotice.title) || 'All caught up')}</div>
+            </button>
+          </div>
+
+          <!-- Quick Access Custom Shortcuts Strip -->
+          <div class="erp-ah-shortcuts-card">
+            <div class="erp-ah-shortcuts-row">
+              ${heroTileIds.map((tid) => {
+                const tile = resolveTile(tid);
+                return `<button class="erp-ah-shortcut" type="button" ${tile.attr}>
+                  <span class="erp-ah-shortcut-ico">${ERP.icon(tile.icon, 19)}</span>
+                  <span>${esc(tile.label)}</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Today's Schedule Log -->
+          <div class="erp-ah-sec-head">
+            <h2>Today's Classes</h2>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" data-toggle-state="dashLegendOpen" aria-label="Color legend">${ctx.ui.dashLegendOpen ? 'Hide Key' : 'Key'}</button>
+              <button type="button" data-route="routine">Full Week ${ERP.icon('chevronRight', 13)}</button>
+            </div>
+          </div>
+          <div class="erp-card">
+            ${ctx.ui.dashLegendOpen ? `
+              <div class="erp-legend-pills" style="padding:8px 10px;border-radius:12px;background:var(--bg-soft);margin-bottom:10px;">
+                <span class="erp-legend-chip"><i class="erp-dot-color" style="background:#34c759"></i> 10m before</span>
+                <span class="erp-legend-chip"><i class="erp-dot-color" style="background:#ff9500"></i> ≤2m before</span>
+                <span class="erp-legend-chip"><i class="erp-dot-color" style="background:#ff3b30"></i> Started</span>
+              </div>
+            ` : ''}
+            ${scheduleFeed}
+          </div>
+
+          <!-- Highlights: Weekly Hours + Latest Notice -->
+          <div class="erp-ah-sec-head">
+            <h2>Highlights</h2>
+            <button type="button" data-route="marks">Marks &amp; Results ${ERP.icon('chevronRight', 13)}</button>
+          </div>
+          <div class="erp-card">
+            <div class="erp-ah-hl-head">
+              <div>
+                <div class="erp-ah-hl-cat" style="color:var(--ah-indigo);">${ERP.icon('clock', 14)} Weekly Class Load</div>
+                <div class="erp-ah-hl-metric">${weeklyTotalHrs} <span>hrs / week</span></div>
+              </div>
+              <button class="erp-btn erp-btn-sm" type="button" data-route="routine">Details</button>
+            </div>
+            ${ERP.Charts.verticalBars(weeklyBars, 108)}
+            ${latestNotice ? `
+              <div class="erp-ah-hl-divider"></div>
+              <button class="erp-ah-notice-row" type="button" data-open-notice="${esc(latestNotice.href || '#notice')}" data-title="${esc(latestNotice.title || 'Notice')}" data-date="${esc(latestNotice.date || '')}">
+                <span class="erp-ah-cat-badge" style="background:var(--ah-orange);">${ERP.icon('bell', 15)}</span>
+                <span class="erp-ah-notice-copy">
+                  <b>${esc(latestNotice.title)}</b>
+                  <small>${esc(latestNotice.date || 'Latest circular')}</small>
+                </span>
+                ${ERP.icon('chevronRight', 15)}
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
     const isCarDash = ctx.themePalette === 'anime' && ctx.animeStyle === 'cars' && !minimal;
 
     return `

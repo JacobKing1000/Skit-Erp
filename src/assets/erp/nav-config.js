@@ -321,7 +321,7 @@
 
   ERP.THEMES = [
     { id: 'classic', name: 'SKIT Classic', desc: 'Navy & Electric Blue', lightBar: '#040d2e', darkBar: '#000000', swatch: '#040d2e', accent: '#0066ff' },
-    { id: 'apple', name: 'Apple', desc: 'Floating Glass UI', lightBar: '#eef4ff', darkBar: '#030712', swatch: 'linear-gradient(135deg,#e0e7ff,#93c5fd)', accent: '#007aff', isApple: true },
+    { id: 'apple', name: 'Apple', desc: 'Health Summary & Glass UI', lightBar: '#f2f2f7', darkBar: '#000000', swatch: 'linear-gradient(135deg,#ff2d55,#007aff)', accent: '#007aff', isApple: true },
     { id: 'anime', name: 'Anime', desc: '4 Signature Themes', lightBar: '#12080e', darkBar: '#090609', swatch: 'linear-gradient(135deg,#12080e,#be123c)', accent: '#be123c', supportsWallpaper: true }
   ];
 
@@ -376,8 +376,8 @@
   ERP.WALLPAPERS = ERP.ANIME_STYLES;
 
   ERP.APP_UPDATE = {
-    versionCode: 20,
-    versionName: '1.4.1',
+    versionCode: 21,
+    versionName: '1.4.2',
     defaultRepo: 'JacobKing1000/Skit-Erp',
     branch: 'main'
   };

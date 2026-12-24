@@ -337,8 +337,8 @@
     let lightNav = resolved !== 'dark';
 
     if (palette === 'apple') {
-      statusHex = resolved === 'dark' ? '#030712' : '#eef4ff';
-      navHex = resolved === 'dark' ? '#070b18' : '#e0f2fe';
+      statusHex = resolved === 'dark' ? '#000000' : '#f2f2f7';
+      navHex = resolved === 'dark' ? '#000000' : '#f2f2f7';
       lightStatus = resolved !== 'dark';
       lightNav = resolved !== 'dark';
     } else if (palette === 'anime') {
@@ -378,9 +378,10 @@
     let accent = isDark ? '#3b82f6' : '#0066ff';
 
     if (pal === 'apple') {
-      bg = isDark ? '#050a19' : '#eef4ff';
-      cardBg = isDark ? 'rgba(17, 24, 42, 0.9)' : 'rgba(255, 255, 255, 0.92)';
-      accent = isDark ? '#38bdf8' : '#007aff';
+      bg = isDark ? '#000000' : '#f2f2f7';
+      cardBg = isDark ? '#1c1c1e' : '#ffffff';
+      border = isDark ? 'rgba(255,255,255,0.14)' : 'rgba(60,60,67,0.14)';
+      accent = isDark ? '#0a84ff' : '#007aff';
     } else if (pal === 'anime') {
       const sub = State.animeStyle || 'swords';
       const subCfg = {
@@ -1087,6 +1088,7 @@
       return !q || `${r.title} ${r.category} ${r.keywords}`.toLowerCase().includes(q);
     });
     const isAnimeMenu = State.themePalette === 'anime' && !State.minimalMode;
+    const isAppleBrowse = State.themePalette === 'apple' && !State.minimalMode;
     const st = State.animeStyle || 'cars';
     const artUri = ((State.wallpaperId === 'own' || State.wallpaperId === 'custom') && State.customWallpaper)
       ? State.customWallpaper
@@ -1098,8 +1100,47 @@
       ninja: ['TOKYO NOIR RAIL', `${hits.length} Quick Routes`]
     };
     const [mTitle, mSub] = menuTitles[st] || ['All Apps', `${hits.length} modules`];
+    const ahCatColor = {
+      Overview: '#007aff',
+      Workspace: '#5856d6',
+      Announcements: '#ff9500',
+      Academics: '#ff2d55',
+      Examinations: '#af52de',
+      'Fees & Docs': '#34c759',
+      'Campus Life': '#30b0c7',
+      'Forms & Support': '#ff3b30',
+      'Resources & Directory': '#007aff',
+      Account: '#636366'
+    };
 
     const renderMenuTiles = () => {
+      if (isAppleBrowse) {
+        const cats = [...new Set(hits.map((r) => r.category))];
+        if (!cats.length) {
+          return `<div class="erp-card erp-empty">No matching modules.</div>`;
+        }
+        return `<div class="erp-ah-browse">${cats.map((cat) => {
+          const tint = ahCatColor[cat] || '#007aff';
+          const catHits = hits.filter((r) => r.category === cat);
+          return `
+            <div class="erp-ah-browse-sec">
+              <div class="erp-ah-browse-cat">${esc(cat)}</div>
+              <div class="erp-ah-browse-group">
+                ${catHits.map((r) => `
+                  <button class="erp-app-tile is-ah-row" type="button" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
+                    <span class="erp-ah-cat-badge" style="background:${tint};">${ERP.icon(r.icon, 17)}</span>
+                    <span class="erp-ah-row-copy">
+                      <b>${esc(r.title)}</b>
+                      <small>${esc(r.erpPath && !r.erpPath.startsWith('#') ? r.erpPath.replace(/^https?:\/\//, '') : r.category)}</small>
+                    </span>
+                    <span class="erp-ah-row-chev">${ERP.icon('chevronRight', 15)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('')}</div>`;
+      }
       if (!isAnimeMenu || st === 'cars') {
         return `<div class="erp-app-grid">${hits.map((r) => `
           <button class="erp-app-tile" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
@@ -1154,7 +1195,7 @@
         </div>
       ` : ''}
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-        <span class="erp-nav-group-label" style="padding:0;">${isAnimeMenu ? esc(mTitle) : `All Apps (${hits.length})`}</span>
+        <span class="erp-nav-group-label" style="padding:0;">${isAnimeMenu ? esc(mTitle) : (isAppleBrowse ? `Health Categories (${hits.length})` : `All Apps (${hits.length})`)}</span>
         <div style="display:flex;align-items:center;gap:6px;">
           <button class="erp-btn erp-btn-sm" data-route="settings">${ERP.icon('settings', 14)} Settings</button>
           ${!State.minimalMode ? `<button class="erp-btn erp-btn-primary erp-btn-sm" data-open-modal="edit-shortcuts">${ERP.icon('grid', 14)} Edit Icons</button>` : ''}
