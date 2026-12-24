@@ -180,7 +180,8 @@
       const newAbsent = Math.max(0, sub.absent + simMiss - appliedOd);
       const newMakeup = sub.makeup + simMakeup;
       const newTotal = Math.max(0, newPresent - newMakeup + newAbsent);
-      const percentage = newTotal > 0 ? (newPresent / newTotal) * 100 : 0;
+      const rawPct = newTotal > 0 ? (newPresent / newTotal) * 100 : 0;
+      const percentage = Number(rawPct.toFixed(2));
       const action = parseTargetAction(newPresent, newTotal, cleanTarget);
 
       return {
@@ -225,7 +226,8 @@
     }
 
     const aggTotal = Math.max(0, aggPresent - aggMakeup + aggAbsent);
-    const aggPct = aggTotal > 0 ? (aggPresent / aggTotal) * 100 : 0;
+    const rawAggPct = aggTotal > 0 ? (aggPresent / aggTotal) * 100 : 0;
+    const aggPct = Number(rawAggPct.toFixed(2));
     const aggAction = parseTargetAction(aggPresent, aggTotal, cleanTarget);
 
     return {

@@ -1562,6 +1562,66 @@
     return-void
 .end method
 
+.method public final shareText(Ljava/lang/String;Ljava/lang/String;)V
+    .registers 7
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    if-nez p2, :cond_ok
+
+    return-void
+
+    :cond_ok
+    :try_start_0
+    new-instance v0, Landroid/content/Intent;
+
+    const-string v1, "android.intent.action.SEND"
+
+    invoke-direct {v0, v1}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+
+    const-string v1, "text/plain"
+
+    invoke-virtual {v0, v1}, Landroid/content/Intent;->setType(Ljava/lang/String;)Landroid/content/Intent;
+
+    if-eqz p1, :cond_no_subj
+
+    const-string v1, "android.intent.extra.SUBJECT"
+
+    invoke-virtual {v0, v1, p1}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+
+    :cond_no_subj
+    const-string v1, "android.intent.extra.TEXT"
+
+    invoke-virtual {v0, v1, p2}, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+
+    if-eqz p1, :cond_def_title
+
+    move-object v1, p1
+
+    goto :goto_chooser
+
+    :cond_def_title
+    const-string v1, "Share SKIT ERP++"
+
+    :goto_chooser
+    invoke-static {v0, v1}, Landroid/content/Intent;->createChooser(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;
+
+    move-result-object v0
+
+    const/high16 v1, 0x10000000
+
+    invoke-virtual {v0, v1}, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+
+    iget-object v1, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+
+    invoke-virtual {v1, v0}, Lin/ac/skit/erpplus/MainActivity;->startActivity(Landroid/content/Intent;)V
+    :try_end_0
+    .catchall {:try_start_0 .. :try_end_0} :catchall_0
+
+    :catchall_0
+    return-void
+.end method
+
 .method public final isSystemDark()Z
     .registers 5
     .annotation runtime Landroid/webkit/JavascriptInterface;

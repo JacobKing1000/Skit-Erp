@@ -163,8 +163,18 @@
     }
   }
 
-  function checkPreClassNotifications(routine, alertsEnabled, onInAppNotify) {
+  const ALLOWED_ALERT_MINS = [10, 5, 4, 2, 1];
+
+  function normalizeLeadMins(leadMins) {
+    if (!Array.isArray(leadMins)) return [4];
+    const valid = leadMins.map((n) => parseInt(n, 10)).filter((n) => ALLOWED_ALERT_MINS.includes(n));
+    return Array.from(new Set(valid)).sort((a, b) => b - a);
+  }
+
+  function checkPreClassNotifications(routine, alertsEnabled, onInAppNotify, leadMins = [4]) {
     if (!alertsEnabled || !routine || !routine.length) return;
+    const leads = normalizeLeadMins(leadMins);
+    if (!leads.length) return;
     const todayName = getRealTodayName();
     const todayRow = routine.find((r) => r.day.toUpperCase() === todayName);
     if (!todayRow) return;
@@ -177,23 +187,31 @@
       const range = parseTimeRange(slot.time);
       if (!range) return;
       const diff = range.startMin - nowMin;
-      // Trigger 4 minutes before class starts (0 < diff <= 4)
-      if (diff > 0 && diff <= 4) {
-        const key = `skit_erp_notified_${dateStamp}_${slot.time}_${slot.subject}`;
-        if (localStorage.getItem(key)) return;
-        localStorage.setItem(key, '1');
+      if (diff <= 0) return;
 
-        const title = `Next Class in ${diff} min: ${slot.subject}`;
-        const body = `Venue: ${slot.room || 'Check Timetable'} · ${slot.time}${slot.faculty ? ` (${slot.faculty})` : ''}`;
-        fireSystemNotification(title, body, key);
-        if (typeof onInAppNotify === 'function') onInAppNotify(`${title} (${slot.room || 'Venue TBA'})`);
+      for (let i = 0; i < leads.length; i++) {
+        const lead = leads[i];
+        const lowerBound = i + 1 < leads.length ? leads[i + 1] : 0;
+        if (diff > lowerBound && diff <= lead) {
+          const key = `skit_erp_notified_${dateStamp}_${slot.time}_${slot.subject}_m${lead}`;
+          if (localStorage.getItem(key)) return;
+          localStorage.setItem(key, '1');
+
+          const title = `Next Class in ${diff} min: ${slot.subject}`;
+          const body = `Venue: ${slot.room || 'Check Timetable'} · ${slot.time}${slot.faculty ? ` (${slot.faculty})` : ''}`;
+          fireSystemNotification(title, body, key);
+          if (typeof onInAppNotify === 'function') onInAppNotify(`${title} (${slot.room || 'Venue TBA'})`);
+          break;
+        }
       }
     });
   }
 
-  function syncAndroidNativeAlarms(routine, alertsEnabled) {
+  function syncAndroidNativeAlarms(routine, alertsEnabled, leadMins = [4]) {
     if (!root.SKITAndroid || typeof root.SKITAndroid.scheduleClassAlert !== 'function') return;
     if (!alertsEnabled || !routine || !routine.length) return;
+    const leads = normalizeLeadMins(leadMins);
+    if (!leads.length) return;
     const todayName = getRealTodayName();
     const todayRow = routine.find((r) => r.day.toUpperCase() === todayName);
     if (!todayRow) return;
@@ -204,14 +222,16 @@
       const range = parseTimeRange(slot.time);
       if (!range) return;
       const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Math.floor(range.startMin / 60), range.startMin % 60, 0, 0);
-      const triggerAtMs = startDate.getTime() - 4 * 60 * 1000;
-      if (triggerAtMs > nowMs) {
-        const title = `Next Class in 4 min: ${slot.subject}`;
-        const body = `Venue: ${slot.room || 'Check Timetable'} · ${slot.time}${slot.faculty ? ` (${slot.faculty})` : ''}`;
-        try {
-          root.SKITAndroid.scheduleClassAlert(title, body, triggerAtMs, 2000 + idx);
-        } catch (_) {}
-      }
+      leads.forEach((lead, mIdx) => {
+        const triggerAtMs = startDate.getTime() - lead * 60 * 1000;
+        if (triggerAtMs > nowMs) {
+          const title = `Next Class in ${lead} min: ${slot.subject}`;
+          const body = `Venue: ${slot.room || 'Check Timetable'} · ${slot.time}${slot.faculty ? ` (${slot.faculty})` : ''}`;
+          try {
+            root.SKITAndroid.scheduleClassAlert(title, body, triggerAtMs, 2000 + idx * 10 + mIdx);
+          } catch (_) {}
+        }
+      });
     });
   }
 

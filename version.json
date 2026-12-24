@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "1.3.5",
+  "versionCode": 15,
+  "versionName": "1.3.6",
   "apkUrl": "https://raw.githubusercontent.com/JacobKing1000/Skit-Erp/main/SKIT-ERP-Plus.apk",
-  "notes": "Restore direct in-app APK download and install without browser redirect",
-  "publishedAt": "2026-12-18"
+  "notes": "2-decimal attendance, 5s live attendance refresh, calculator Clear/Clear All, Share App in Apps, and multi-select pre-class alert timing",
+  "publishedAt": "2026-12-24"
 }

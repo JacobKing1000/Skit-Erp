@@ -749,8 +749,8 @@
               </div>
               <div class="erp-list-item">
                 <div class="erp-item-main">
-                  <div class="erp-item-title">4-Min Class Venue Alerts</div>
-                  <div class="erp-item-meta">Lock-screen notification before each class</div>
+                  <div class="erp-item-title">Class Venue Alerts</div>
+                  <div class="erp-item-meta">Lock-screen reminders before each class (${Array.isArray(ctx.alertLeadMins) && ctx.alertLeadMins.length ? ctx.alertLeadMins.map((m) => `${m}m`).join(', ') : 'None'})</div>
                 </div>
                 <button class="erp-switch ${ctx.alertsEnabled ? 'is-on' : ''}" type="button" data-toggle-alerts aria-pressed="${ctx.alertsEnabled ? 'true' : 'false'}" aria-label="Toggle Class Alerts"></button>
               </div>

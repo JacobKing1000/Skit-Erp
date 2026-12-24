@@ -21,6 +21,15 @@
     return `<img class="erp-avatar ${cls}" src="${esc(url)}" alt="${esc(name)}" data-fallback-init="${init}" data-fallback-cls="${esc(cls)}">`;
   }
 
+  function fmtPct2(val) {
+    const n = Number(val);
+    return Number.isFinite(n) ? n.toFixed(2) : '0.00';
+  }
+  function fmtAttCell(txt) {
+    const m = String(txt == null ? '' : txt).trim().match(/^(\d+\.\d{3,})(\s*%?)$/);
+    return m ? `${parseFloat(m[1]).toFixed(2)}${m[2]}` : String(txt == null ? '' : txt);
+  }
+
   function todayWeekdayName() {
     const map = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
     return map[new Date().getDay()];
@@ -82,8 +91,15 @@
   function renderClassLegendCard(ctx) {
     const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
     const alertsOn = !!ctx.alertsEnabled;
-    const simMode = ctx.ui.simClock || 'live';
     const expanded = !!ctx.ui.routineAlertsExpanded;
+    const menuOpen = !!ctx.ui.alertLeadMenuOpen;
+    const options = [10, 5, 4, 2, 1];
+    const selected = Array.isArray(ctx.alertLeadMins)
+      ? options.filter((m) => ctx.alertLeadMins.includes(m))
+      : [4];
+    const leadSummary = selected.length
+      ? `${selected.map((m) => `${m}m`).join(', ')} before`
+      : 'None selected';
 
     return `
       <div class="erp-card" style="padding:12px 14px;">
@@ -94,7 +110,7 @@
               <i class="erp-dot-color" style="background:#f59e0b"></i>
               <i class="erp-dot-color" style="background:#ef4444"></i>
             </span>
-            <span style="font-size:12.5px;font-weight:700;color:var(--text);">Live Status &amp; 4-Min Venue Alerts</span>
+            <span style="font-size:12.5px;font-weight:700;color:var(--text);">Live Status &amp; Venue Alerts</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
             <button class="erp-btn erp-btn-sm ${alertsOn ? 'erp-btn-primary' : ''}" data-toggle-alerts>
@@ -115,16 +131,27 @@
             </div>
 
             <p class="erp-subtitle" style="margin:0 0 10px;">
-              Lock-screen notification fires <b>4 min before every class</b> with subject &amp; venue (${perm === 'granted' ? 'Notification permission granted' : perm === 'denied' ? 'Blocked in browser settings' : 'Tap Enable Alerts to allow'}).
+              Lock-screen notifications fire <b>${esc(leadSummary)}</b> every class with subject &amp; venue (${perm === 'granted' ? 'Notification permission granted' : perm === 'denied' ? 'Blocked in browser settings' : 'Tap Enable Alerts to allow'}).
             </p>
 
-            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">
-              <div class="erp-tabs" style="margin:0;padding:0;">
-                ${[['live', 'Live Clock'], ['10m', 'Test 10m'], ['2m', 'Test 2m'], ['started', 'Test Live']].map(([id, lbl]) => `
-                  <button class="erp-tab ${simMode === id ? 'active' : ''}" style="padding:5px 10px;font-size:11px;" data-set-state="simClock:${id}">${lbl}</button>
-                `).join('')}
-              </div>
-              <button class="erp-btn erp-btn-sm" data-test-notif>Test Lock-Screen Alert</button>
+            <div class="erp-alert-dd-wrap">
+              <button class="erp-alert-dd-btn ${menuOpen ? 'is-open' : ''}" type="button" data-toggle-state="alertLeadMenuOpen" aria-expanded="${menuOpen ? 'true' : 'false'}">
+                <span class="erp-alert-dd-label">${ERP.icon('bell', 14)} Notify before class: <b>${esc(leadSummary)}</b></span>
+                <span class="erp-alert-dd-chev">${ERP.icon('chevronRight', 15)}</span>
+              </button>
+              ${menuOpen ? `
+                <div class="erp-alert-dd-menu" role="listbox" aria-label="Select reminder times before class" aria-multiselectable="true">
+                  ${options.map((m) => {
+                    const isOn = selected.includes(m);
+                    return `
+                      <button class="erp-alert-dd-opt ${isOn ? 'is-selected' : ''}" type="button" data-toggle-alert-min="${m}" aria-pressed="${isOn ? 'true' : 'false'}">
+                        <span>${m} ${m === 1 ? 'minute' : 'minutes'} before</span>
+                        <span class="erp-alert-dd-check">${isOn ? ERP.icon('check', 13) : ''}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
             </div>
           </div>
         ` : ''}
@@ -280,7 +307,7 @@
     });
     const attBanner = (ctx.data.attendance && ctx.data.attendance.banner) || '';
     const attMatch = attBanner.match(/Aggregate\s*:\s*([\d.]+)%?/i);
-    const attVal = attMatch ? `${attMatch[1]}%` : '--';
+    const attVal = attMatch ? `${fmtPct2(parseFloat(attMatch[1]))}%` : '--';
     const attNum = attMatch ? Math.max(0, Math.min(100, parseFloat(attMatch[1]) || 0)) : 75;
     const dueTotal = (d.dueFees || []).reduce((sum, f) => sum + parseFirstAmount(f.amount || f.due || f.title || ''), 0);
     const dueText = (d.dueFees && d.dueFees.length) ? (dueTotal > 0 ? `Rs. ${dueTotal.toLocaleString('en-IN')}` : `${d.dueFees.length} due`) : 'Clear';
@@ -773,8 +800,8 @@
     const calcResult = isCalcOpen ? (ctx.ui.attCalcResult || null) : null;
 
     const heroPctText = calcResult && calcResult.summary.total > 0
-      ? `${calcResult.summary.percentage.toFixed(1)}%`
-      : (aggMatch ? `${aggPct}%` : 'N/A');
+      ? `${fmtPct2(calcResult.summary.percentage)}%`
+      : (aggMatch ? `${fmtPct2(aggPct)}%` : 'N/A');
     const heroSubText = calcResult && calcResult.summary.total > 0
       ? `${calcResult.summary.action.label} · Target ${calcResult.targetPct}%`
       : `${targetPct}% target · ${esc(banner || 'Tap Calculate to compute classes needed or safe to bunk')}`;
@@ -824,7 +851,10 @@
               </div>
             ` : ''}
 
-            <button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-calc-attendance>Update Calculation</button>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button class="erp-btn erp-btn-primary" style="flex:1;" type="button" data-calc-attendance>Update Calculation</button>
+              <button class="erp-btn" type="button" data-clear-att-calc>Clear All</button>
+            </div>
           </div>
         ` : ''}
 
@@ -841,9 +871,9 @@
                   { label: 'Present (+Makeup/OD)', value: calcResult.summary.present, display: `${calcResult.summary.present}`, color: calcResult.summary.percentage >= calcResult.targetPct ? '#10b981' : '#ef4444' },
                   { label: 'Absent', value: calcResult.summary.absent, display: `${calcResult.summary.absent}`, color: '#cbd5e1' }
                 ],
-                `${calcResult.summary.percentage.toFixed(1)}%`,
+                `${fmtPct2(calcResult.summary.percentage)}%`,
                 `${calcResult.summary.present}/${calcResult.summary.total}`
-              ) : `<div style="font-size:20px;font-weight:800;margin-bottom:4px;">${calcResult.summary.percentage.toFixed(1)}% <span style="font-size:12.5px;font-weight:600;color:var(--text-subtle);">(${calcResult.summary.present}/${calcResult.summary.total})</span></div>`}
+              ) : `<div style="font-size:20px;font-weight:800;margin-bottom:4px;">${fmtPct2(calcResult.summary.percentage)}% <span style="font-size:12.5px;font-weight:600;color:var(--text-subtle);">(${calcResult.summary.present}/${calcResult.summary.total})</span></div>`}
               <div class="erp-item-meta" style="margin-top:8px;">
                 <span>Total Held: <b>${calcResult.summary.total}</b></span>
                 <span>· Makeup Bonus: <b>${calcResult.summary.makeup}</b></span>
@@ -858,7 +888,7 @@
                     calcResult.subjects.map((s) => ({
                       label: s.name || s.code,
                       pct: s.percentage,
-                      display: `${s.percentage.toFixed(1)}%`,
+                      display: `${fmtPct2(s.percentage)}%`,
                       color: s.percentage >= calcResult.targetPct ? '#10b981' : '#ef4444'
                     })),
                     calcResult.targetPct
@@ -874,10 +904,11 @@
                         <div class="erp-item-title">${esc(s.name || s.code)} ${s.code ? `<span class="erp-pill">${esc(s.code)}</span>` : ''}</div>
                         <div class="erp-item-meta">Present: <b>${s.newPresent}</b> / ${s.newTotal} · Absent: <b>${s.newAbsent}</b>${s.newMakeup ? ` · Makeup: <b>${s.newMakeup}</b>` : ''}</div>
                       </div>
-                      <span class="erp-pill ${s.action.actionType === 'TO_TAKE' ? 'danger' : 'success'}">${s.percentage.toFixed(1)}%</span>
+                      <span class="erp-pill ${s.action.actionType === 'TO_TAKE' ? 'danger' : 'success'}">${fmtPct2(s.percentage)}%</span>
                     </div>
-                    <div class="erp-item-meta" style="margin-bottom:8px;">
+                    <div class="erp-item-meta" style="margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
                       <span style="font-weight:700;color:${s.action.actionType === 'TO_TAKE' ? 'var(--danger)' : 'var(--success)'}">${esc(s.action.label)}</span>
+                      ${!isSummaryMode ? `<button class="erp-btn erp-btn-sm" type="button" data-clear-att-sub="${esc(s.id)}">Clear</button>` : ''}
                     </div>
                     ${!isSummaryMode ? `
                       <div class="erp-grid erp-grid-2" style="gap:6px;">
@@ -898,21 +929,25 @@
         ` : `
           ${!ctx.minimalMode ? `
             <div class="erp-card">
-              ${ERP.Charts.donut(
-                [
-                  { label: 'Present', value: aggPct || 0, display: `${aggPct}%`, color: aggPct >= 75 ? '#10b981' : '#f59e0b' },
-                  { label: 'Remaining', value: Math.max(0, 100 - aggPct), display: `${Math.max(0, 100 - aggPct)}%`, color: '#cbd5e1' }
-                ],
-                aggMatch ? `${aggPct}%` : '—',
-                'Target 75%'
-              )}
+              ${(() => {
+                const aggRounded = Number(fmtPct2(aggPct));
+                const remPct = Math.max(0, 100 - aggRounded);
+                return ERP.Charts.donut(
+                  [
+                    { label: 'Present', value: aggRounded || 0, display: `${fmtPct2(aggRounded)}%`, color: aggRounded >= 75 ? '#10b981' : '#f59e0b' },
+                    { label: 'Remaining', value: remPct, display: `${fmtPct2(remPct)}%`, color: '#cbd5e1' }
+                  ],
+                  aggMatch ? `${fmtPct2(aggRounded)}%` : '—',
+                  'Target 75%'
+                );
+              })()}
             </div>
           ` : ''}
           <div class="erp-card">
             ${table.rows.length ? `
               <div class="erp-table-wrap"><table class="erp-table">
                 <thead><tr>${table.headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-                <tbody>${table.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c.text)}</td>`).join('')}</tr>`).join('')}</tbody>
+                <tbody>${table.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(fmtAttCell(c.text))}</td>`).join('')}</tr>`).join('')}</tbody>
               </table></div>
             ` : `<div class="erp-empty">${esc(emptyMsg)}</div>`}
           </div>

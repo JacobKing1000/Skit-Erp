@@ -312,6 +312,7 @@
     { id: 'profile', title: 'My Profile', erpPath: '/profile/index', category: 'Account', icon: 'user', keywords: 'personal parents 10th 12th biometric aadhar' },
     { id: 'password', title: 'Change Password', erpPath: '/signin/cpassword', category: 'Account', icon: 'lock', keywords: 'security old new password' },
     { id: 'edit-shortcuts', title: 'Edit Dashboard Icons', erpPath: '#edit-shortcuts', category: 'Account', icon: 'grid', keywords: 'edit dashboard icons shortcuts quick actions customize home', isActionModal: 'edit-shortcuts' },
+    { id: 'share-app', title: 'Share App', erpPath: '#share-app', category: 'Account', icon: 'share', keywords: 'share app download link whatsapp telegram social media apk', isActionModal: 'share-app' },
     { id: 'settings', title: 'Settings', erpPath: '#settings', category: 'Account', icon: 'settings', keywords: 'settings themes dark light auto system minimal mode preferences appearance' },
     { id: 'install', title: 'Live Mode & Install', erpPath: '#install', category: 'Account', icon: 'sparkles', keywords: 'userscript bookmarklet android app live sync' }
   ];
@@ -373,8 +374,8 @@
   ERP.WALLPAPERS = ERP.ANIME_STYLES;
 
   ERP.APP_UPDATE = {
-    versionCode: 14,
-    versionName: '1.3.5',
+    versionCode: 15,
+    versionName: '1.3.6',
     defaultRepo: 'JacobKing1000/Skit-Erp',
     branch: 'main'
   };

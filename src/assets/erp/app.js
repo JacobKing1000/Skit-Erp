@@ -41,6 +41,16 @@
       }
     })(),
     alertsEnabled: localStorage.getItem('skit_erp_alerts') !== '0',
+    alertLeadMins: (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('skit_erp_alert_mins') || 'null');
+        if (Array.isArray(saved)) {
+          const valid = [10, 5, 4, 2, 1].filter((m) => saved.includes(m));
+          return valid;
+        }
+      } catch (_) {}
+      return [4];
+    })(),
     heroTiles: (() => {
       try {
         const saved = JSON.parse(localStorage.getItem('skit_erp_hero_tiles') || 'null');
@@ -535,6 +545,31 @@
     });
   }
 
+  let attRefreshInFlight = false;
+  async function refreshAttendanceSilently() {
+    if (!State.isLive || attRefreshInFlight || State.loading.attendance || State.loading['attendance-all']) return;
+    const isIndiv = (State.route === 'attendance-all') || (State.route === 'attendance' && State.ui.attTab === 'individual');
+    const erpPath = isIndiv ? '/reports/student_attendance_all' : '/reports/student_aggregate';
+    attRefreshInFlight = true;
+    try {
+      const { doc } = await ERP.Parser.fetchPage(erpPath);
+      const next = ERP.Parser.parseAttendance(doc);
+      const prev = isIndiv ? State.data.attendanceAll : State.data.attendance;
+      const changed = JSON.stringify(prev || null) !== JSON.stringify(next || null);
+      if (isIndiv) State.data.attendanceAll = next;
+      else State.data.attendance = next;
+      if (changed) {
+        if (State.ui.attCalcOpen) State.ui.attCalcResult = recomputeAttendanceCalc();
+        if (State.route === 'attendance' || State.route === 'attendance-all' || State.route === 'dashboard') {
+          render();
+        }
+      }
+    } catch (_) {
+    } finally {
+      attRefreshInFlight = false;
+    }
+  }
+
   function toast(msg) {
     let wrap = document.querySelector('.erp-toast-wrap');
     if (!wrap) {
@@ -624,7 +659,7 @@
           if (!State.data.routine) {
             ERP.Parser.fetchPage('/routine').then((r) => {
               State.data.routine = ERP.Parser.parseRoutine(r.doc);
-              ERP.Schedule.syncAndroidNativeAlarms(State.data.routine, State.alertsEnabled);
+              ERP.Schedule.syncAndroidNativeAlarms(State.data.routine, State.alertsEnabled, State.alertLeadMins);
               render();
             }).catch(() => {});
           }
@@ -644,7 +679,7 @@
         break;
       case 'routine':
         State.data.routine = ERP.Parser.parseRoutine(doc);
-        ERP.Schedule.syncAndroidNativeAlarms(State.data.routine, State.alertsEnabled);
+        ERP.Schedule.syncAndroidNativeAlarms(State.data.routine, State.alertsEnabled, State.alertLeadMins);
         break;
       case 'profile':
         State.data.profile = ERP.Parser.parseProfile(doc);
@@ -813,7 +848,13 @@
       history.replaceState(null, '', `#/${routeId}`);
     }
     render();
-    loadRouteData(routeId);
+    if (routeId === 'attendance' || routeId === 'attendance-all') {
+      const hasCached = routeId === 'attendance' ? !!State.data.attendance : !!State.data.attendanceAll;
+      if (hasCached) refreshAttendanceSilently();
+      else loadRouteData(routeId);
+    } else {
+      loadRouteData(routeId);
+    }
     const mainEl = document.querySelector('#skit-erp-plus-root .erp-main');
     if (mainEl) mainEl.scrollTop = 0;
     else window.scrollTo(0, 0);
@@ -1000,11 +1041,10 @@
       <div class="erp-card" style="padding:11px 13px;margin-bottom:12px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
           <div style="min-width:0;">
-            <div class="erp-item-title" style="font-size:13.5px;">4-Min Class Venue Alerts</div>
-            <div class="erp-item-meta">${State.alertsEnabled ? 'Active · Notifies 4 min before each class' : 'Paused · Tap switch to enable'}</div>
+            <div class="erp-item-title" style="font-size:13.5px;">Class Venue Alerts</div>
+            <div class="erp-item-meta">${State.alertsEnabled ? `Active · Fires ${(State.alertLeadMins && State.alertLeadMins.length) ? State.alertLeadMins.map((m) => `${m}m`).join(', ') + ' before' : 'when times are selected'}` : 'Paused · Tap switch to enable'}</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-            <button class="erp-btn erp-btn-sm" type="button" data-test-notif>Test</button>
             <button class="erp-switch ${State.alertsEnabled ? 'is-on' : ''}" type="button" data-toggle-alerts aria-pressed="${State.alertsEnabled ? 'true' : 'false'}" aria-label="Toggle Class Alerts"></button>
           </div>
         </div>
@@ -1056,9 +1096,67 @@
     `;
   }
 
+  function getShareAppDetails() {
+    const upMeta = ERP.APP_UPDATE || { versionCode: 1, versionName: '1.0.0', defaultRepo: 'JacobKing1000/Skit-Erp', branch: 'main' };
+    const u = State.updateState || {};
+    const rem = u.remote || null;
+    const repoSlug = parseRepoSpec(upMeta.defaultRepo || State.updateRepo) || 'JacobKing1000/Skit-Erp';
+    const branch = upMeta.branch || 'main';
+    const latestVer = (rem && rem.versionName) || upMeta.versionName || '1.3.6';
+    const apkUrl = (rem && rem.apkUrl) || `https://raw.githubusercontent.com/${repoSlug}/${branch}/SKIT-ERP-Plus.apk`;
+    const notes = (rem && rem.notes) || 'SKIT ERP++ with live attendance tracking, bunk calculator, timetable alerts & custom themes.';
+    return { latestVer, apkUrl, notes, checked: !!rem, checking: !!u.checking };
+  }
+
+  function renderShareAppModalBody() {
+    const info = getShareAppDetails();
+    return `
+      <div class="erp-card" style="padding:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <div style="font-size:15px;font-weight:800;color:var(--text);">SKIT ERP++ Latest App</div>
+          <span class="erp-pill primary">v${esc(info.latestVer)}</span>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;line-height:1.45;">
+          ${esc(info.notes)}
+        </div>
+        <div style="padding:9px 10px;border-radius:10px;background:var(--bg-soft);border:1px solid var(--border);font-size:11.5px;color:var(--text-subtle);word-break:break-all;margin-bottom:12px;">
+          ${esc(info.apkUrl)}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-share-app>
+            ${ERP.icon('share', 16)} Share Link to Social Media
+          </button>
+          <div style="display:flex;gap:8px;">
+            <button class="erp-btn erp-btn-sm" style="flex:1;" type="button" data-download-latest>
+              ${ERP.icon('download', 14)} Download Latest
+            </button>
+            <button class="erp-btn erp-btn-sm" style="flex:1;" type="button" data-copy="${esc(info.apkUrl)}">
+              ${ERP.icon('copy', 14)} Copy Link
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderModal() {
     if (!State.modal) return '';
     const m = State.modal;
+    if (m.type === 'share-app') {
+      return `
+        <div class="erp-modal-backdrop" data-close-backdrop>
+          <div class="erp-modal">
+            <div class="erp-modal-head">
+              <h3 class="erp-card-title">${ERP.icon('share', 17)} Share App</h3>
+              <button class="erp-icon-btn erp-icon-btn-light" data-close-modal aria-label="Close">${ERP.icon('close', 18)}</button>
+            </div>
+            <div class="erp-modal-body" data-zone="share-app-body">
+              ${renderShareAppModalBody()}
+            </div>
+          </div>
+        </div>
+      `;
+    }
     if (m.type === 'notifications') {
       return `
         <div class="erp-modal-backdrop" data-close-backdrop>
@@ -1578,6 +1676,7 @@
           ui: State.ui,
           isLive: State.isLive,
           alertsEnabled: State.alertsEnabled,
+          alertLeadMins: State.alertLeadMins,
           heroTiles: State.heroTiles,
           lighterMode: State.lighterMode,
           minimalMode: State.minimalMode,
@@ -1682,7 +1781,7 @@
         closeModal();
         return render();
       }
-      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-test-notif],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-toggle-calc],[data-check-network]');
+      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-download-latest],[data-share-app],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-toggle-alert-min],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-clear-att-calc],[data-clear-att-sub],[data-toggle-calc],[data-check-network]');
       if (!t) return;
 
       if (t.hasAttribute('data-open-receipt')) {
@@ -1732,6 +1831,22 @@
         }
         return render();
       }
+      if (t.hasAttribute('data-clear-att-calc')) {
+        State.ui.attSummarySim = {};
+        State.ui.attSubjectSims = {};
+        State.ui.attCalcResult = recomputeAttendanceCalc();
+        toast('Cleared all calculator inputs');
+        return render();
+      }
+      if (t.hasAttribute('data-clear-att-sub')) {
+        const subId = t.getAttribute('data-clear-att-sub');
+        if (subId && State.ui.attSubjectSims) {
+          delete State.ui.attSubjectSims[subId];
+        }
+        State.ui.attCalcResult = recomputeAttendanceCalc();
+        toast('Cleared subject inputs');
+        return render();
+      }
 
       if (t.hasAttribute('data-refresh-route')) {
         const rid = t.getAttribute('data-refresh-route');
@@ -1764,24 +1879,25 @@
           const perm = await ERP.Schedule.requestAlertPermission();
           State.alertsEnabled = true;
           localStorage.setItem('skit_erp_alerts', '1');
-          toast(perm === 'granted' ? '4-min pre-class venue alerts enabled!' : 'In-app alerts ON (allow browser notifications for lock screen)');
+          ERP.Schedule.syncAndroidNativeAlarms(State.data.routine, State.alertsEnabled, State.alertLeadMins);
+          toast(perm === 'granted' ? 'Pre-class venue alerts enabled!' : 'In-app alerts ON (allow browser notifications for lock screen)');
         } else {
           State.alertsEnabled = false;
           localStorage.setItem('skit_erp_alerts', '0');
-          toast('4-min class alerts paused.');
+          toast('Class venue alerts paused.');
         }
         return render();
       }
-      if (t.hasAttribute('data-test-notif')) {
-        const perm = await ERP.Schedule.requestAlertPermission();
-        const routine = State.data.routine || [];
-        const todayName = ERP.UI.todayWeekdayName();
-        const row = routine.find((r) => r.day.toUpperCase() === todayName) || routine[0];
-        const sampleSlot = (row && row.slots[0]) || { subject: 'Next Scheduled Class', room: 'Check Timetable', time: 'Upcoming', faculty: '' };
-        const title = `Next Class in 4 min: ${sampleSlot.subject}`;
-        const body = `Venue: ${sampleSlot.room || 'TBA'} · ${sampleSlot.time}`;
-        const sent = await ERP.Schedule.fireSystemNotification(title, body, `test-${Date.now()}`);
-        toast(sent ? `Lock-screen alert sent (${sampleSlot.room})!` : `${title} — ${body}`);
+      if (t.hasAttribute('data-toggle-alert-min')) {
+        const min = parseInt(t.getAttribute('data-toggle-alert-min'), 10);
+        if ([10, 5, 4, 2, 1].includes(min)) {
+          const cur = Array.isArray(State.alertLeadMins) ? State.alertLeadMins.slice() : [4];
+          const next = cur.includes(min) ? cur.filter((x) => x !== min) : [...cur, min];
+          State.alertLeadMins = [10, 5, 4, 2, 1].filter((m) => next.includes(m));
+          localStorage.setItem('skit_erp_alert_mins', JSON.stringify(State.alertLeadMins));
+          ERP.Schedule.syncAndroidNativeAlarms(State.data.routine, State.alertsEnabled, State.alertLeadMins);
+          toast(State.alertLeadMins.length ? `Alert times: ${State.alertLeadMins.map((m) => `${m}m`).join(', ')} before` : 'No alert times selected');
+        }
         return render();
       }
 
@@ -1882,6 +1998,31 @@
         startAppUpdateInstall();
         return;
       }
+      if (t.hasAttribute('data-download-latest')) {
+        const info = getShareAppDetails();
+        if (root.SKITAndroid && typeof root.SKITAndroid.downloadAndInstallUpdate === 'function') {
+          toast(`Downloading v${info.latestVer}...`);
+          try { root.SKITAndroid.downloadAndInstallUpdate(info.apkUrl, info.latestVer); return; } catch (_) {}
+        }
+        window.open(info.apkUrl, '_blank', 'noopener');
+        return;
+      }
+      if (t.hasAttribute('data-share-app')) {
+        const info = getShareAppDetails();
+        const shareMsg = `Download SKIT ERP++ (v${info.latestVer}) — Fast SKIT ERP app with live 5s attendance & calculator:\n${info.apkUrl}`;
+        if (root.SKITAndroid && typeof root.SKITAndroid.shareText === 'function') {
+          try {
+            root.SKITAndroid.shareText(`SKIT ERP++ v${info.latestVer}`, shareMsg);
+            return;
+          } catch (_) {}
+        }
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          navigator.share({ title: `SKIT ERP++ v${info.latestVer}`, text: shareMsg, url: info.apkUrl }).catch(() => {});
+          return;
+        }
+        navigator.clipboard?.writeText(shareMsg).then(() => toast('App link copied to share!')).catch(() => toast(info.apkUrl));
+        return;
+      }
 
       if (t.hasAttribute('data-google-nav')) {
         const act = t.getAttribute('data-google-nav');
@@ -1906,6 +2047,9 @@
         State.modal = { type };
         if (type === 'notifications' && State.isLive && !State.data.notices) {
           loadRouteData('notice');
+        }
+        if (type === 'share-app' && !(State.updateState && State.updateState.remote)) {
+          checkForAppUpdate(false);
         }
         render();
         return;
@@ -2645,6 +2789,18 @@
       setTimeout(() => { checkForAppUpdate(false); }, 1800);
     }
 
+    // Start 5s live auto-refresh while viewing the Attendance tab
+    if (State.isLive && !root.__SKIT_ATT_TICKER__) {
+      root.__SKIT_ATT_TICKER__ = setInterval(() => {
+        if ((State.route !== 'attendance' && State.route !== 'attendance-all') || State.modal) return;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        if (State.isOnline === false) return;
+        const activeTag = typeof document !== 'undefined' && document.activeElement && document.activeElement.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+        refreshAttendanceSilently();
+      }, 5000);
+    }
+
     // Start 15s live ticker for Green/Yellow/Red class colors + 4-min lock-screen notifications + 2.5m session keep-alive
     if (State.isLive && !root.__SKIT_TICKER__) {
       let kaCounter = 0;
@@ -2663,7 +2819,7 @@
           keepSessionAlive(true);
         }
         const routine = State.data.routine || [];
-        ERP.Schedule.checkPreClassNotifications(routine, State.alertsEnabled, (msg) => toast(msg));
+        ERP.Schedule.checkPreClassNotifications(routine, State.alertsEnabled, (msg) => toast(msg), State.alertLeadMins);
         const nextKey = computeScheduleKey(routine);
         if (nextKey !== lastSchedKey && (State.route === 'dashboard' || State.route === 'routine') && !State.modal) {
           lastSchedKey = nextKey;

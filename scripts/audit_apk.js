@@ -139,6 +139,7 @@ assert(!appText.includes('1.0x NYAN'), '1.0x NYAN pill removed');
 assert(dex3Buf.includes('isSystemDark'), 'classes3.dex contains native isSystemDark bridge method');
 assert(dex3Buf.includes('showGoogleView'), 'classes3.dex contains native showGoogleView bridge method');
 assert(dex3Buf.includes('downloadAndInstallUpdate'), 'classes3.dex contains native downloadAndInstallUpdate bridge method');
+assert(dex3Buf.includes('shareText'), 'classes3.dex contains native shareText bridge method');
 assert(dex3Buf.includes('UpdateTask'), 'classes3.dex contains in-app UpdateTask');
 assert(dex3Buf.includes('persistErpSessionCookies'), 'classes3.dex contains persistErpSessionCookies');
 assert(dex3Buf.includes('restoreErpSessionCookies'), 'classes3.dex contains restoreErpSessionCookies');
