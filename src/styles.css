@@ -113,11 +113,13 @@ body::-webkit-scrollbar {
 html, body {
   margin: 0;
   padding: 0;
+  height: 100%;
   background: var(--studio-bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Inter", sans-serif;
   line-height: 1.4;
-  overflow-x: hidden;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Phone-sized mobile app shell centered on larger viewports */
@@ -153,12 +155,19 @@ html, body {
 
 /* Full-bleed responsive layout on touch devices & phone landscape */
 @media (pointer: coarse), (max-height: 580px) {
-  body {
-    padding: 0;
+  html, body {
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    padding: 0 !important;
   }
   #skit-erp-plus-root {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     max-width: 100%;
-    height: 100dvh;
     border: none;
     border-radius: 0;
     box-shadow: none;
@@ -444,12 +453,14 @@ html, body {
 
 /* Main Scrollable Phone Stage */
 .erp-main {
-  flex: 1;
+  flex: 1 1 0%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
   background: var(--bg);
   scrollbar-width: none;
@@ -1188,6 +1199,66 @@ html, body {
   font-size: 11.5px;
   color: var(--text-muted);
   line-height: 1.35;
+}
+
+.erp-cache-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.erp-att-drop-card {
+  border-radius: 16px;
+  padding: 12px 13px;
+  margin-bottom: 12px;
+  background: var(--danger-soft);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+.erp-att-drop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.erp-att-drop-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--danger);
+}
+.erp-att-drop-body {
+  font-size: 12px;
+  color: var(--text);
+  line-height: 1.4;
+}
+.erp-att-drop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.erp-att-drop-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--danger);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.erp-thresh-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
 }
 
 /* Vertical Column Chart */

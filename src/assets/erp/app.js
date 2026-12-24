@@ -22,6 +22,21 @@
     lighterMode: localStorage.getItem('skit_erp_lighter') === '1',
     minimalMode: localStorage.getItem('skit_erp_minimal') === '1',
     googleWorkspaceEnabled: localStorage.getItem('skit_erp_google_enabled') === '1',
+    hapticsEnabled: localStorage.getItem('skit_erp_haptics') !== '0',
+    attAlertsEnabled: localStorage.getItem('skit_erp_att_alerts') !== '0',
+    attAlertThreshold: (() => {
+      const n = parseInt(localStorage.getItem('skit_erp_att_threshold') || '75', 10);
+      return Number.isFinite(n) && n >= 50 && n <= 99 ? n : 75;
+    })(),
+    appLockEnabled: (() => {
+      try {
+        if (typeof root !== 'undefined' && root.SKITAndroid && typeof root.SKITAndroid.isAppLockEnabled === 'function') {
+          return !!root.SKITAndroid.isAppLockEnabled();
+        }
+      } catch (_) {}
+      return localStorage.getItem('skit_erp_app_lock') === '1';
+    })(),
+    usingOfflineCache: null,
     updateRepo: localStorage.getItem('skit_erp_update_repo') || (ERP.APP_UPDATE && ERP.APP_UPDATE.defaultRepo) || '',
     updateState: {
       checking: false,
@@ -101,6 +116,167 @@
     const styles = ERP.ANIME_STYLES || ERP.WALLPAPERS || [];
     const found = styles.find((w) => w.id === State.animeStyle) || styles[0];
     return found ? found.css : '';
+  }
+
+  const OFFLINE_SNAP_KEY = 'skit_erp_offline_snapshot';
+
+  function triggerHaptic(kind = 'tap') {
+    if (!State.hapticsEnabled) return;
+    if (typeof root !== 'undefined' && root.SKITAndroid && typeof root.SKITAndroid.triggerHaptic === 'function') {
+      try {
+        root.SKITAndroid.triggerHaptic(kind === 'heavy' ? 0 : (kind === 'tick' ? 4 : 3));
+        return;
+      } catch (_) {}
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(kind === 'heavy' ? 18 : 9); } catch (_) {}
+    }
+  }
+  ERP.haptic = triggerHaptic;
+
+  function saveOfflineSnapshot() {
+    if (!State.isLive) return;
+    try {
+      const payload = {
+        savedAt: Date.now(),
+        dashboard: State.data.dashboard || null,
+        routine: Array.isArray(State.data.routine) ? State.data.routine : null
+      };
+      localStorage.setItem(OFFLINE_SNAP_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function hydrateOfflineSnapshot() {
+    if (!State.isLive) return;
+    try {
+      const raw = JSON.parse(localStorage.getItem(OFFLINE_SNAP_KEY) || 'null');
+      if (!raw || typeof raw !== 'object') return;
+      const flags = { dashboard: false, routine: false, savedAt: raw.savedAt || 0 };
+      if (!State.data.dashboard && raw.dashboard) {
+        State.data.dashboard = raw.dashboard;
+        flags.dashboard = true;
+      }
+      if ((!State.data.routine || !State.data.routine.length) && Array.isArray(raw.routine) && raw.routine.length) {
+        State.data.routine = raw.routine;
+        flags.routine = true;
+      }
+      if (flags.dashboard || flags.routine) State.usingOfflineCache = flags;
+    } catch (_) {}
+  }
+
+  function computeAttendanceDropReport() {
+    const threshold = Number(State.attAlertThreshold) || 75;
+    const banner = (State.data.attendance && State.data.attendance.banner)
+      || (State.data.attendanceAll && State.data.attendanceAll.banner)
+      || '';
+    const aggMatch = banner.match(/Aggregate\s*:\s*([\d.]+)%?/i);
+    const subs = getErpAttendanceSubjects();
+    let aggPct = aggMatch ? parseFloat(aggMatch[1]) : null;
+    if (aggPct == null && subs.length && ERP.AttendanceCalc) {
+      const totP = subs.reduce((s, x) => s + (x.present || 0) + (x.makeup || 0), 0);
+      const totH = subs.reduce((s, x) => s + (x.total || 0), 0);
+      if (totH > 0) aggPct = (totP / totH) * 100;
+    }
+    const lowSubjects = [];
+    let calcSummaryPct = null;
+    if (subs.length && ERP.AttendanceCalc && typeof ERP.AttendanceCalc.calculate === 'function') {
+      const calc = ERP.AttendanceCalc.calculate({ subjects: subs, targetPct: threshold });
+      if (calc && calc.summary && calc.summary.total > 0) calcSummaryPct = calc.summary.percentage;
+      for (const s of ((calc && calc.subjects) || [])) {
+        if (s.newTotal > 0 && s.percentage < threshold) {
+          lowSubjects.push({
+            name: s.name || s.code || 'Subject',
+            code: s.code || '',
+            pct: s.percentage,
+            needClasses: s.action && s.action.actionType === 'TO_TAKE' ? (s.action.hours || 0) : 0
+          });
+        }
+      }
+      lowSubjects.sort((a, b) => (a.pct - b.pct) || (b.needClasses - a.needClasses));
+    }
+    if (aggPct == null && calcSummaryPct != null) aggPct = calcSummaryPct;
+    const isOverallLow = aggPct != null && aggPct < threshold;
+    const isAlert = !!State.attAlertsEnabled && (isOverallLow || lowSubjects.length > 0);
+    if (!isAlert) {
+      return { threshold, aggPct, isOverallLow: false, lowSubjects: [], isAlert: false, title: '', headline: '', signature: '' };
+    }
+    const fmt = (n) => String(Number(Number(n).toFixed(2)));
+    const focusList = lowSubjects.slice(0, 3).map((x) => `${x.name} (${fmt(x.pct)}%${x.needClasses > 0 ? ` · take ${x.needClasses}` : ''})`).join(', ');
+    const headline = [
+      isOverallLow ? `Overall attendance is ${fmt(aggPct)}% (below ${threshold}%). Take classes soon.` : `Attendance dropped below ${threshold}% in ${lowSubjects.length} subject${lowSubjects.length > 1 ? 's' : ''}.`,
+      focusList ? `Focus more on: ${focusList}` : ''
+    ].filter(Boolean).join(' ');
+    const title = isOverallLow
+      ? `Attendance Drop Alert (${fmt(aggPct)}%)`
+      : `Low Attendance in ${lowSubjects.length} Subject${lowSubjects.length > 1 ? 's' : ''}`;
+    const signature = `${threshold}|${aggPct != null ? fmt(aggPct) : 'na'}|${lowSubjects.map((x) => `${x.name}:${fmt(x.pct)}`).join(',')}`;
+    return { threshold, aggPct, isOverallLow, lowSubjects, isAlert: true, title, headline, signature };
+  }
+
+  function checkAndNotifyAttendanceDrop() {
+    const rep = computeAttendanceDropReport();
+    if (!rep.isAlert) return rep;
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const dedupeVal = `${todayKey}::${rep.signature}`;
+    if (localStorage.getItem('skit_erp_att_notif_sig') !== dedupeVal) {
+      localStorage.setItem('skit_erp_att_notif_sig', dedupeVal);
+      if (typeof root !== 'undefined' && root.SKITAndroid && typeof root.SKITAndroid.showClassAlert === 'function') {
+        try { root.SKITAndroid.showClassAlert(rep.title, rep.headline, 9910); } catch (_) {}
+      }
+      toast(`${rep.title} — ${rep.headline}`);
+    }
+    return rep;
+  }
+
+  function syncAndroidWidgets() {
+    if (typeof root === 'undefined' || !root.SKITAndroid || typeof root.SKITAndroid.updateWidgetData !== 'function') return;
+    try {
+      const todayName = ERP.UI.todayWeekdayName();
+      const routine = State.data.routine || [];
+      const row = routine.find((r) => r.day && r.day.toUpperCase() === todayName);
+      const slots = (row && row.slots) || [];
+      const nowD = new Date();
+      const timeNow = `${String(nowD.getHours()).padStart(2, '0')}:${String(nowD.getMinutes()).padStart(2, '0')}`;
+
+      const ttTitle = `${todayName.charAt(0) + todayName.slice(1).toLowerCase()} · ${slots.length} classes`;
+      const ttSub = `SKIT ERP++ · Synced ${timeNow}`;
+      const ttBody = slots.length
+        ? slots.slice(0, 5).map((s) => `${s.time} · ${s.subject}${s.room ? ` (${s.room})` : ''}`).join('\n')
+        : 'No classes scheduled today';
+
+      let ncBadge = 'NEXT CLASSROOM';
+      let ncSubject = slots.length ? 'All classes completed' : 'No classes today';
+      let ncRoom = slots.length ? 'Done for the day' : 'Enjoy your break';
+      let ncTime = `Updated ${timeNow}`;
+      for (const sl of slots) {
+        const st = ERP.Schedule.evaluateSlot(sl, todayName, null);
+        if (st.state === 'red' || st.state === 'yellow' || st.state === 'green' || st.state === 'later') {
+          ncBadge = st.state === 'red' ? 'LIVE CLASSROOM' : (st.badge ? st.badge.toUpperCase() : 'NEXT CLASSROOM');
+          ncSubject = sl.subject || 'Class';
+          ncRoom = `Venue: ${sl.room || 'TBA'}`;
+          ncTime = `${sl.time || ''}${sl.faculty ? ` · ${sl.faculty}` : ''}`;
+          break;
+        }
+      }
+
+      const rep = computeAttendanceDropReport();
+      const banner = (State.data.attendance && State.data.attendance.banner) || '';
+      const aggMatch = banner.match(/Aggregate\s*:\s*([\d.]+)%?/i);
+      const aggNum = aggMatch ? parseFloat(aggMatch[1]) : rep.aggPct;
+      const attPct = aggNum != null ? `${ERP.UI.fmtPct2(aggNum)}%` : '--%';
+      const attStatus = rep.isAlert
+        ? `Below ${rep.threshold}% · Take classes`
+        : (aggNum != null ? `Safe · Target ${rep.threshold}%` : 'Live Attendance');
+      const attSub = rep.lowSubjects.length
+        ? `Focus: ${rep.lowSubjects.slice(0, 2).map((x) => `${x.name} (${ERP.UI.fmtPct2(x.pct)}%)`).join(', ')}`
+        : (aggNum != null ? `Synced ${timeNow} · On track` : 'Open app to sync attendance');
+
+      root.SKITAndroid.updateWidgetData(JSON.stringify({
+        ttTitle, ttSub, ttBody,
+        ncBadge, ncSubject, ncRoom, ncTime,
+        attPct, attStatus, attSub
+      }));
+    } catch (_) {}
   }
 
   function applyTheme() {
@@ -668,12 +844,18 @@
     switch (routeId) {
       case 'dashboard':
         State.data.dashboard = ERP.Parser.parseDashboard(doc);
+        if (State.usingOfflineCache) State.usingOfflineCache = { ...State.usingOfflineCache, dashboard: false };
+        saveOfflineSnapshot();
+        syncAndroidWidgets();
         // Warm key routes silently in background for instant zero-delay tab switches
         if (State.isLive) {
-          if (!State.data.routine) {
+          if (!State.data.routine || (State.usingOfflineCache && State.usingOfflineCache.routine)) {
             ERP.Parser.fetchPage('/routine').then((r) => {
               State.data.routine = ERP.Parser.parseRoutine(r.doc);
+              if (State.usingOfflineCache) State.usingOfflineCache = { ...State.usingOfflineCache, routine: false };
+              saveOfflineSnapshot();
               ERP.Schedule.syncAndroidNativeAlarms(State.data.routine, State.alertsEnabled, State.alertLeadMins);
+              syncAndroidWidgets();
               render();
             }).catch(() => {});
           }
@@ -693,7 +875,10 @@
         break;
       case 'routine':
         State.data.routine = ERP.Parser.parseRoutine(doc);
+        if (State.usingOfflineCache) State.usingOfflineCache = { ...State.usingOfflineCache, routine: false };
+        saveOfflineSnapshot();
         ERP.Schedule.syncAndroidNativeAlarms(State.data.routine, State.alertsEnabled, State.alertLeadMins);
+        syncAndroidWidgets();
         break;
       case 'profile':
         State.data.profile = ERP.Parser.parseProfile(doc);
@@ -737,14 +922,20 @@
           ERP.Parser.fetchPage('/reports/student_attendance_all').then((r) => {
             State.data.attendanceAll = ERP.Parser.parseAttendance(r.doc);
             if (State.ui.attCalcOpen) State.ui.attCalcResult = recomputeAttendanceCalc();
+            checkAndNotifyAttendanceDrop();
+            syncAndroidWidgets();
             render();
           }).catch(() => {});
         }
         if (State.ui.attCalcOpen) State.ui.attCalcResult = recomputeAttendanceCalc();
+        checkAndNotifyAttendanceDrop();
+        syncAndroidWidgets();
         break;
       case 'attendance-all':
         State.data.attendanceAll = ERP.Parser.parseAttendance(doc);
         if (State.ui.attCalcOpen) State.ui.attCalcResult = recomputeAttendanceCalc();
+        checkAndNotifyAttendanceDrop();
+        syncAndroidWidgets();
         break;
       case 'laundry':
         State.data.laundry = ERP.Parser.parseLaundry(doc);
@@ -1037,7 +1228,9 @@
     const callouts = getActiveCallouts();
     const up = State.updateState || {};
     const rem = up.remote || null;
+    const attDrop = computeAttendanceDropReport();
     return `
+      ${attDrop.isAlert && ERP.UI.renderAttDropCard ? ERP.UI.renderAttDropCard({ attDropReport: attDrop }, true) : ''}
       ${up.available && rem ? `
         <div class="erp-card" style="padding:12px 13px;margin-bottom:12px;border-color:var(--electric);background:var(--electric-soft);">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
@@ -1872,8 +2065,10 @@
 
     const activeNotifList = getActiveNotifications();
     const calloutsLen = getActiveCallouts().length;
+    const attDropReport = computeAttendanceDropReport();
+    const attDropBadge = attDropReport.isAlert ? 1 : 0;
     const updateBadge = (State.updateState && State.updateState.available) ? 1 : 0;
-    const notifBadgeCount = (activeNotifList.length > 0 ? (activeNotifList.length + calloutsLen) : (State.shell.notifCount || 0)) + updateBadge;
+    const notifBadgeCount = (activeNotifList.length > 0 ? (activeNotifList.length + calloutsLen) : (State.shell.notifCount || 0)) + updateBadge + attDropBadge;
     const isGoogleRoute = State.route === 'gmail' || State.route === 'classroom';
     mount.classList.toggle('is-workspace', isGoogleRoute);
 
@@ -1922,6 +2117,12 @@
           systemDark: isSystemDark(),
           deletedNotices: State.deletedNotices,
           loading: State.loading,
+          usingOfflineCache: State.usingOfflineCache,
+          attDropReport,
+          hapticsEnabled: State.hapticsEnabled,
+          attAlertsEnabled: State.attAlertsEnabled,
+          attAlertThreshold: State.attAlertThreshold,
+          appLockEnabled: State.appLockEnabled,
           updateRepo: State.updateRepo,
           updateState: State.updateState
         })}
@@ -2031,8 +2232,9 @@
         closeModal();
         return render();
       }
-      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-download-latest],[data-share-app],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-person],[data-open-media],[data-media-zoom],[data-toggle-enlarge-modal],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-toggle-alert-min],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-clear-att-calc],[data-clear-att-sub],[data-toggle-calc],[data-check-network]');
+      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-download-latest],[data-share-app],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-toggle-haptics],[data-toggle-app-lock],[data-toggle-att-alerts],[data-set-att-threshold],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-person],[data-open-media],[data-media-zoom],[data-toggle-enlarge-modal],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-toggle-alert-min],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-clear-att-calc],[data-clear-att-sub],[data-toggle-calc],[data-check-network]');
       if (!t) return;
+      triggerHaptic('tap');
 
       if (t.hasAttribute('data-open-media')) {
         const src = t.getAttribute('data-open-media') || '';
@@ -2258,6 +2460,51 @@
           }
         }
         toast(State.googleWorkspaceEnabled ? 'Gmail & Classroom added to dock' : 'Gmail & Classroom hidden (Notices shown)');
+        return render();
+      }
+      if (t.hasAttribute('data-toggle-haptics')) {
+        State.hapticsEnabled = !State.hapticsEnabled;
+        localStorage.setItem('skit_erp_haptics', State.hapticsEnabled ? '1' : '0');
+        if (State.hapticsEnabled) triggerHaptic('heavy');
+        toast(State.hapticsEnabled ? 'Haptic feedback enabled' : 'Haptic feedback disabled');
+        return render();
+      }
+      if (t.hasAttribute('data-toggle-att-alerts')) {
+        State.attAlertsEnabled = !State.attAlertsEnabled;
+        localStorage.setItem('skit_erp_att_alerts', State.attAlertsEnabled ? '1' : '0');
+        if (State.attAlertsEnabled) checkAndNotifyAttendanceDrop();
+        toast(State.attAlertsEnabled ? `Attendance drop alerts ON (below ${State.attAlertThreshold}%)` : 'Attendance drop alerts paused');
+        syncAndroidWidgets();
+        return render();
+      }
+      if (t.hasAttribute('data-set-att-threshold')) {
+        const th = parseInt(t.getAttribute('data-set-att-threshold'), 10);
+        if (th >= 50 && th <= 99) {
+          State.attAlertThreshold = th;
+          localStorage.setItem('skit_erp_att_threshold', String(th));
+          localStorage.removeItem('skit_erp_att_notif_sig');
+          checkAndNotifyAttendanceDrop();
+          syncAndroidWidgets();
+          toast(`Attendance warning threshold set to ${th}%`);
+        }
+        return render();
+      }
+      if (t.hasAttribute('data-toggle-app-lock')) {
+        const nextLock = !State.appLockEnabled;
+        if (nextLock && typeof root !== 'undefined' && root.SKITAndroid && typeof root.SKITAndroid.isDeviceLockSecure === 'function') {
+          try {
+            if (!root.SKITAndroid.isDeviceLockSecure()) {
+              toast('Set a fingerprint, face unlock, or screen lock in Android Settings first');
+              return render();
+            }
+          } catch (_) {}
+        }
+        State.appLockEnabled = nextLock;
+        localStorage.setItem('skit_erp_app_lock', nextLock ? '1' : '0');
+        if (typeof root !== 'undefined' && root.SKITAndroid && typeof root.SKITAndroid.setAppLockEnabled === 'function') {
+          try { root.SKITAndroid.setAppLockEnabled(nextLock); } catch (_) {}
+        }
+        toast(nextLock ? 'App Lock enabled · Required next time you open SKIT ERP++' : 'App Lock turned off');
         return render();
       }
       if (t.hasAttribute('data-delete-notice')) {
@@ -3009,6 +3256,8 @@
       try {
         ingestDocument(mapped, document, document.documentElement.innerHTML);
       } catch (_) {}
+      hydrateOfflineSnapshot();
+      syncAndroidWidgets();
     } else {
       const hashRoute = location.hash.replace(/^#\/?/, '').trim();
       if (hashRoute && ERP.Views[hashRoute]) State.route = hashRoute;
@@ -3111,6 +3360,7 @@
         }
         const routine = State.data.routine || [];
         ERP.Schedule.checkPreClassNotifications(routine, State.alertsEnabled, (msg) => toast(msg), State.alertLeadMins);
+        syncAndroidWidgets();
         const nextKey = computeScheduleKey(routine);
         if (nextKey !== lastSchedKey && (State.route === 'dashboard' || State.route === 'routine') && !State.modal) {
           lastSchedKey = nextKey;

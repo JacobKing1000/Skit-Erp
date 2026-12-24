@@ -1,7 +1,7 @@
 {
-  "versionCode": 18,
-  "versionName": "1.3.9",
+  "versionCode": 19,
+  "versionName": "1.4.0",
   "apkUrl": "https://raw.githubusercontent.com/JacobKing1000/Skit-Erp/main/SKIT-ERP-Plus.apk",
-  "notes": "Teachers loaded directly from student timetable, and strip trailing zeros like 100% on integer attendance",
+  "notes": "Landscape scroll fix, haptics toggle, timetable/dashboard offline cache, 3 home-screen widgets, attendance drop alerts, and biometric App Lock",
   "publishedAt": "2026-12-24"
 }

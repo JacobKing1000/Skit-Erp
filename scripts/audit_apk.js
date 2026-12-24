@@ -68,8 +68,9 @@ for (let i = 0; i < cdCount; i++) {
   }
   if (name === 'resources.arsc') {
     resInfo = { method, mod4: dataStart % 4, uncompSize };
+    files.set(name, raw);
   }
-  if (name.startsWith('assets/') || name === 'classes3.dex' || name === 'AndroidManifest.xml') {
+  if (name.startsWith('assets/') || name.startsWith('res/') || name === 'classes3.dex' || name === 'AndroidManifest.xml') {
     files.set(name, raw);
   }
 }
@@ -92,6 +93,15 @@ while (axOff < manifestBuf.length) {
 }
 assert.strictEqual(axOff, manifestBuf.length, 'AXML chunks walk cleanly to EOF');
 assert(manifestBuf.toString('utf16le').includes('android.permission.REQUEST_INSTALL_PACKAGES'), 'REQUEST_INSTALL_PACKAGES permission present for in-app installer');
+assert(manifestBuf.toString('utf16le').includes('android.permission.USE_BIOMETRIC'), 'USE_BIOMETRIC permission present for App Lock');
+assert(manifestBuf.toString('utf16le').includes('TimetableWidgetProvider') && manifestBuf.toString('utf16le').includes('NextClassWidgetProvider') && manifestBuf.toString('utf16le').includes('AttendanceWidgetProvider'), 'All 3 Home-Screen Widget receivers declared in manifest');
+for (const wRes of ['res/xml/widget_timetable_info.xml', 'res/xml/widget_nextclass_info.xml', 'res/xml/widget_attendance_info.xml', 'res/layout/widget_timetable.xml', 'res/layout/widget_nextclass.xml', 'res/layout/widget_attendance.xml']) {
+  assert(files.has(wRes), `Widget resource ${wRes} packaged in APK`);
+}
+const arscBuf = files.get('resources.arsc');
+let arscOff = arscBuf.readUInt16LE(2);
+while (arscOff < arscBuf.length) arscOff += arscBuf.readUInt32LE(arscOff + 4);
+assert.strictEqual(arscOff, arscBuf.length, 'resources.arsc chunks walk cleanly to EOF');
 
 const spHdr = manifestBuf.readUInt16LE(10);
 const strCount = manifestBuf.readUInt32LE(16);
@@ -149,6 +159,10 @@ assert(dex3Buf.includes('setAlgorithmicDarkeningAllowed'), 'classes3.dex configu
 assert(dex3Buf.includes('GoogleWebViewClient'), 'classes3.dex contains GoogleWebViewClient');
 assert(dex3Buf.includes('GoogleTask'), 'classes3.dex contains GoogleTask');
 assert(dex3Buf.includes('setBarColors'), 'classes3.dex retains native setBarColors bridge method');
+assert(dex3Buf.includes('triggerHaptic'), 'classes3.dex contains native triggerHaptic bridge method');
+assert(dex3Buf.includes('setAppLockEnabled'), 'classes3.dex contains App Lock bridge methods');
+assert(dex3Buf.includes('updateWidgetData'), 'classes3.dex contains Home-Screen Widget bridge');
+assert(dex3Buf.includes('WidgetHelper'), 'classes3.dex contains WidgetHelper');
 
 console.log(JSON.stringify({
   apkPath,

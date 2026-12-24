@@ -108,6 +108,10 @@
     .end annotation
 .end field
 
+.field public appLockEnabled:Z
+
+.field public authInProgress:Z
+
 .field public classroomWebView:Landroid/webkit/WebView;
 
 .field public erpSignedOut:Z
@@ -122,9 +126,13 @@
 
 .field public googleThemeCss:Ljava/lang/String;
 
+.field public isAppUnlocked:Z
+
 .field private isInjecting:Z
 
 .field private lastJsError:Ljava/lang/String;
+
+.field private lockOverlay:Landroid/widget/LinearLayout;
 
 .field private final mainHandler:Landroid/os/Handler;
 
@@ -2475,6 +2483,28 @@
     .param p3, "data"    # Landroid/content/Intent;
 
     .line 534
+    const/16 v0, 0x26ad
+
+    if-ne p1, v0, :cond_check_fc
+
+    const/4 v0, 0x0
+
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->authInProgress:Z
+
+    const/4 v0, -0x1
+
+    if-ne p2, v0, :cond_auth_fail
+
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->onAuthSucceeded()V
+
+    return-void
+
+    :cond_auth_fail
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->updateLockOverlayVisibility()V
+
+    return-void
+
+    :cond_check_fc
     iget v0, p0, Lin/ac/skit/erpplus/MainActivity;->fileChooserRequest:I
 
     if-ne p1, v0, :cond_13
@@ -2890,6 +2920,8 @@
 
     invoke-virtual {v0, v1, v4}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
 
+    invoke-direct {p0, v0}, Lin/ac/skit/erpplus/MainActivity;->initAppLockUi(Landroid/widget/FrameLayout;)V
+
     .line 372
     move-object v1, v0
 
@@ -3076,6 +3108,31 @@
     return-void
 .end method
 
+.method protected onResume()V
+    .registers 2
+
+    invoke-super {p0}, Landroid/app/Activity;->onResume()V
+
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->updateLockOverlayVisibility()V
+
+    iget-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->appLockEnabled:Z
+
+    if-eqz v0, :done_res
+
+    iget-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->isAppUnlocked:Z
+
+    if-nez v0, :done_res
+
+    iget-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->authInProgress:Z
+
+    if-nez v0, :done_res
+
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->promptDeviceAuth()V
+
+    :done_res
+    return-void
+.end method
+
 .method protected onPause()V
     .registers 1
 
@@ -3087,11 +3144,276 @@
 .end method
 
 .method protected onStop()V
-    .registers 1
+    .registers 2
 
     invoke-super {p0}, Landroid/app/Activity;->onStop()V
 
     invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->persistErpSessionCookies()V
 
+    iget-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->appLockEnabled:Z
+
+    if-eqz v0, :done_stop
+
+    iget-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->authInProgress:Z
+
+    if-nez v0, :done_stop
+
+    const/4 v0, 0x0
+
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->isAppUnlocked:Z
+
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->updateLockOverlayVisibility()V
+
+    :done_stop
+    return-void
+.end method
+
+.method private initAppLockUi(Landroid/widget/FrameLayout;)V
+    .registers 9
+
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->isAppLockEnabledPref()Z
+    move-result v0
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->appLockEnabled:Z
+    xor-int/lit8 v0, v0, 0x1
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->isAppUnlocked:Z
+
+    new-instance v0, Landroid/widget/LinearLayout;
+    invoke-direct {v0, p0}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
+    const/4 v1, 0x1
+    invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->setOrientation(I)V
+    const/16 v2, 0x11
+    invoke-virtual {v0, v2}, Landroid/widget/LinearLayout;->setGravity(I)V
+    const-string v3, "#040d2e"
+    invoke-static {v3}, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
+    move-result v3
+    invoke-virtual {v0, v3}, Landroid/widget/LinearLayout;->setBackgroundColor(I)V
+    invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->setClickable(Z)V
+    invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->setFocusable(Z)V
+
+    new-instance v3, Landroid/widget/TextView;
+    invoke-direct {v3, p0}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+    const-string v4, "SKIT ERP++ Locked"
+    invoke-virtual {v3, v4}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+    const/4 v4, -0x1
+    invoke-virtual {v3, v4}, Landroid/widget/TextView;->setTextColor(I)V
+    const/high16 v4, 0x41a00000
+    invoke-virtual {v3, v4}, Landroid/widget/TextView;->setTextSize(F)V
+    const/4 v4, 0x0
+    invoke-virtual {v3, v4, v1}, Landroid/widget/TextView;->setTypeface(Landroid/graphics/Typeface;I)V
+    invoke-virtual {v3, v2}, Landroid/widget/TextView;->setGravity(I)V
+    invoke-virtual {v0, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
+    new-instance v3, Landroid/widget/TextView;
+    invoke-direct {v3, p0}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+    const-string v5, "Verify fingerprint, face, or device PIN to continue"
+    invoke-virtual {v3, v5}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+    const-string v5, "#93c5fd"
+    invoke-static {v5}, Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I
+    move-result v5
+    invoke-virtual {v3, v5}, Landroid/widget/TextView;->setTextColor(I)V
+    const/high16 v5, 0x41500000
+    invoke-virtual {v3, v5}, Landroid/widget/TextView;->setTextSize(F)V
+    invoke-virtual {v3, v2}, Landroid/widget/TextView;->setGravity(I)V
+    const/16 v5, 0x20
+    const/16 v6, 0x10
+    invoke-virtual {v3, v5, v6, v5, v5}, Landroid/widget/TextView;->setPadding(IIII)V
+    invoke-virtual {v0, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
+    new-instance v3, Landroid/widget/Button;
+    invoke-direct {v3, p0}, Landroid/widget/Button;-><init>(Landroid/content/Context;)V
+    const-string v5, "Unlock App"
+    invoke-virtual {v3, v5}, Landroid/widget/Button;->setText(Ljava/lang/CharSequence;)V
+    new-instance v5, Lin/ac/skit/erpplus/MainActivity$LockBtnListener;
+    invoke-direct {v5, p0}, Lin/ac/skit/erpplus/MainActivity$LockBtnListener;-><init>(Lin/ac/skit/erpplus/MainActivity;)V
+    invoke-virtual {v3, v5}, Landroid/widget/Button;->setOnClickListener(Landroid/view/View$OnClickListener;)V
+    invoke-virtual {v0, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+
+    iput-object v0, p0, Lin/ac/skit/erpplus/MainActivity;->lockOverlay:Landroid/widget/LinearLayout;
+    new-instance v1, Landroid/widget/FrameLayout$LayoutParams;
+    const/4 v2, -0x1
+    invoke-direct {v1, v2, v2}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
+    invoke-virtual {p1, v0, v1}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->updateLockOverlayVisibility()V
+    return-void
+.end method
+
+.method public final isAppLockEnabledPref()Z
+    .registers 4
+
+    const-string v0, "skit_erp_prefs"
+    const/4 v1, 0x0
+    invoke-virtual {p0, v0, v1}, Lin/ac/skit/erpplus/MainActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    move-result-object v0
+    const-string v2, "app_lock_enabled"
+    invoke-interface {v0, v2, v1}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
+    move-result v0
+    return v0
+.end method
+
+.method public final setAppLockEnabledPref(Z)V
+    .registers 5
+
+    iput-boolean p1, p0, Lin/ac/skit/erpplus/MainActivity;->appLockEnabled:Z
+    const/4 v0, 0x1
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->isAppUnlocked:Z
+
+    const-string v0, "skit_erp_prefs"
+    const/4 v1, 0x0
+    invoke-virtual {p0, v0, v1}, Lin/ac/skit/erpplus/MainActivity;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+    move-result-object v0
+    invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences$Editor;
+    move-result-object v0
+    const-string v2, "app_lock_enabled"
+    invoke-interface {v0, v2, p1}, Landroid/content/SharedPreferences$Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences$Editor;
+    move-result-object v0
+    invoke-interface {v0}, Landroid/content/SharedPreferences$Editor;->apply()V
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->updateLockOverlayVisibility()V
+    return-void
+.end method
+
+.method public final isDeviceLockAvailable()Z
+    .registers 3
+
+    :try_start_0
+    const-string v0, "keyguard"
+    invoke-virtual {p0, v0}, Lin/ac/skit/erpplus/MainActivity;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, Landroid/app/KeyguardManager;
+    if-eqz v0, :no_sec
+    invoke-virtual {v0}, Landroid/app/KeyguardManager;->isDeviceSecure()Z
+    move-result v0
+    return v0
+    :try_end_0
+    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :no_sec
+    :no_sec
+    const/4 v0, 0x0
+    return v0
+.end method
+
+.method public final updateLockOverlayVisibility()V
+    .registers 3
+
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity;->lockOverlay:Landroid/widget/LinearLayout;
+    if-eqz v0, :done_vis
+    iget-boolean v1, p0, Lin/ac/skit/erpplus/MainActivity;->appLockEnabled:Z
+    if-eqz v1, :hide_vis
+    iget-boolean v1, p0, Lin/ac/skit/erpplus/MainActivity;->isAppUnlocked:Z
+    if-nez v1, :hide_vis
+    const/4 v1, 0x0
+    invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->setVisibility(I)V
+    invoke-virtual {v0}, Landroid/widget/LinearLayout;->bringToFront()V
+    goto :done_vis
+    :hide_vis
+    const/16 v1, 0x8
+    invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->setVisibility(I)V
+    :done_vis
+    return-void
+.end method
+
+.method public final promptDeviceAuth()V
+    .registers 5
+
+    iget-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->appLockEnabled:Z
+    if-eqz v0, :done_auth
+    iget-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->isAppUnlocked:Z
+    if-nez v0, :done_auth
+    iget-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->authInProgress:Z
+    if-eqz v0, :start_auth
+    return-void
+
+    :start_auth
+    const/4 v0, 0x1
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->authInProgress:Z
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->updateLockOverlayVisibility()V
+
+    sget v1, Landroid/os/Build$VERSION;->SDK_INT:I
+    const/16 v2, 0x1d
+    if-lt v1, v2, :legacy_kg
+
+    :try_start_bio
+    new-instance v2, Landroid/hardware/biometrics/BiometricPrompt$Builder;
+    invoke-direct {v2, p0}, Landroid/hardware/biometrics/BiometricPrompt$Builder;-><init>(Landroid/content/Context;)V
+    const-string v3, "Unlock SKIT ERP++"
+    invoke-virtual {v2, v3}, Landroid/hardware/biometrics/BiometricPrompt$Builder;->setTitle(Ljava/lang/CharSequence;)Landroid/hardware/biometrics/BiometricPrompt$Builder;
+    const-string v3, "Use fingerprint, face, or device PIN"
+    invoke-virtual {v2, v3}, Landroid/hardware/biometrics/BiometricPrompt$Builder;->setSubtitle(Ljava/lang/CharSequence;)Landroid/hardware/biometrics/BiometricPrompt$Builder;
+
+    const/16 v3, 0x1e
+    if-lt v1, v3, :api29_dc
+    const v0, 0x800f
+    invoke-virtual {v2, v0}, Landroid/hardware/biometrics/BiometricPrompt$Builder;->setAllowedAuthenticators(I)Landroid/hardware/biometrics/BiometricPrompt$Builder;
+    goto :do_auth_bio
+
+    :api29_dc
+    invoke-virtual {v2, v0}, Landroid/hardware/biometrics/BiometricPrompt$Builder;->setDeviceCredentialAllowed(Z)Landroid/hardware/biometrics/BiometricPrompt$Builder;
+
+    :do_auth_bio
+    invoke-virtual {v2}, Landroid/hardware/biometrics/BiometricPrompt$Builder;->build()Landroid/hardware/biometrics/BiometricPrompt;
+    move-result-object v0
+    new-instance v1, Landroid/os/CancellationSignal;
+    invoke-direct {v1}, Landroid/os/CancellationSignal;-><init>()V
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->getMainExecutor()Ljava/util/concurrent/Executor;
+    move-result-object v2
+    new-instance v3, Lin/ac/skit/erpplus/BiometricPromptCallback;
+    invoke-direct {v3, p0}, Lin/ac/skit/erpplus/BiometricPromptCallback;-><init>(Lin/ac/skit/erpplus/MainActivity;)V
+    invoke-virtual {v0, v1, v2, v3}, Landroid/hardware/biometrics/BiometricPrompt;->authenticate(Landroid/os/CancellationSignal;Ljava/util/concurrent/Executor;Landroid/hardware/biometrics/BiometricPrompt$AuthenticationCallback;)V
+    return-void
+    :try_end_bio
+    .catch Ljava/lang/Throwable; {:try_start_bio .. :try_end_bio} :legacy_kg
+
+    :legacy_kg
+    :try_start_kg
+    const-string v0, "keyguard"
+    invoke-virtual {p0, v0}, Lin/ac/skit/erpplus/MainActivity;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, Landroid/app/KeyguardManager;
+    if-eqz v0, :fallback_unlock
+    const-string v1, "Unlock SKIT ERP++"
+    const-string v2, "Verify device lock to open"
+    invoke-virtual {v0, v1, v2}, Landroid/app/KeyguardManager;->createConfirmDeviceCredentialIntent(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Landroid/content/Intent;
+    move-result-object v0
+    if-eqz v0, :fallback_unlock
+    const/16 v1, 0x26ad
+    invoke-virtual {p0, v0, v1}, Lin/ac/skit/erpplus/MainActivity;->startActivityForResult(Landroid/content/Intent;I)V
+    return-void
+    :try_end_kg
+    .catch Ljava/lang/Throwable; {:try_start_kg .. :try_end_kg} :fallback_unlock
+
+    :fallback_unlock
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->onAuthSucceeded()V
+    :done_auth
+    return-void
+.end method
+
+.method public final onAuthSucceeded()V
+    .registers 2
+
+    const/4 v0, 0x0
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->authInProgress:Z
+    const/4 v0, 0x1
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->isAppUnlocked:Z
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->updateLockOverlayVisibility()V
+    return-void
+.end method
+
+.method public final onAuthCancelledOrFailed(Ljava/lang/CharSequence;)V
+    .registers 3
+
+    const/4 v0, 0x0
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->authInProgress:Z
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->updateLockOverlayVisibility()V
+    return-void
+.end method
+
+.method public final triggerHapticFeedbackNative(I)V
+    .registers 3
+
+    :try_start_0
+    new-instance v0, Lin/ac/skit/erpplus/MainActivity$HapticTask;
+    invoke-direct {v0, p0, p1}, Lin/ac/skit/erpplus/MainActivity$HapticTask;-><init>(Lin/ac/skit/erpplus/MainActivity;I)V
+    invoke-virtual {p0, v0}, Lin/ac/skit/erpplus/MainActivity;->runOnUiThread(Ljava/lang/Runnable;)V
+    :try_end_0
+    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :done_h
+    :done_h
     return-void
 .end method

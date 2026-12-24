@@ -206,6 +206,8 @@ function patchManifestForRelease(axml, versionMeta) {
   return out;
 }
 
+const { patchResourcesArsc, buildWidgetXmlAndLayouts, patchManifestFull } = require('./widgets_patch');
+
 const versionMeta = JSON.parse(fs.readFileSync(path.join(repoRoot, 'version.json'), 'utf8'));
 const replacements = new Map();
 replacements.set('classes3.dex', fs.readFileSync(dexOut));
@@ -215,21 +217,39 @@ for (const f of fs.readdirSync(path.join(srcDir, 'assets', 'erp'))) {
 }
 
 const origEntries = readZipEntries(fs.readFileSync(baseApk));
+const arscEntry = origEntries.find((x) => x.name === 'resources.arsc');
+let widgetResMeta = null;
+if (arscEntry) {
+  const rawArsc = arscEntry.method === 0 ? arscEntry.compData : zlib.inflateRawSync(arscEntry.compData);
+  widgetResMeta = patchResourcesArsc(rawArsc);
+  replacements.set('resources.arsc', widgetResMeta.arsc);
+  const wFiles = buildWidgetXmlAndLayouts(widgetResMeta);
+  for (const [k, v] of wFiles.entries()) replacements.set(k, v);
+}
+
 const manifestEntry = origEntries.find((x) => x.name === 'AndroidManifest.xml');
 if (manifestEntry) {
   const rawMan = manifestEntry.method === 0 ? manifestEntry.compData : zlib.inflateRawSync(manifestEntry.compData);
-  replacements.set('AndroidManifest.xml', patchManifestForRelease(rawMan, versionMeta));
+  replacements.set('AndroidManifest.xml', widgetResMeta ? patchManifestFull(rawMan, versionMeta, widgetResMeta) : patchManifestForRelease(rawMan, versionMeta));
 }
 
 const localParts = [], cdParts = [];
 let offset = 0;
+let defaultModTime = 0, defaultModDate = 0;
 for (const e of origEntries) {
+  if (!defaultModTime) { defaultModTime = e.modTime; defaultModDate = e.modDate; }
   if (/^META-INF\/.*\.(SF|RSA|DSA|EC)$/i.test(e.name) || e.name === 'META-INF/MANIFEST.MF') continue;
   let method = e.method, compData, uncompSize, crc;
   if (replacements.has(e.name)) {
     const raw = replacements.get(e.name);
-    uncompSize = raw.length; crc = crc32(raw); method = 8;
-    compData = zlib.deflateRawSync(raw, { level: 9 });
+    uncompSize = raw.length; crc = crc32(raw);
+    if (e.name === 'resources.arsc') {
+      method = 0;
+      compData = raw;
+    } else {
+      method = 8;
+      compData = zlib.deflateRawSync(raw, { level: 9 });
+    }
     replacements.delete(e.name);
   } else {
     compData = e.compData; uncompSize = e.uncompSize; crc = e.crc;
@@ -253,6 +273,25 @@ for (const e of origEntries) {
   cdh.writeUInt16LE(method, 10); cdh.writeUInt16LE(e.modTime, 12); cdh.writeUInt16LE(e.modDate, 14);
   cdh.writeUInt32LE(crc, 16); cdh.writeUInt32LE(compData.length, 20); cdh.writeUInt32LE(uncompSize, 24);
   cdh.writeUInt16LE(nameBuf.length, 28); cdh.writeUInt32LE(e.externalAttr, 38); cdh.writeUInt32LE(localOffset, 42);
+  cdParts.push(cdh, nameBuf);
+}
+for (const [newName, raw] of replacements.entries()) {
+  const uncompSize = raw.length, crc = crc32(raw), method = 8;
+  const compData = zlib.deflateRawSync(raw, { level: 9 });
+  const nameBuf = Buffer.from(newName, 'utf8');
+  const lfh = Buffer.alloc(30);
+  lfh.writeUInt32LE(0x04034b50, 0); lfh.writeUInt16LE(20, 4); lfh.writeUInt16LE(method, 8);
+  lfh.writeUInt16LE(defaultModTime, 10); lfh.writeUInt16LE(defaultModDate, 12);
+  lfh.writeUInt32LE(crc, 14); lfh.writeUInt32LE(compData.length, 18); lfh.writeUInt32LE(uncompSize, 22);
+  lfh.writeUInt16LE(nameBuf.length, 26); lfh.writeUInt16LE(0, 28);
+  const localOffset = offset;
+  localParts.push(lfh, nameBuf, compData);
+  offset += lfh.length + nameBuf.length + compData.length;
+  const cdh = Buffer.alloc(46);
+  cdh.writeUInt32LE(0x02014b50, 0); cdh.writeUInt16LE(20, 4); cdh.writeUInt16LE(20, 6);
+  cdh.writeUInt16LE(method, 10); cdh.writeUInt16LE(defaultModTime, 12); cdh.writeUInt16LE(defaultModDate, 14);
+  cdh.writeUInt32LE(crc, 16); cdh.writeUInt32LE(compData.length, 20); cdh.writeUInt32LE(uncompSize, 24);
+  cdh.writeUInt16LE(nameBuf.length, 28); cdh.writeUInt32LE(0, 38); cdh.writeUInt32LE(localOffset, 42);
   cdParts.push(cdh, nameBuf);
 }
 const cdBuf = Buffer.concat(cdParts);

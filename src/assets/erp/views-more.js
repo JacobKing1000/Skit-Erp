@@ -879,6 +879,40 @@
           </div>
         </div>
 
+        <div class="erp-card">
+          <div class="erp-card-header"><h3 class="erp-card-title">${ERP.icon('lock', 16)} Security, Alerts &amp; Haptics</h3></div>
+          <div class="erp-list">
+            <div class="erp-list-item">
+              <div class="erp-item-main">
+                <div class="erp-item-title">App Lock</div>
+                <div class="erp-item-meta">${ctx.appLockEnabled ? 'Enabled · Fingerprint, face, or device lock required to open' : 'Off · Require device fingerprint, face unlock, or PIN to open app'}</div>
+              </div>
+              <button class="erp-switch ${ctx.appLockEnabled ? 'is-on' : ''}" type="button" data-toggle-app-lock aria-pressed="${ctx.appLockEnabled ? 'true' : 'false'}" aria-label="Toggle App Lock"></button>
+            </div>
+            <div class="erp-list-item">
+              <div class="erp-item-main">
+                <div class="erp-item-title">Haptic Feedback</div>
+                <div class="erp-item-meta">${ctx.hapticsEnabled ? 'Touch feedback &amp; subtle vibration on taps' : 'Off · Disabled'}</div>
+              </div>
+              <button class="erp-switch ${ctx.hapticsEnabled ? 'is-on' : ''}" type="button" data-toggle-haptics aria-pressed="${ctx.hapticsEnabled ? 'true' : 'false'}" aria-label="Toggle Haptic Feedback"></button>
+            </div>
+            <div class="erp-list-item" style="flex-direction:column;align-items:stretch;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <div class="erp-item-main">
+                  <div class="erp-item-title">Attendance Drop Alert</div>
+                  <div class="erp-item-meta">${ctx.attAlertsEnabled ? `Notify on ERP &amp; phone when below ${esc(ctx.attAlertThreshold || 75)}%` : 'Off · Tap switch to alert on low attendance'}</div>
+                </div>
+                <button class="erp-switch ${ctx.attAlertsEnabled ? 'is-on' : ''}" type="button" data-toggle-att-alerts aria-pressed="${ctx.attAlertsEnabled ? 'true' : 'false'}" aria-label="Toggle Attendance Drop Alert"></button>
+              </div>
+              ${ctx.attAlertsEnabled ? `
+                <div class="erp-thresh-pills">
+                  ${[70, 75, 80, 85].map((th) => `<button class="erp-tab ${Number(ctx.attAlertThreshold || 75) === th ? 'active' : ''}" style="padding:5px 10px;font-size:11.5px;" type="button" data-set-att-threshold="${th}">${th}%</button>`).join('')}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+
         ${!minimal ? `
           <div class="erp-card">
             <div class="erp-card-header"><h3 class="erp-card-title">Preferences</h3></div>

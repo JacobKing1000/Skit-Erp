@@ -228,7 +228,37 @@
     `;
   }
 
-  ERP.UI = { esc, initials, avatarHtml, todayWeekdayName, parseCurrencyTotal, parseFirstAmount, renderScheduleCards, noticeKey, calloutText, calloutKey };
+  function renderOfflineBadge(ctx, key) {
+    const cache = ctx.usingOfflineCache;
+    if (!cache || !cache[key]) return '';
+    const d = cache.savedAt ? new Date(cache.savedAt) : null;
+    const tStr = d && !Number.isNaN(d.getTime())
+      ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+      : '';
+    return `<div class="erp-cache-pill">${ERP.icon('clock', 12)} Offline Snapshot${tStr ? ` · ${tStr}` : ''}</div>`;
+  }
+
+  function renderAttDropCard(ctx, showActionBtn = true) {
+    const rep = ctx.attDropReport;
+    if (!rep || !rep.isAlert) return '';
+    return `
+      <div class="erp-att-drop-card">
+        <div class="erp-att-drop-head">
+          <span class="erp-att-drop-title">${ERP.icon('bell', 14)} ${esc(rep.title)}</span>
+          <span class="erp-pill danger">Target ${esc(rep.threshold)}%</span>
+        </div>
+        <div class="erp-att-drop-body">${esc(rep.headline)}</div>
+        ${rep.lowSubjects && rep.lowSubjects.length ? `
+          <div class="erp-att-drop-chips">
+            ${rep.lowSubjects.slice(0, 4).map((s) => `<span class="erp-att-drop-chip">${esc(s.name)}: ${fmtPct2(s.pct)}%${s.needClasses > 0 ? ` · take ${s.needClasses}` : ''}</span>`).join('')}
+          </div>
+        ` : ''}
+        ${showActionBtn ? `<div style="margin-top:9px;"><button class="erp-btn erp-btn-sm erp-btn-danger" type="button" data-route="attendance">View Attendance Plan</button></div>` : ''}
+      </div>
+    `;
+  }
+
+  ERP.UI = { esc, initials, avatarHtml, fmtPct2, fmtAttCell, fmtInlinePct, todayWeekdayName, parseCurrencyTotal, parseFirstAmount, renderScheduleCards, renderAttDropCard, noticeKey, calloutText, calloutKey };
 
   const Views = (ERP.Views = ERP.Views || {});
 
@@ -371,6 +401,8 @@
           </section>
 
           <div class="erp-sheet erp-gtr-sheet">
+            ${renderOfflineBadge(ctx, 'dashboard')}
+            ${renderAttDropCard(ctx, true)}
             <button class="erp-gtr-notice-bar" type="button" ${latestNotice ? `data-open-notice="${esc(latestNotice.href || '#notice')}" data-title="${esc(latestNotice.title || 'Notice')}" data-date="${esc(latestNotice.date || '')}"` : 'data-route="notice"'}>
               <span class="erp-gtr-notice-ico">${ERP.icon('bell', 18)}</span>
               <span class="erp-gtr-notice-copy">
@@ -465,6 +497,8 @@
           </section>
 
           <div class="erp-sheet erp-mecha-sheet">
+            ${renderOfflineBadge(ctx, 'dashboard')}
+            ${renderAttDropCard(ctx, true)}
             <div class="erp-card">
               <div class="erp-card-header">
                 <h3 class="erp-card-title">${ERP.icon('shield', 16)} DEPLOYMENT TIMELINE (${esc(todayName.slice(0, 3))})</h3>
@@ -537,6 +571,8 @@
           </section>
 
           <div class="erp-sheet erp-sys-sheet">
+            ${renderOfflineBadge(ctx, 'dashboard')}
+            ${renderAttDropCard(ctx, true)}
             <div class="erp-card">
               <div class="erp-card-header">
                 <h3 class="erp-card-title">${ERP.icon('sparkles', 16)} Active Quest Schedule</h3>
@@ -587,6 +623,8 @@
         </section>
 
         <div class="erp-sheet erp-noir-sheet">
+          ${renderOfflineBadge(ctx, 'dashboard')}
+          ${renderAttDropCard(ctx, true)}
           <div class="erp-card">
             <div class="erp-card-header">
               <h3 class="erp-card-title">${ERP.icon('clock', 16)} Tonight &amp; Today's Run</h3>
@@ -647,6 +685,8 @@
       </section>
 
       <div class="erp-sheet">
+        ${renderOfflineBadge(ctx, 'dashboard')}
+        ${renderAttDropCard(ctx, true)}
         ${minimal ? `
           <div class="erp-card erp-min-info-card">
             <div class="erp-min-stats">
@@ -753,6 +793,7 @@
       </section>
 
       <div class="erp-sheet">
+        ${renderOfflineBadge(ctx, 'routine')}
         ${!showAll ? `
           <div class="erp-tabs">
             ${allDays.map((d) => `
@@ -823,6 +864,7 @@
       </section>
 
       <div class="erp-sheet">
+        ${renderAttDropCard(ctx, false)}
         <div class="erp-tabs" style="align-items:center;">
           <button class="erp-tab ${tab === 'aggregate' ? 'active' : ''}" data-set-state="attTab:aggregate" data-route="attendance">Aggregate</button>
           <button class="erp-tab ${tab === 'individual' ? 'active' : ''}" data-set-state="attTab:individual" data-route="attendance-all">Individual</button>

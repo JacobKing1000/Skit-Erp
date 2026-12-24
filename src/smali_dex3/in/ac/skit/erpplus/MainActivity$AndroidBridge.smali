@@ -1942,3 +1942,69 @@
     .line 84
     return-void
 .end method
+
+.method public final triggerHaptic(I)V
+    .registers 3
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+    invoke-virtual {v0, p1}, Lin/ac/skit/erpplus/MainActivity;->triggerHapticFeedbackNative(I)V
+    return-void
+.end method
+
+.method public final isAppLockEnabled()Z
+    .registers 2
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+    invoke-virtual {v0}, Lin/ac/skit/erpplus/MainActivity;->isAppLockEnabledPref()Z
+    move-result v0
+    return v0
+.end method
+
+.method public final isDeviceLockSecure()Z
+    .registers 2
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+    invoke-virtual {v0}, Lin/ac/skit/erpplus/MainActivity;->isDeviceLockAvailable()Z
+    move-result v0
+    return v0
+.end method
+
+.method public final setAppLockEnabled(Z)V
+    .registers 3
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+    invoke-virtual {v0, p1}, Lin/ac/skit/erpplus/MainActivity;->setAppLockEnabledPref(Z)V
+    return-void
+.end method
+
+.method public final triggerAppLockAuth()V
+    .registers 2
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+    invoke-virtual {v0}, Lin/ac/skit/erpplus/MainActivity;->promptDeviceAuth()V
+    return-void
+.end method
+
+.method public final updateWidgetData(Ljava/lang/String;)V
+    .registers 3
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    if-nez p1, :do_w
+    return-void
+    :do_w
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+    check-cast v0, Landroid/content/Context;
+    invoke-static {v0, p1}, Lin/ac/skit/erpplus/WidgetHelper;->saveAndRefreshAll(Landroid/content/Context;Ljava/lang/String;)V
+    return-void
+.end method
