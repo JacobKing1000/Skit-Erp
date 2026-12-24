@@ -112,6 +112,8 @@
 
 .field public authInProgress:Z
 
+.field public sensitiveAuthPending:Z
+
 .field public classroomWebView:Landroid/webkit/WebView;
 
 .field public erpSignedOut:Z
@@ -2500,7 +2502,9 @@
     return-void
 
     :cond_auth_fail
-    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->updateLockOverlayVisibility()V
+    const/4 v0, 0x0
+
+    invoke-virtual {p0, v0}, Lin/ac/skit/erpplus/MainActivity;->onAuthCancelledOrFailed(Ljava/lang/CharSequence;)V
 
     return-void
 
@@ -3385,11 +3389,111 @@
     return-void
 .end method
 
+.method public final promptSensitiveAuth()V
+    .registers 5
+
+    iget-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->authInProgress:Z
+    if-eqz v0, :start_sens
+    return-void
+
+    :start_sens
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->isDeviceLockAvailable()Z
+    move-result v0
+    if-nez v0, :sec_ok
+    const/4 v0, 0x0
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->sensitiveAuthPending:Z
+    :try_start_no_sec
+    new-instance v1, Lin/ac/skit/erpplus/MainActivity$SensitiveAuthTask;
+    invoke-direct {v1, p0, v0}, Lin/ac/skit/erpplus/MainActivity$SensitiveAuthTask;-><init>(Lin/ac/skit/erpplus/MainActivity;Z)V
+    invoke-virtual {p0, v1}, Lin/ac/skit/erpplus/MainActivity;->runOnUiThread(Ljava/lang/Runnable;)V
+    :try_end_no_sec
+    .catch Ljava/lang/Throwable; {:try_start_no_sec .. :try_end_no_sec} :done_sens
+    :done_sens
+    return-void
+
+    :sec_ok
+    const/4 v0, 0x1
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->sensitiveAuthPending:Z
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->authInProgress:Z
+
+    sget v1, Landroid/os/Build$VERSION;->SDK_INT:I
+    const/16 v2, 0x1d
+    if-lt v1, v2, :legacy_kg_sens
+
+    :try_start_bio_s
+    new-instance v2, Landroid/hardware/biometrics/BiometricPrompt$Builder;
+    invoke-direct {v2, p0}, Landroid/hardware/biometrics/BiometricPrompt$Builder;-><init>(Landroid/content/Context;)V
+    const-string v3, "Verify Identity"
+    invoke-virtual {v2, v3}, Landroid/hardware/biometrics/BiometricPrompt$Builder;->setTitle(Ljava/lang/CharSequence;)Landroid/hardware/biometrics/BiometricPrompt$Builder;
+    const-string v3, "Authenticate to view saved Wi-Fi password"
+    invoke-virtual {v2, v3}, Landroid/hardware/biometrics/BiometricPrompt$Builder;->setSubtitle(Ljava/lang/CharSequence;)Landroid/hardware/biometrics/BiometricPrompt$Builder;
+
+    const/16 v3, 0x1e
+    if-lt v1, v3, :api29_dc_s
+    const v0, 0x800f
+    invoke-virtual {v2, v0}, Landroid/hardware/biometrics/BiometricPrompt$Builder;->setAllowedAuthenticators(I)Landroid/hardware/biometrics/BiometricPrompt$Builder;
+    goto :do_auth_bio_s
+
+    :api29_dc_s
+    invoke-virtual {v2, v0}, Landroid/hardware/biometrics/BiometricPrompt$Builder;->setDeviceCredentialAllowed(Z)Landroid/hardware/biometrics/BiometricPrompt$Builder;
+
+    :do_auth_bio_s
+    invoke-virtual {v2}, Landroid/hardware/biometrics/BiometricPrompt$Builder;->build()Landroid/hardware/biometrics/BiometricPrompt;
+    move-result-object v0
+    new-instance v1, Landroid/os/CancellationSignal;
+    invoke-direct {v1}, Landroid/os/CancellationSignal;-><init>()V
+    invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->getMainExecutor()Ljava/util/concurrent/Executor;
+    move-result-object v2
+    new-instance v3, Lin/ac/skit/erpplus/BiometricPromptCallback;
+    invoke-direct {v3, p0}, Lin/ac/skit/erpplus/BiometricPromptCallback;-><init>(Lin/ac/skit/erpplus/MainActivity;)V
+    invoke-virtual {v0, v1, v2, v3}, Landroid/hardware/biometrics/BiometricPrompt;->authenticate(Landroid/os/CancellationSignal;Ljava/util/concurrent/Executor;Landroid/hardware/biometrics/BiometricPrompt$AuthenticationCallback;)V
+    return-void
+    :try_end_bio_s
+    .catch Ljava/lang/Throwable; {:try_start_bio_s .. :try_end_bio_s} :legacy_kg_sens
+
+    :legacy_kg_sens
+    :try_start_kg_s
+    const-string v0, "keyguard"
+    invoke-virtual {p0, v0}, Lin/ac/skit/erpplus/MainActivity;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, Landroid/app/KeyguardManager;
+    if-eqz v0, :fail_sens
+    const-string v1, "Verify Identity"
+    const-string v2, "Authenticate to view saved Wi-Fi password"
+    invoke-virtual {v0, v1, v2}, Landroid/app/KeyguardManager;->createConfirmDeviceCredentialIntent(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Landroid/content/Intent;
+    move-result-object v0
+    if-eqz v0, :fail_sens
+    const/16 v1, 0x26ad
+    invoke-virtual {p0, v0, v1}, Lin/ac/skit/erpplus/MainActivity;->startActivityForResult(Landroid/content/Intent;I)V
+    return-void
+    :try_end_kg_s
+    .catch Ljava/lang/Throwable; {:try_start_kg_s .. :try_end_kg_s} :fail_sens
+
+    :fail_sens
+    const/4 v0, 0x0
+    invoke-virtual {p0, v0}, Lin/ac/skit/erpplus/MainActivity;->onAuthCancelledOrFailed(Ljava/lang/CharSequence;)V
+    return-void
+.end method
+
 .method public final onAuthSucceeded()V
-    .registers 2
+    .registers 4
 
     const/4 v0, 0x0
     iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->authInProgress:Z
+    iget-boolean v1, p0, Lin/ac/skit/erpplus/MainActivity;->sensitiveAuthPending:Z
+    if-eqz v1, :normal_unlock
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->sensitiveAuthPending:Z
+    :try_start_cb
+    new-instance v1, Lin/ac/skit/erpplus/MainActivity$SensitiveAuthTask;
+    const/4 v2, 0x1
+    invoke-direct {v1, p0, v2}, Lin/ac/skit/erpplus/MainActivity$SensitiveAuthTask;-><init>(Lin/ac/skit/erpplus/MainActivity;Z)V
+    invoke-virtual {p0, v1}, Lin/ac/skit/erpplus/MainActivity;->runOnUiThread(Ljava/lang/Runnable;)V
+    :try_end_cb
+    .catch Ljava/lang/Throwable; {:try_start_cb .. :try_end_cb} :done_ok
+    :done_ok
+    return-void
+
+    :normal_unlock
     const/4 v0, 0x1
     iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->isAppUnlocked:Z
     invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->updateLockOverlayVisibility()V
@@ -3397,10 +3501,23 @@
 .end method
 
 .method public final onAuthCancelledOrFailed(Ljava/lang/CharSequence;)V
-    .registers 3
+    .registers 4
 
     const/4 v0, 0x0
     iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->authInProgress:Z
+    iget-boolean v1, p0, Lin/ac/skit/erpplus/MainActivity;->sensitiveAuthPending:Z
+    if-eqz v1, :normal_fail
+    iput-boolean v0, p0, Lin/ac/skit/erpplus/MainActivity;->sensitiveAuthPending:Z
+    :try_start_fail
+    new-instance v1, Lin/ac/skit/erpplus/MainActivity$SensitiveAuthTask;
+    invoke-direct {v1, p0, v0}, Lin/ac/skit/erpplus/MainActivity$SensitiveAuthTask;-><init>(Lin/ac/skit/erpplus/MainActivity;Z)V
+    invoke-virtual {p0, v1}, Lin/ac/skit/erpplus/MainActivity;->runOnUiThread(Ljava/lang/Runnable;)V
+    :try_end_fail
+    .catch Ljava/lang/Throwable; {:try_start_fail .. :try_end_fail} :done_fail
+    :done_fail
+    return-void
+
+    :normal_fail
     invoke-virtual {p0}, Lin/ac/skit/erpplus/MainActivity;->updateLockOverlayVisibility()V
     return-void
 .end method

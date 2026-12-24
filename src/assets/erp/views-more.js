@@ -287,20 +287,98 @@
     const prof = ctx.data.profile || { sections: [] };
     const uname = (ctx.data.wifiUser || ((prof.sections && prof.sections[0] && prof.sections[0].items.find((i) => /username/i.test(i.label))) || {}).value || 'student').toLowerCase();
     const val = ctx.ui.wifiDraft || '';
+    const showDraft = !!ctx.ui.wifiShowDraft;
+    const saved = ctx.savedWifi && ctx.savedWifi.password ? ctx.savedWifi : null;
+    const unlocked = !!ctx.ui.wifiUnlocked && !!saved;
+    const shareWithId = ctx.ui.wifiShareWithId !== false;
+    const savedUname = (saved && saved.username) ? saved.username : uname;
+    const pwQr = unlocked && ERP.Charts && typeof ERP.Charts.qrSvg === 'function'
+      ? ERP.Charts.qrSvg(saved.password, 132)
+      : '';
+    const idPwPayload = unlocked ? `Username: ${savedUname}\nPassword: ${saved.password}` : '';
+    const idPwQr = unlocked && ERP.Charts && typeof ERP.Charts.qrSvg === 'function'
+      ? ERP.Charts.qrSvg(idPwPayload, 132)
+      : '';
+    const updatedLabel = saved && saved.updatedAt
+      ? (() => { try { return new Date(saved.updatedAt).toLocaleDateString(); } catch (_) { return ''; } })()
+      : '';
 
     return `
       <div class="erp-sheet" style="border-radius:28px 28px 0 0;">
         <div class="erp-page-header">
-          <div><h1 class="erp-h1">Campus Wi-Fi</h1><p class="erp-subtitle">Sophos password reset</p></div>
+          <div><h1 class="erp-h1">Campus Wi-Fi</h1><p class="erp-subtitle">Sophos password reset &amp; saved vault</p></div>
           <a class="erp-btn erp-btn-primary erp-btn-sm" href="http://192.168.1.1:8090/" target="_blank" rel="noopener">LAN Login</a>
         </div>
         <div class="erp-card">
           <form data-erp-form="/wifi">
             <div class="erp-form-group"><label class="erp-label">Wi-Fi Username</label><input class="erp-input" type="text" name="username" value="${esc(uname)}" readonly></div>
-            <div class="erp-form-group"><label class="erp-label">New Password</label><input class="erp-input" type="password" name="password" value="${esc(val)}" data-bind-input="wifiDraft" data-zone-target="wifi-rules" required placeholder="Enter Sophos password"></div>
+            <div class="erp-form-group">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                <label class="erp-label" style="margin:0;">New Password</label>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <button class="erp-btn erp-btn-ghost erp-btn-sm" type="button" data-suggest-wifi-pw>Suggest Password</button>
+                  <button class="erp-btn erp-btn-ghost erp-btn-sm" type="button" data-toggle-state="wifiShowDraft">${showDraft ? 'Hide' : 'Show'}</button>
+                </div>
+              </div>
+              <input class="erp-input" type="${showDraft ? 'text' : 'password'}" name="password" value="${esc(val)}" data-bind-input="wifiDraft" data-zone-target="wifi-rules" required placeholder="Enter or suggest Sophos password">
+            </div>
             <button class="erp-btn erp-btn-primary erp-btn-block" type="submit">Reset Password</button>
           </form>
         </div>
+
+        <div class="erp-card" data-wifi-vault>
+          <div class="erp-card-header">
+            <div>
+              <h3 class="erp-card-title">Saved Wi-Fi Password</h3>
+              <p class="erp-card-subtitle">${saved ? `Protected by device security lock${updatedLabel ? ` · Updated ${esc(updatedLabel)}` : ''}` : 'Update your password above to save it securely here'}</p>
+            </div>
+            ${unlocked ? `<button class="erp-btn erp-btn-ghost erp-btn-sm" type="button" data-lock-wifi-vault>Lock</button>` : ''}
+          </div>
+          ${!saved ? `
+            <p style="margin:0;font-size:12.5px;color:var(--text-muted);">No updated Wi-Fi password saved yet. After resetting your password, it will be stored here behind fingerprint/device lock with QR sharing.</p>
+          ` : (!unlocked ? `
+            <button class="erp-btn erp-btn-primary erp-btn-block" type="button" data-unlock-wifi-vault>View Current Password</button>
+          ` : `
+            <div class="erp-wifi-pw-box">
+              <div class="erp-wifi-pw-row">
+                <div>
+                  <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.4px;">Wi-Fi ID</div>
+                  <div style="font-size:13.5px;font-weight:800;">${esc(savedUname)}</div>
+                </div>
+                <button class="erp-btn erp-btn-ghost erp-btn-sm" type="button" data-copy="${esc(savedUname)}">Copy ID</button>
+              </div>
+              <div class="erp-wifi-pw-row">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.4px;">Current Password</div>
+                  <div class="erp-wifi-pw-val" data-wifi-revealed-pw>${esc(saved.password)}</div>
+                </div>
+                <button class="erp-btn erp-btn-ghost erp-btn-sm" type="button" data-copy="${esc(saved.password)}">Copy</button>
+              </div>
+            </div>
+            <div class="erp-wifi-qr-grid">
+              <div class="erp-wifi-qr-card" data-wifi-qr="password">
+                <div class="erp-qr-box erp-wifi-qr-box">${pwQr}</div>
+                <div class="erp-wifi-qr-caption">Password QR</div>
+              </div>
+              <div class="erp-wifi-qr-card" data-wifi-qr="credentials">
+                <div class="erp-qr-box erp-wifi-qr-box">${idPwQr}</div>
+                <div class="erp-wifi-qr-caption">Username + Password QR</div>
+              </div>
+            </div>
+            <div class="erp-wifi-share-row">
+              <div>
+                <div style="font-size:13px;font-weight:700;">Share ID &amp; Password</div>
+                <div style="font-size:11.5px;color:var(--text-muted);">${shareWithId ? 'Includes Username (ID) and Password' : 'Password only (Username excluded)'}</div>
+              </div>
+              <button type="button" class="erp-toggle ${shareWithId ? 'on' : ''}" data-toggle-state="wifiShareWithId" aria-pressed="${shareWithId ? 'true' : 'false'}" aria-label="Toggle include Username ID when sharing"></button>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button class="erp-btn erp-btn-primary" style="flex:1;" type="button" data-share-wifi-creds>Share ${shareWithId ? 'ID &amp; Password' : 'Password'}</button>
+              <button class="erp-btn erp-btn-ghost" type="button" data-copy-wifi-creds>Copy</button>
+            </div>
+          `)}
+        </div>
+
         <div class="erp-card">
           <div class="erp-card-header"><h3 class="erp-card-title">Password Checklist</h3></div>
           <div class="erp-list" data-zone="wifi-rules">${Views.renderWifiRules(ctx)}</div>

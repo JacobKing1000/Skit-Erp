@@ -161,6 +161,7 @@ assert(dex3Buf.includes('GoogleTask'), 'classes3.dex contains GoogleTask');
 assert(dex3Buf.includes('setBarColors'), 'classes3.dex retains native setBarColors bridge method');
 assert(dex3Buf.includes('triggerHaptic'), 'classes3.dex contains native triggerHaptic bridge method');
 assert(dex3Buf.includes('setAppLockEnabled'), 'classes3.dex contains App Lock bridge methods');
+assert(dex3Buf.includes('requestSensitiveUnlock'), 'classes3.dex contains Wi-Fi sensitive biometric unlock bridge');
 assert(dex3Buf.includes('updateWidgetData'), 'classes3.dex contains Home-Screen Widget bridge');
 assert(dex3Buf.includes('WidgetHelper'), 'classes3.dex contains WidgetHelper');
 

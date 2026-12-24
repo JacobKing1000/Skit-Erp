@@ -1,7 +1,7 @@
 {
-  "versionCode": 19,
-  "versionName": "1.4.0",
+  "versionCode": 20,
+  "versionName": "1.4.1",
   "apkUrl": "https://raw.githubusercontent.com/JacobKing1000/Skit-Erp/main/SKIT-ERP-Plus.apk",
-  "notes": "Landscape scroll fix, haptics toggle, timetable/dashboard offline cache, 3 home-screen widgets, attendance drop alerts, and biometric App Lock",
+  "notes": "Campus Wi-Fi suggest password, fingerprint-locked current password viewer, Password and Username+Password QR codes, and share ID toggle",
   "publishedAt": "2026-12-24"
 }

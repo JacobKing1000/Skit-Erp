@@ -1995,6 +1995,16 @@
     return-void
 .end method
 
+.method public final requestSensitiveUnlock()V
+    .registers 2
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    iget-object v0, p0, Lin/ac/skit/erpplus/MainActivity$AndroidBridge;->this$0:Lin/ac/skit/erpplus/MainActivity;
+    invoke-virtual {v0}, Lin/ac/skit/erpplus/MainActivity;->promptSensitiveAuth()V
+    return-void
+.end method
+
 .method public final updateWidgetData(Ljava/lang/String;)V
     .registers 3
     .annotation runtime Landroid/webkit/JavascriptInterface;

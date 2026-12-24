@@ -78,8 +78,17 @@
     loading: {},
     ui: {
       menuFilter: '',
-      editTileSlot: 0
-    }
+      editTileSlot: 0,
+      wifiUnlocked: false,
+      wifiShareWithId: true,
+      wifiShowDraft: false
+    },
+    savedWifi: (() => {
+      try {
+        const s = JSON.parse(localStorage.getItem('skit_erp_wifi_saved') || 'null');
+        return s && s.password ? s : null;
+      } catch (_) { return null; }
+    })()
   };
 
   const darkMq = (typeof window !== 'undefined' && typeof window.matchMedia === 'function')
@@ -1044,6 +1053,10 @@
       routeId = 'dashboard';
     }
     if (!ERP.Views[routeId]) routeId = 'dashboard';
+    if (routeId !== 'wifi') {
+      State.ui.wifiUnlocked = false;
+      State.ui.wifiShowDraft = false;
+    }
     if (routeId === 'routine' && !preserveRoutineDay) {
       State.ui.routineDay = null;
     }
@@ -2123,6 +2136,7 @@
           attAlertsEnabled: State.attAlertsEnabled,
           attAlertThreshold: State.attAlertThreshold,
           appLockEnabled: State.appLockEnabled,
+          savedWifi: State.savedWifi,
           updateRepo: State.updateRepo,
           updateState: State.updateState
         })}
@@ -2232,7 +2246,7 @@
         closeModal();
         return render();
       }
-      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-download-latest],[data-share-app],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-toggle-haptics],[data-toggle-app-lock],[data-toggle-att-alerts],[data-set-att-threshold],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-person],[data-open-media],[data-media-zoom],[data-toggle-enlarge-modal],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-toggle-alert-min],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-clear-att-calc],[data-clear-att-sub],[data-toggle-calc],[data-check-network]');
+      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-download-latest],[data-share-app],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-toggle-haptics],[data-toggle-app-lock],[data-toggle-att-alerts],[data-set-att-threshold],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-person],[data-open-media],[data-media-zoom],[data-toggle-enlarge-modal],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-toggle-alert-min],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-clear-att-calc],[data-clear-att-sub],[data-toggle-calc],[data-check-network],[data-suggest-wifi-pw],[data-unlock-wifi-vault],[data-lock-wifi-vault],[data-share-wifi-creds],[data-copy-wifi-creds]');
       if (!t) return;
       triggerHaptic('tap');
 
@@ -2610,6 +2624,93 @@
         navigator.clipboard?.writeText(val).then(() => toast(`Copied: ${val}`)).catch(() => toast(val));
         return;
       }
+      if (t.hasAttribute('data-suggest-wifi-pw')) {
+        const pick = (pool) => {
+          if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+            const buf = new Uint32Array(1);
+            crypto.getRandomValues(buf);
+            return pool[buf[0] % pool.length];
+          }
+          return pool[Math.floor(Math.random() * pool.length)];
+        };
+        const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        const lower = 'abcdefghijkmnpqrstuvwxyz';
+        const digits = '23456789';
+        const symbols = '@$!%*?&';
+        const all = upper + lower + digits + symbols;
+        const chars = [
+          pick(upper), pick(upper),
+          pick(lower), pick(lower),
+          pick(digits), pick(digits),
+          pick(symbols), pick(symbols)
+        ];
+        while (chars.length < 12) chars.push(pick(all));
+        for (let i = chars.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [chars[i], chars[j]] = [chars[j], chars[i]];
+        }
+        State.ui.wifiDraft = chars.join('');
+        State.ui.wifiShowDraft = true;
+        triggerHaptic('tick');
+        toast('Strong Wi-Fi password suggested');
+        return render();
+      }
+      if (t.hasAttribute('data-unlock-wifi-vault')) {
+        if (!State.savedWifi || !State.savedWifi.password) return;
+        if (!root.SKITAndroid || typeof root.SKITAndroid.requestSensitiveUnlock !== 'function') {
+          toast('Device security lock is required to view saved Wi-Fi password');
+          return;
+        }
+        try {
+          if (typeof root.SKITAndroid.isDeviceLockSecure === 'function' && !root.SKITAndroid.isDeviceLockSecure()) {
+            toast('Set a fingerprint, face unlock, or screen lock in Android Settings first');
+            return;
+          }
+        } catch (_) {}
+        root.__SKIT_SENSITIVE_AUTH_CB__ = (ok) => {
+          try { delete root.__SKIT_SENSITIVE_AUTH_CB__; } catch (_) { root.__SKIT_SENSITIVE_AUTH_CB__ = null; }
+          if (ok) {
+            State.ui.wifiUnlocked = true;
+            triggerHaptic('tap');
+            toast('Wi-Fi password unlocked');
+          } else {
+            toast('Authentication cancelled');
+          }
+          render();
+        };
+        try {
+          root.SKITAndroid.requestSensitiveUnlock();
+        } catch (_) {
+          toast('Unable to launch device lock');
+        }
+        return;
+      }
+      if (t.hasAttribute('data-lock-wifi-vault')) {
+        State.ui.wifiUnlocked = false;
+        return render();
+      }
+      if (t.hasAttribute('data-share-wifi-creds') || t.hasAttribute('data-copy-wifi-creds')) {
+        if (!State.ui.wifiUnlocked || !State.savedWifi || !State.savedWifi.password) return;
+        const prof = State.data.profile || { sections: [] };
+        const fallbackUname = (State.data.wifiUser || ((prof.sections && prof.sections[0] && prof.sections[0].items.find((i) => /username/i.test(i.label))) || {}).value || 'student').toLowerCase();
+        const uname = State.savedWifi.username || fallbackUname;
+        const pw = State.savedWifi.password;
+        const shareWithId = State.ui.wifiShareWithId !== false;
+        const text = shareWithId
+          ? `SKIT Campus Wi-Fi\nUsername: ${uname}\nPassword: ${pw}`
+          : `SKIT Campus Wi-Fi Password: ${pw}`;
+        if (t.hasAttribute('data-share-wifi-creds')) {
+          if (root.SKITAndroid && typeof root.SKITAndroid.shareText === 'function') {
+            try { root.SKITAndroid.shareText('SKIT Campus Wi-Fi', text); return; } catch (_) {}
+          }
+          if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+            navigator.share({ title: 'SKIT Campus Wi-Fi', text }).catch(() => {});
+            return;
+          }
+        }
+        navigator.clipboard?.writeText(text).then(() => toast(shareWithId ? 'Wi-Fi ID & Password copied!' : 'Wi-Fi Password copied!')).catch(() => toast(text));
+        return;
+      }
       if (t.hasAttribute('data-classic-toggle')) {
         sessionStorage.setItem('skit_erp_classic', '1');
         location.reload();
@@ -2837,12 +2938,20 @@
         if (np !== rp) return toast('New password and confirmation do not match.');
       }
 
+      const action = form.getAttribute('data-erp-form');
+      if (action === '/wifi') {
+        const pwVal = (form.querySelector('[name="password"]') || {}).value || '';
+        const rulesOk = pwVal.length >= 10 && /[a-z]/.test(pwVal) && /[A-Z]/.test(pwVal) && /[0-9]/.test(pwVal) && /[@$!%*?&]/.test(pwVal);
+        if (!rulesOk) {
+          return toast('Password must meet all 5 Sophos rules (10+ chars, upper, lower, number, @$!%*?&).');
+        }
+      }
+
       if (!State.isLive) {
         toast('Preview Mode: Form validated! Enable Live Mode on erp.skit.ac.in to submit.');
         return;
       }
 
-      const action = form.getAttribute('data-erp-form');
       const url = new URL(action, 'https://erp.skit.ac.in').href;
       try {
         const res = await fetch(url, {
@@ -2851,7 +2960,23 @@
           body: new FormData(form)
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        toast('Submitted successfully!');
+        if (action === '/wifi') {
+          const respHtml = await res.text().catch(() => '');
+          if (/class="[^"]*alert-danger[^"]*"|password\s*(update|change|reset)\s*failed/i.test(respHtml)) {
+            toast('Wi-Fi password reset failed on server.');
+            return;
+          }
+          const unameVal = ((form.querySelector('[name="username"]') || {}).value || '').trim();
+          const pwVal = (form.querySelector('[name="password"]') || {}).value || '';
+          State.savedWifi = { username: unameVal, password: pwVal, updatedAt: new Date().toISOString() };
+          try { localStorage.setItem('skit_erp_wifi_saved', JSON.stringify(State.savedWifi)); } catch (_) {}
+          State.ui.wifiDraft = '';
+          State.ui.wifiShowDraft = false;
+          State.ui.wifiUnlocked = false;
+          toast('Wi-Fi password updated & securely saved!');
+        } else {
+          toast('Submitted successfully!');
+        }
         loadRouteData(State.route, true);
       } catch (err) {
         toast(`Submission failed: ${err.message}`);
