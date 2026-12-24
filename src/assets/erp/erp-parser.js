@@ -337,7 +337,7 @@
             duration: durMatch ? durMatch[1] : '',
             subject: durMatch ? durMatch[2] : subjectRaw,
             room,
-            faculty: uTags[1] ? cleanText(uTags[1]) : ''
+            faculty: uTags.length > 1 ? Array.from(uTags).slice(1).map(cleanText).filter(Boolean).join(', ') : ''
           };
         });
         days.push({ day, slots });

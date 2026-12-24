@@ -1921,6 +1921,7 @@
           customWallpaper: State.customWallpaper,
           systemDark: isSystemDark(),
           deletedNotices: State.deletedNotices,
+          loading: State.loading,
           updateRepo: State.updateRepo,
           updateState: State.updateState
         })}

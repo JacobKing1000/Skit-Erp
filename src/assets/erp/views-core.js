@@ -23,11 +23,19 @@
 
   function fmtPct2(val) {
     const n = Number(val);
-    return Number.isFinite(n) ? n.toFixed(2) : '0.00';
+    if (!Number.isFinite(n)) return '0';
+    return String(Number(n.toFixed(2)));
+  }
+  function fmtInlinePct(str) {
+    return String(str == null ? '' : str).replace(/(\d+\.\d+)(\s*%)/g, (_, num, pct) => `${fmtPct2(parseFloat(num))}${pct}`);
   }
   function fmtAttCell(txt) {
-    const m = String(txt == null ? '' : txt).trim().match(/^(\d+\.\d{3,})(\s*%?)$/);
-    return m ? `${parseFloat(m[1]).toFixed(2)}${m[2]}` : String(txt == null ? '' : txt);
+    const raw = String(txt == null ? '' : txt).trim();
+    const mPct = raw.match(/^(\d+(?:\.\d+)?)(\s*%)$/);
+    if (mPct) return `${fmtPct2(parseFloat(mPct[1]))}${mPct[2]}`;
+    const mLong = raw.match(/^(\d+\.\d+)$/);
+    if (mLong) return fmtPct2(parseFloat(mLong[1]));
+    return String(txt == null ? '' : txt);
   }
 
   function todayWeekdayName() {
@@ -804,7 +812,7 @@
       : (aggMatch ? `${fmtPct2(aggPct)}%` : 'N/A');
     const heroSubText = calcResult && calcResult.summary.total > 0
       ? `${calcResult.summary.action.label} · Target ${calcResult.targetPct}%`
-      : `${targetPct}% target · ${esc(banner || 'Tap Calculate to compute classes needed or safe to bunk')}`;
+      : `${targetPct}% target · ${banner ? fmtInlinePct(banner) : 'Tap Calculate to compute classes needed or safe to bunk'}`;
 
     return `
       <section class="erp-navy-hero" style="padding-bottom:38px;">

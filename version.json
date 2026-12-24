@@ -1,7 +1,7 @@
 {
-  "versionCode": 17,
-  "versionName": "1.3.8",
+  "versionCode": 18,
+  "versionName": "1.3.9",
   "apkUrl": "https://raw.githubusercontent.com/JacobKing1000/Skit-Erp/main/SKIT-ERP-Plus.apk",
-  "notes": "Fix receipt/PDF preview visibility and add bottom-right Enlarge viewer for PDFs and images",
+  "notes": "Teachers loaded directly from student timetable, and strip trailing zeros like 100% on integer attendance",
   "publishedAt": "2026-12-24"
 }

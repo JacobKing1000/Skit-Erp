@@ -582,17 +582,33 @@
       .trim();
   }
 
-  function namesMatch(a, b) {
-    const na = normPersonName(a);
-    const nb = normPersonName(b);
-    if (!na || !nb) return false;
-    if (na === nb) return true;
-    const ta = na.split(' ');
-    const tb = nb.split(' ');
-    if (ta.length >= 2 && tb.length >= 2 && ta[ta.length - 1] === tb[tb.length - 1] && ta[0][0] === tb[0][0]) {
+  function findStrictDirectoryMatch(facName, collegePool) {
+    const nf = normPersonName(facName);
+    if (!nf) return null;
+    const exact = collegePool.filter((p) => normPersonName(p.name) === nf);
+    if (exact.length === 1) return exact[0];
+    if (exact.length > 1) return exact[0];
+
+    const fToks = nf.split(' ');
+    if (fToks.length < 2) return null;
+    const hasOrderedFullTokens = (shorter, longer) => {
+      let li = 0;
+      for (const tok of shorter) {
+        if (tok.length < 2) return false;
+        while (li < longer.length && longer[li] !== tok) li++;
+        if (li >= longer.length) return false;
+        li++;
+      }
       return true;
-    }
-    return (na.length >= 5 && nb.includes(na)) || (nb.length >= 5 && na.includes(nb));
+    };
+    const tokenHits = collegePool.filter((p) => {
+      const pToks = normPersonName(p.name).split(' ');
+      if (pToks.length < 2) return false;
+      return fToks.length <= pToks.length
+        ? hasOrderedFullTokens(fToks, pToks)
+        : hasOrderedFullTokens(pToks, fToks);
+    });
+    return tokenHits.length === 1 ? tokenHits[0] : null;
   }
 
   function getDirPool(dir) {
@@ -624,15 +640,20 @@
   function extractRoutineFacultyMap(routine) {
     const map = new Map();
     for (const day of (routine || [])) {
+      const dayShort = String(day.day || '').trim().slice(0, 3);
       for (const sl of (day.slots || [])) {
         const rawFac = String(sl.faculty || '').trim();
         if (!rawFac) continue;
-        const parts = rawFac.split(/[,/&]|(?:\band\b)/i).map((x) => x.trim()).filter(Boolean);
+        const parts = rawFac.split(/[,/&;]|\band\b/i).map((x) => x.trim()).filter(Boolean);
         for (const fac of parts) {
           const k = normPersonName(fac);
           if (!k) continue;
-          if (!map.has(k)) map.set(k, { raw: fac, subjects: new Set() });
-          if (sl.subject) map.get(k).subjects.add(String(sl.subject).trim());
+          if (!map.has(k)) map.set(k, { raw: fac, subjects: [], slots: [] });
+          const rec = map.get(k);
+          const sub = String(sl.subject || '').trim();
+          if (sub && !rec.subjects.includes(sub)) rec.subjects.push(sub);
+          const slotLabel = [dayShort, sl.time, sl.room ? `(${sl.room})` : ''].filter(Boolean).join(' ');
+          if (slotLabel && !rec.slots.includes(slotLabel)) rec.slots.push(slotLabel);
         }
       }
     }
@@ -644,49 +665,36 @@
     if (isStaff) return collegePool;
 
     const facMap = extractRoutineFacultyMap(ctx.data && ctx.data.routine);
-    if (!facMap.size) {
-      return getDirPool(ctx.data && ctx.data.teacher);
-    }
+    if (!facMap.size) return [];
 
-    const matched = [];
-    const matchedKeys = new Set();
-    for (const p of collegePool) {
-      const subjects = [];
-      for (const [k, info] of facMap.entries()) {
-        if (namesMatch(p.name, info.raw)) {
-          matchedKeys.add(k);
-          for (const sub of info.subjects) {
-            if (!subjects.includes(sub)) subjects.push(sub);
-          }
-        }
-      }
-      if (subjects.length || matchedKeys.has(normPersonName(p.name))) {
-        const subLine = subjects.join(', ');
-        const baseDetails = Array.isArray(p.details) ? p.details.slice() : [];
-        if (subLine && !baseDetails.some((d) => d.label === 'Classes & Labs')) {
-          baseDetails.unshift({ label: 'Classes & Labs', value: subLine, href: '' });
-        }
-        matched.push({ ...p, assignedSubjects: subLine, details: baseDetails });
-      }
-    }
+    const out = [];
+    for (const info of facMap.values()) {
+      const dirMatch = findStrictDirectoryMatch(info.raw, collegePool);
+      const subLine = info.subjects.join(', ');
+      const schedLine = info.slots.slice(0, 6).join(' · ');
+      const baseDetails = dirMatch && Array.isArray(dirMatch.details)
+        ? dirMatch.details.filter((d) => !/^name$/i.test(d.label) && !/^classes & labs$/i.test(d.label))
+        : [];
+      const details = [];
+      if (subLine) details.push({ label: 'Classes & Labs', value: subLine, href: '' });
+      if (schedLine) details.push({ label: 'Timetable Slots', value: schedLine, href: '' });
+      for (const d of baseDetails) details.push(d);
 
-    if (matched.length) return matched;
-    if (!collegePool.length) {
-      return Array.from(facMap.values()).map((info) => {
-        const subLine = Array.from(info.subjects).join(', ');
-        return {
-          id: '',
-          name: info.raw,
-          department: '',
-          role: 'Current Session Faculty',
-          assignedSubjects: subLine,
-          avatarUrl: '',
-          fullImageUrl: '',
-          details: subLine ? [{ label: 'Classes & Labs', value: subLine, href: '' }] : []
-        };
+      out.push({
+        id: (dirMatch && dirMatch.id) || '',
+        name: (dirMatch && dirMatch.name) || info.raw,
+        department: (dirMatch && dirMatch.department) || '',
+        role: (dirMatch && dirMatch.role) || 'Timetable Faculty',
+        email: (dirMatch && dirMatch.email) || '',
+        phone: (dirMatch && dirMatch.phone) || '',
+        avatarUrl: (dirMatch && (dirMatch.avatarUrl || dirMatch.fullImageUrl)) || '',
+        fullImageUrl: (dirMatch && (dirMatch.fullImageUrl || dirMatch.avatarUrl)) || '',
+        profileHref: (dirMatch && dirMatch.profileHref) || '',
+        assignedSubjects: subLine,
+        details
       });
     }
-    return getDirPool(ctx.data && ctx.data.teacher);
+    return out;
   }
 
   Views.getDirectoryEntries = getDirectoryEntries;
@@ -695,6 +703,16 @@
     const dirType = isStaff ? 'staff' : 'teacher';
     const q = (ctx.ui.dirQ || '').toLowerCase();
     const list = getDirectoryEntries(ctx, isStaff);
+    const isRoutineLoading = !isStaff && ctx.loading && ctx.loading.routine;
+    if (!isStaff && !list.length) {
+      return `
+        <div class="erp-card erp-empty">
+          <div style="font-weight:700;margin-bottom:6px;">${isRoutineLoading ? 'Loading your timetable teachers...' : 'No timetable teachers synced yet'}</div>
+          <div class="erp-subtitle" style="margin-bottom:10px;">${isRoutineLoading ? 'Matching your individual classes and labs.' : 'Sync your Time Table so your current class & lab teachers appear here.'}</div>
+          ${!isRoutineLoading ? `<button class="erp-btn erp-btn-primary erp-btn-sm" type="button" data-refresh-route="routine">${ERP.icon('refresh', 14)} Sync Time Table</button>` : ''}
+        </div>
+      `;
+    }
     const indexed = list.map((p, idx) => ({ p, idx }));
     const filtered = indexed.filter(({ p }) => !q || `${p.name} ${p.department} ${p.role} ${p.assignedSubjects || ''} ${p.email || ''} ${p.phone || ''}`.toLowerCase().includes(q));
     return `
@@ -708,7 +726,7 @@
             </div>
             <span class="erp-row-chev">${ERP.icon('chevronRight', 16)}</span>
           </div>
-        `).join('') || `<div class="erp-card erp-empty">No matching ${isStaff ? 'college staff or teachers' : 'current session teachers'} found.</div>`}
+        `).join('') || `<div class="erp-card erp-empty">No matching ${isStaff ? 'college staff or teachers' : 'timetable teachers'} found.</div>`}
       </div>
       ${filtered.length > 120 ? `<p class="erp-subtitle" style="text-align:center;margin-top:8px;">Showing 120 of ${filtered.length}</p>` : ''}
     `;

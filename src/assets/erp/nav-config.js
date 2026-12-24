@@ -376,8 +376,8 @@
   ERP.WALLPAPERS = ERP.ANIME_STYLES;
 
   ERP.APP_UPDATE = {
-    versionCode: 17,
-    versionName: '1.3.8',
+    versionCode: 18,
+    versionName: '1.3.9',
     defaultRepo: 'JacobKing1000/Skit-Erp',
     branch: 'main'
   };
