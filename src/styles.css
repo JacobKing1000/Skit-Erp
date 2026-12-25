@@ -2707,11 +2707,10 @@ html, body {
 }
 
 /* =========================================================
-   ANIME STUDIO COLLECTION — 4 DISTINCT LUXURY UI PARADIGMS
-   1. Swords  -> Crimson Lacquer & Damascus Atelier
-   2. Cars    -> Apex Carbon Motorsport Cockpit
-   3. Mecha   -> Aegis Orbital Aerospace HUD
-   4. Ninja   -> Kage Obsidian Stealth Minimal
+   ANIME STUDIO COLLECTION — 3 DISTINCT INTERACTIVE WORLDS
+   1. RPG    -> Arcane Quest · Playable Dungeon & Guild HUD
+   2. Space  -> Starfighter  · Orbital Bridge & Arcade Shooter
+   3. Manga  -> Ink & Tone   · Monochrome Papered Comic Spread
    ========================================================= */
 
 /* Shared structural wallpaper & transition baseline */
@@ -2798,26 +2797,26 @@ html, body {
 }
 
 /* ---------------------------------------------------------
-   1. SWORDS — SOLO LEVELING [ SYSTEM ] AWAKENED HOLO UI
+   1. RPG — ARCANE QUEST PLAYABLE DUNGEON & GUILD UI
    --------------------------------------------------------- */
 [data-palette="anime"],
-[data-palette="anime"][data-anime-style="swords"] {
+[data-palette="anime"][data-anime-style="rpg"] {
   --studio-bg: #05060e;
-  --navy: rgba(8, 12, 26, 0.78);
-  --navy-2: rgba(14, 20, 42, 0.84);
-  --navy-tile: rgba(56, 189, 248, 0.12);
+  --navy: rgba(8, 12, 26, 0.82);
+  --navy-2: rgba(14, 20, 42, 0.88);
+  --navy-tile: rgba(56, 189, 248, 0.14);
   --navy-border: rgba(56, 189, 248, 0.42);
   --electric: #0284c7;
-  --electric-hover: #0369a1;
+  --electric-hover: #6366f1;
   --electric-soft: rgba(56, 189, 248, 0.28);
   --primary: #0284c7;
-  --primary-hover: #0369a1;
+  --primary-hover: #4f46e5;
   --primary-soft: rgba(56, 189, 248, 0.24);
-  --accent: #818cf8;
+  --accent: #a855f7;
   --bg: transparent;
   --bg-elev: rgba(244, 248, 255, 0.92);
   --bg-soft: rgba(235, 243, 255, 0.86);
-  --bg-muted: rgba(219, 234, 254, 0.76);
+  --bg-muted: rgba(219, 234, 254, 0.78);
   --border: rgba(56, 189, 248, 0.34);
   --text: #0b132b;
   --text-muted: #334155;
@@ -2825,1219 +2824,587 @@ html, body {
   --shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.12);
 }
 [data-theme="dark"][data-palette="anime"],
-[data-theme="dark"][data-palette="anime"][data-anime-style="swords"] {
+[data-theme="dark"][data-palette="anime"][data-anime-style="rpg"] {
   --studio-bg: #04050c;
-  --navy: rgba(7, 10, 24, 0.82);
-  --navy-2: rgba(12, 16, 36, 0.88);
+  --navy: rgba(7, 10, 24, 0.84);
+  --navy-2: rgba(12, 16, 36, 0.9);
   --electric: #38bdf8;
-  --electric-hover: #6366f1;
+  --electric-hover: #818cf8;
   --electric-soft: rgba(56, 189, 248, 0.32);
   --primary: #38bdf8;
   --primary-soft: rgba(56, 189, 248, 0.28);
-  --accent: #a78bfa;
-  --bg-elev: rgba(9, 13, 28, 0.88);
-  --bg-soft: rgba(13, 18, 38, 0.84);
-  --bg-muted: rgba(24, 30, 60, 0.78);
+  --accent: #a855f7;
+  --bg-elev: rgba(9, 13, 28, 0.9);
+  --bg-soft: rgba(13, 18, 38, 0.86);
+  --bg-muted: rgba(24, 30, 60, 0.8);
   --border: rgba(56, 189, 248, 0.44);
   --text: #f0f9ff;
   --text-muted: #bae6fd;
   --text-subtle: #94a3b8;
   --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.56), 0 0 18px rgba(56, 189, 248, 0.16);
 }
-[data-palette="anime"][data-anime-style="swords"] .erp-topbar {
-  background: linear-gradient(180deg, rgba(5, 7, 16, 0.94), rgba(5, 7, 16, 0.72));
+[data-palette="anime"][data-anime-style="rpg"] .erp-topbar {
+  background: linear-gradient(180deg, rgba(5, 7, 16, 0.94), rgba(5, 7, 16, 0.74));
   backdrop-filter: blur(8px);
   border-bottom: 1px solid rgba(56, 189, 248, 0.35);
 }
-[data-palette="anime"][data-anime-style="swords"] .erp-sheet {
-  background: rgba(240, 247, 255, 0.52);
+[data-palette="anime"][data-anime-style="rpg"] .erp-sheet {
+  background: rgba(240, 247, 255, 0.54);
   border-radius: 18px 18px 0 0 !important;
   border-top: 1px solid rgba(56, 189, 248, 0.38);
   box-shadow: none;
 }
-[data-theme="dark"][data-palette="anime"][data-anime-style="swords"] .erp-sheet {
-  background: rgba(6, 10, 22, 0.42);
+[data-theme="dark"][data-palette="anime"][data-anime-style="rpg"] .erp-sheet {
+  background: rgba(6, 10, 22, 0.44);
   border-top: 1px solid rgba(56, 189, 248, 0.4);
-  box-shadow: none;
 }
-[data-palette="anime"][data-anime-style="swords"] .erp-btn,
-[data-palette="anime"][data-anime-style="swords"] .erp-tab {
-  border-radius: 10px;
-}
-/* Floating Holographic Island Capsule Dock + Center Raised Diamond [ Skills ] Orb */
-[data-palette="anime"][data-anime-style="swords"] .erp-bottomnav.is-dock-swords {
+[data-palette="anime"][data-anime-style="rpg"] .erp-bottomnav.is-dock-rpg {
   margin: 0 12px calc(10px + env(safe-area-inset-bottom, 0px));
   height: 60px;
   border-radius: 18px;
-  background: rgba(8, 12, 26, 0.92);
+  background: rgba(8, 12, 26, 0.94);
   backdrop-filter: blur(8px);
   border: 1px solid rgba(56, 189, 248, 0.45);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(56, 189, 248, 0.22);
   overflow: visible;
 }
-[data-palette="anime"][data-anime-style="swords"] .erp-bottomnav .erp-bottom-btn {
-  color: #94a3b8;
-}
-[data-palette="anime"][data-anime-style="swords"] .erp-bottomnav .erp-bottom-btn.active {
-  color: #38bdf8;
-}
-[data-palette="anime"][data-anime-style="swords"] .erp-bottomnav.is-dock-swords .erp-dock-apps .erp-bottom-icon {
+[data-palette="anime"][data-anime-style="rpg"] .erp-bottomnav .erp-bottom-btn { color: #94a3b8; }
+[data-palette="anime"][data-anime-style="rpg"] .erp-bottomnav .erp-bottom-btn.active { color: #38bdf8; }
+[data-palette="anime"][data-anime-style="rpg"] .erp-bottomnav.is-dock-rpg .erp-dock-apps .erp-bottom-icon {
   width: 44px;
   height: 44px;
   margin-top: -16px;
   border-radius: 14px;
   transform: rotate(45deg);
-  background: linear-gradient(135deg, #0284c7, #6366f1);
+  background: linear-gradient(135deg, #0284c7, #7c3aed);
   color: #ffffff;
   border: 1.5px solid #bae6fd;
   box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
 }
-[data-palette="anime"][data-anime-style="swords"] .erp-bottomnav.is-dock-swords .erp-dock-apps .erp-bottom-icon svg {
+[data-palette="anime"][data-anime-style="rpg"] .erp-bottomnav.is-dock-rpg .erp-dock-apps .erp-bottom-icon svg {
   transform: rotate(-45deg);
 }
-
-/* Custom Swords [ SYSTEM ] Dashboard Components */
-.erp-sys-stage {
-  padding: 10px 14px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.erp-sys-window {
-  border-radius: 14px;
-  background: rgba(7, 11, 24, 0.88);
+/* RPG Dashboard & Playable Arena */
+.erp-rpg-stage { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+.erp-rpg-banner {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
   border: 1px solid rgba(56, 189, 248, 0.48);
-  box-shadow: inset 0 0 22px rgba(56, 189, 248, 0.14), 0 8px 24px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-  color: #f0f9ff;
-}
-.erp-sys-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  background: rgba(56, 189, 248, 0.12);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.28);
-  color: #7dd3fc;
-}
-.erp-sys-bang {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  border: 1px solid #38bdf8;
-  display: grid;
-  place-items: center;
-  color: #ffffff;
-  font-size: 10px;
-}
-.erp-sys-lvl {
-  margin-left: auto;
-  color: #a78bfa;
-}
-.erp-sys-body {
-  display: grid;
-  grid-template-columns: 1fr 94px;
-  gap: 10px;
+  background: #070a18;
   padding: 12px;
-  align-items: center;
+  color: #f8fafc;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 18px rgba(56, 189, 248, 0.16);
 }
-.erp-sys-player {
-  font-size: 17px;
-  font-weight: 900;
-  color: #ffffff;
-  letter-spacing: 0.01em;
+.erp-rpg-banner-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 42%; }
+.erp-rpg-banner-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6, 9, 22, 0.92) 0%, rgba(6, 9, 22, 0.65) 56%, rgba(6, 9, 22, 0.28) 100%); }
+.erp-rpg-head, .erp-rpg-hero-info { position: relative; z-index: 2; }
+.erp-rpg-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.erp-rpg-badge { font-size: 9.5px; font-weight: 900; letter-spacing: 0.1em; padding: 3px 8px; border-radius: 6px; background: rgba(56, 189, 248, 0.22); border: 1px solid #38bdf8; color: #e0f2fe; }
+.erp-rpg-gold { font-size: 10.5px; font-weight: 800; color: #facc15; padding: 2px 8px; border-radius: 6px; background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.36); }
+.erp-rpg-day { margin-left: auto; font-size: 10px; font-weight: 800; color: #c4b5fd; }
+.erp-rpg-player { font-size: 17px; font-weight: 900; color: #ffffff; }
+.erp-rpg-class { font-size: 11px; color: #93c5fd; margin: 2px 0 8px; }
+.erp-rpg-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 78%; }
+.erp-rpg-bar-row span { display: flex; justify-content: space-between; font-size: 9.5px; color: #cbd5e1; margin-bottom: 3px; }
+.erp-rpg-bar-row b { color: #38bdf8; }
+.erp-rpg-track { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.14); }
+.erp-rpg-fill { height: 100%; border-radius: 999px; transition: width 0.22s ease; }
+.erp-rpg-fill.is-hp { background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
+.erp-rpg-fill.is-mp { background: linear-gradient(90deg, #7c3aed, #a855f7); }
+.erp-rpg-fill.is-boss { background: linear-gradient(90deg, #dc2626, #f43f5e); }
+.erp-rpg-fill.is-hero { background: linear-gradient(90deg, #10b981, #34d399); }
+
+.erp-rpg-arena {
+  border-radius: 14px;
+  background: rgba(8, 11, 24, 0.92);
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  padding: 10px 12px;
+  color: #f8fafc;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
-.erp-sys-job {
+.erp-rpg-arena.is-hit { border-color: #f43f5e; box-shadow: 0 0 18px rgba(244, 63, 94, 0.35); }
+.erp-rpg-arena.is-win { border-color: #facc15; box-shadow: 0 0 20px rgba(250, 204, 21, 0.35); }
+.erp-rpg-arena.is-heal { border-color: #34d399; box-shadow: 0 0 18px rgba(52, 211, 153, 0.32); }
+.erp-rpg-arena-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; }
+.erp-rpg-floor { color: #38bdf8; }
+.erp-rpg-wins { color: #facc15; }
+.erp-rpg-battle-row { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: center; }
+.erp-rpg-boss-pic { width: 76px; height: 76px; border-radius: 12px; overflow: hidden; border: 1.5px solid rgba(168, 85, 247, 0.6); background: #04050c; }
+.erp-rpg-boss-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.erp-rpg-boss-name { font-size: 13.5px; font-weight: 900; color: #ffffff; margin-bottom: 4px; }
+.erp-rpg-hp-lbl { display: flex; justify-content: space-between; font-size: 9.5px; color: #cbd5e1; margin-bottom: 2px; }
+.erp-rpg-log { font-size: 11px; color: #bae6fd; margin: 8px 0; padding: 6px 8px; border-radius: 8px; background: rgba(56, 189, 248, 0.1); border-left: 3px solid #38bdf8; }
+.erp-rpg-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.erp-rpg-cmd {
+  border-radius: 9px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+  padding: 8px 6px;
   font-size: 11px;
-  color: #93c5fd;
-  margin: 2px 0 8px;
+  font-weight: 800;
+  cursor: pointer;
 }
-.erp-sys-hp-label {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10.5px;
-  color: #bae6fd;
-  margin-bottom: 4px;
-}
-.erp-sys-hp-track {
-  height: 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-  border: 1px solid rgba(56, 189, 248, 0.35);
-}
-.erp-sys-hp-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #0ea5e9, #38bdf8, #a855f7);
-  box-shadow: 0 0 10px #38bdf8;
-}
-.erp-sys-mini-stats {
-  display: flex;
-  gap: 12px;
-  margin-top: 8px;
-  font-size: 11px;
-  color: #cbd5e1;
-}
-.erp-sys-mini-stats b {
-  color: #38bdf8;
-}
-.erp-sys-char-frame {
-  width: 94px;
-  height: 118px;
+.erp-rpg-cmd.is-crit { border-color: rgba(168, 85, 247, 0.65); background: rgba(139, 92, 246, 0.24); color: #ede9fe; }
+.erp-rpg-cmd.is-heal { border-color: rgba(52, 211, 153, 0.55); background: rgba(16, 185, 129, 0.22); color: #d1fae5; grid-column: span 1; }
+.erp-rpg-cmd.is-win { grid-column: 1 / -1; border-color: #facc15; background: linear-gradient(135deg, #ca8a04, #eab308); color: #0b0d14; }
+.erp-rpg-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.erp-rpg-quest-box {
   border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(56, 189, 248, 0.55);
-  box-shadow: 0 0 16px rgba(56, 189, 248, 0.32);
-}
-.erp-sys-char-frame img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 15%;
-  display: block;
-}
-.erp-sys-split {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.erp-sys-quest-box {
-  border-radius: 12px;
-  padding: 10px 11px;
-  background: rgba(9, 13, 28, 0.86);
-  border: 1px solid rgba(129, 140, 248, 0.42);
+  padding: 9px 10px;
+  background: rgba(9, 13, 28, 0.88);
+  border: 1px solid rgba(129, 140, 248, 0.4);
   color: #f8fafc;
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   cursor: pointer;
 }
-.erp-sys-k { font-size: 9.5px; font-weight: 800; color: #38bdf8; letter-spacing: 0.08em; }
-.erp-sys-v { font-size: 12.5px; font-weight: 800; color: #ffffff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.erp-sys-s { font-size: 10.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.erp-sys-skill-rail {
-  display: flex;
-  gap: 7px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-}
-.erp-sys-skill-pill {
+.erp-rpg-qk { font-size: 9.5px; font-weight: 800; color: #38bdf8; }
+.erp-rpg-qv { font-size: 12px; font-weight: 800; color: #ffffff; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.erp-rpg-qs { font-size: 10px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.erp-rpg-skill-rail { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; }
+.erp-rpg-skill-pill {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: 5px;
+  padding: 7px 11px;
   border-radius: 999px;
-  background: rgba(9, 13, 28, 0.86);
+  background: rgba(9, 13, 28, 0.88);
   border: 1px solid rgba(56, 189, 248, 0.36);
   color: #e0f2fe;
   font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
 }
-.erp-sys-skill-pill.is-accent {
-  background: linear-gradient(135deg, #0284c7, #6366f1);
-  border-color: #7dd3fc;
-  color: #ffffff;
-}
-/* Swords Skill Orb Apps Menu */
-.erp-menu-skill-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.erp-app-tile.is-skill-orb {
-  border-radius: 16px;
-  background: rgba(9, 13, 28, 0.9);
-  border: 1px solid rgba(56, 189, 248, 0.32);
-  padding: 12px 6px;
-}
+.erp-rpg-skill-pill.is-accent { background: linear-gradient(135deg, #0284c7, #7c3aed); border-color: #7dd3fc; color: #ffffff; }
+.erp-menu-skill-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.erp-app-tile.is-skill-orb { border-radius: 16px; background: rgba(9, 13, 28, 0.9); border: 1px solid rgba(56, 189, 248, 0.34); padding: 12px 6px; }
 .erp-skill-orb-ring {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.24), rgba(99, 102, 241, 0.14));
-  border: 1.5px solid rgba(56, 189, 248, 0.58);
-  color: #bae6fd;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.24);
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.24), rgba(168, 85, 247, 0.16));
+  border: 1.5px solid rgba(56, 189, 248, 0.58); color: #bae6fd;
 }
 
 /* ---------------------------------------------------------
-   2. CARS — GT-R MIDNIGHT OBSIDIAN & CRIMSON HALO GLASS (Reference UI)
+   2. SPACE — STARFIGHTER ORBITAL COMMAND & PLAYABLE SHOOTER
    --------------------------------------------------------- */
-[data-palette="anime"][data-anime-style="cars"] {
-  --studio-bg: #07080d;
-  --navy: rgba(10, 11, 18, 0.78);
-  --navy-2: rgba(18, 20, 30, 0.84);
-  --navy-tile: rgba(255, 255, 255, 0.1);
-  --navy-border: rgba(239, 68, 68, 0.38);
-  --electric: #dc2626;
-  --electric-hover: #991b1b;
-  --electric-soft: rgba(220, 38, 38, 0.28);
-  --primary: #dc2626;
-  --primary-hover: #991b1b;
-  --primary-soft: rgba(220, 38, 38, 0.24);
-  --accent: #22c55e;
-  --bg: transparent;
-  --bg-elev: rgba(255, 255, 255, 0.9);
-  --bg-soft: rgba(241, 244, 248, 0.84);
-  --bg-muted: rgba(226, 232, 240, 0.74);
-  --border: rgba(220, 38, 38, 0.28);
-  --text: #0f172a;
-  --text-muted: #475569;
-  --text-subtle: #64748b;
-  --shadow-sm: 0 6px 18px rgba(15, 23, 42, 0.1);
-}
-[data-theme="dark"][data-palette="anime"][data-anime-style="cars"] {
-  --studio-bg: #05060a;
-  --navy: rgba(8, 10, 16, 0.82);
-  --navy-2: rgba(15, 17, 26, 0.88);
-  --electric: #ef4444;
-  --electric-hover: #b91c1c;
-  --electric-soft: rgba(239, 68, 68, 0.32);
-  --primary: #ef4444;
-  --primary-soft: rgba(239, 68, 68, 0.28);
-  --accent: #22c55e;
-  --bg-elev: rgba(11, 13, 21, 0.88);
-  --bg-soft: rgba(16, 18, 28, 0.84);
-  --bg-muted: rgba(26, 30, 44, 0.78);
-  --border: rgba(239, 68, 68, 0.38);
-  --text: #f8fafc;
-  --text-muted: #cbd5e1;
-  --text-subtle: #94a3b8;
-  --shadow-sm: 0 6px 22px rgba(0, 0, 0, 0.54), 0 0 14px rgba(239, 68, 68, 0.16);
-}
-[data-palette="anime"][data-anime-style="cars"] .erp-topbar {
-  background: linear-gradient(180deg, rgba(7, 8, 13, 0.92), rgba(7, 8, 13, 0.7));
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgba(239, 68, 68, 0.3);
-}
-[data-palette="anime"][data-anime-style="cars"] .erp-navy-metric {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-[data-palette="anime"][data-anime-style="cars"] .erp-sheet {
-  background: rgba(241, 244, 248, 0.5);
-  border-radius: 20px 20px 0 0 !important;
-  border-top: 1px solid rgba(220, 38, 38, 0.28);
-  box-shadow: none;
-}
-[data-theme="dark"][data-palette="anime"][data-anime-style="cars"] .erp-sheet {
-  background: rgba(7, 8, 14, 0.44);
-  border-top: 1px solid rgba(239, 68, 68, 0.36);
-  box-shadow: none;
-}
-[data-palette="anime"][data-anime-style="cars"] .erp-btn,
-[data-palette="anime"][data-anime-style="cars"] .erp-tab {
-  border-radius: 999px;
-}
-[data-palette="anime"][data-anime-style="cars"] .erp-bottomnav {
-  background: rgba(9, 11, 18, 0.94);
-  backdrop-filter: blur(8px);
-  border-top: 1px solid rgba(239, 68, 68, 0.42);
-  color: #cbd5e1;
-}
-[data-palette="anime"][data-anime-style="cars"] .erp-bottom-btn {
-  color: #94a3b8;
-}
-[data-palette="anime"][data-anime-style="cars"] .erp-bottom-btn.active {
-  color: #ef4444;
-}
-[data-palette="anime"][data-anime-style="cars"] .erp-bottom-btn.active .erp-bottom-icon {
-  border-radius: 12px;
-  border: 1px solid rgba(239, 68, 68, 0.55);
-  box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
-}
-
-/* Custom GT-R Cockpit Dashboard Components (Exact Reference Image Layout) */
-.erp-gtr-hero {
-  padding: 8px 14px 4px;
-}
-.erp-gtr-showcase {
-  position: relative;
-  height: 204px;
-  border-radius: 16px;
-  overflow: hidden;
-  padding: 12px 14px;
-  margin-bottom: 6px;
-  background: #07080d;
-  border: 1px solid rgba(239, 68, 68, 0.42);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 16px rgba(239, 68, 68, 0.18);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.erp-gtr-hero-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 62%;
-}
-.erp-gtr-hero-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(6, 7, 13, 0.18) 0%, rgba(6, 7, 13, 0.04) 42%, rgba(6, 7, 13, 0.86) 100%);
-}
-.erp-gtr-hero-top, .erp-gtr-hero-copy {
-  position: relative;
-  z-index: 2;
-}
-.erp-gtr-hero-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.erp-car-grill {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  color: #fecaca;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(220, 38, 38, 0.25);
-  border: 1px solid rgba(239, 68, 68, 0.45);
-}
-.erp-gtr-day-tag {
-  font-size: 10px;
-  font-weight: 800;
-  color: #e2e8f0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-}
-.erp-gtr-hello { font-size: 11px; color: #fca5a5; font-weight: 700; }
-.erp-gtr-metric { font-size: 19px; font-weight: 900; color: #ffffff; margin: 2px 0; line-height: 1.2; text-shadow: 0 2px 8px rgba(0,0,0,0.85); }
-.erp-gtr-sub { font-size: 11.5px; color: #cbd5e1; }
-.erp-gtr-notice-bar {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 11px 13px;
-  margin-bottom: 10px;
-  border-radius: 14px;
-  background: linear-gradient(175deg, rgba(255, 255, 255, 0.05), rgba(11, 13, 21, 0.88));
-  border: 1px solid rgba(239, 68, 68, 0.42);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
-  color: #ffffff;
-  text-align: left;
-  cursor: pointer;
-}
-.erp-gtr-notice-ico {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: rgba(220, 38, 38, 0.22);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  flex-shrink: 0;
-}
-.erp-gtr-notice-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.erp-gtr-notice-k { font-size: 11.5px; font-weight: 800; color: #ffffff; }
-.erp-gtr-notice-v { font-size: 11px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.erp-gtr-chev { color: #ef4444; flex-shrink: 0; }
-.erp-gtr-bento {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-  margin-bottom: 10px;
-}
-.erp-gtr-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 13px 6px;
-  border-radius: 14px;
-  background: linear-gradient(175deg, rgba(255, 255, 255, 0.05), rgba(11, 13, 21, 0.88));
-  border: 1px solid rgba(239, 68, 68, 0.34);
-  color: #f8fafc;
-  cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 6px 16px rgba(0, 0, 0, 0.4);
-}
-.erp-gtr-tile-ico { color: #ffffff; }
-.erp-gtr-tile-lbl { font-size: 11.5px; font-weight: 700; }
-.erp-gtr-att-card {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 13px;
-  margin-bottom: 12px;
-  border-radius: 14px;
-  background: linear-gradient(175deg, rgba(255, 255, 255, 0.05), rgba(11, 13, 21, 0.88));
-  border: 1px solid rgba(239, 68, 68, 0.38);
-  color: #ffffff;
-  text-align: left;
-  cursor: pointer;
-}
-.erp-gtr-att-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.erp-gtr-att-title { font-size: 13.5px; font-weight: 800; color: #ffffff; }
-.erp-gtr-att-meta { font-size: 11.5px; color: #94a3b8; }
-
-/* ---------------------------------------------------------
-   3. MECHA — GUNDAM / EVANGELION NERV TACTICAL HUD
-   --------------------------------------------------------- */
-[data-palette="anime"][data-anime-style="mecha"] {
-  --studio-bg: #040a14;
-  --navy: rgba(6, 15, 29, 0.8);
-  --navy-2: rgba(11, 29, 54, 0.86);
-  --navy-tile: rgba(56, 189, 248, 0.12);
-  --navy-border: rgba(56, 189, 248, 0.38);
+[data-palette="anime"][data-anime-style="space"] {
+  --studio-bg: #030712;
+  --navy: rgba(6, 14, 30, 0.82);
+  --navy-2: rgba(11, 24, 48, 0.88);
+  --navy-tile: rgba(34, 211, 238, 0.12);
+  --navy-border: rgba(34, 211, 238, 0.38);
   --electric: #0284c7;
   --electric-hover: #0369a1;
-  --electric-soft: rgba(2, 132, 199, 0.24);
+  --electric-soft: rgba(34, 211, 238, 0.24);
   --primary: #0284c7;
   --primary-hover: #0369a1;
-  --primary-soft: rgba(2, 132, 199, 0.22);
+  --primary-soft: rgba(34, 211, 238, 0.22);
   --accent: #f59e0b;
   --bg: transparent;
-  --bg-elev: rgba(244, 249, 255, 0.9);
-  --bg-soft: rgba(235, 243, 252, 0.84);
-  --bg-muted: rgba(219, 234, 254, 0.74);
+  --bg-elev: rgba(244, 250, 255, 0.92);
+  --bg-soft: rgba(235, 245, 254, 0.86);
+  --bg-muted: rgba(224, 242, 254, 0.76);
   --border: rgba(2, 132, 199, 0.3);
   --text: #0b1726;
   --text-muted: #334e68;
   --text-subtle: #627d98;
   --shadow-sm: 0 4px 16px rgba(6, 24, 44, 0.1);
 }
-[data-theme="dark"][data-palette="anime"][data-anime-style="mecha"] {
-  --studio-bg: #030711;
-  --navy: rgba(5, 12, 24, 0.84);
-  --navy-2: rgba(9, 24, 45, 0.9);
-  --electric: #38bdf8;
-  --electric-hover: #0284c7;
-  --electric-soft: rgba(56, 189, 248, 0.28);
-  --primary: #38bdf8;
-  --primary-soft: rgba(56, 189, 248, 0.26);
+[data-theme="dark"][data-palette="anime"][data-anime-style="space"] {
+  --studio-bg: #02050d;
+  --navy: rgba(5, 11, 24, 0.84);
+  --navy-2: rgba(9, 20, 42, 0.9);
+  --electric: #22d3ee;
+  --electric-hover: #0891b2;
+  --electric-soft: rgba(34, 211, 238, 0.28);
+  --primary: #22d3ee;
+  --primary-soft: rgba(34, 211, 238, 0.24);
   --accent: #f59e0b;
-  --bg-elev: rgba(8, 15, 28, 0.88);
-  --bg-soft: rgba(12, 22, 40, 0.84);
-  --bg-muted: rgba(18, 37, 64, 0.78);
-  --border: rgba(56, 189, 248, 0.38);
-  --text: #eff6ff;
-  --text-muted: #bae6fd;
-  --text-subtle: #7dd3fc;
-  --shadow-sm: 0 6px 22px rgba(0, 0, 0, 0.54), 0 0 14px rgba(56, 189, 248, 0.16);
+  --bg-elev: rgba(7, 14, 29, 0.9);
+  --bg-soft: rgba(11, 20, 38, 0.86);
+  --bg-muted: rgba(17, 32, 58, 0.8);
+  --border: rgba(34, 211, 238, 0.38);
+  --text: #ecfeff;
+  --text-muted: #a5f3fc;
+  --text-subtle: #67e8f9;
+  --shadow-sm: 0 6px 22px rgba(0, 0, 0, 0.54), 0 0 14px rgba(34, 211, 238, 0.16);
 }
-[data-palette="anime"][data-anime-style="mecha"] .erp-topbar {
-  background: linear-gradient(180deg, rgba(4, 11, 22, 0.92), rgba(4, 11, 22, 0.7));
+[data-palette="anime"][data-anime-style="space"] .erp-topbar {
+  background: linear-gradient(180deg, rgba(3, 8, 22, 0.94), rgba(3, 8, 22, 0.72));
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgba(56, 189, 248, 0.34);
+  border-bottom: 1px solid rgba(34, 211, 238, 0.35);
 }
-[data-palette="anime"][data-anime-style="mecha"] .erp-sheet {
-  background: rgba(237, 243, 248, 0.5);
-  border-radius: 6px 6px 0 0 !important;
-  border-top: 1px solid rgba(56, 189, 248, 0.36);
+[data-palette="anime"][data-anime-style="space"] .erp-sheet {
+  background: rgba(236, 246, 255, 0.52);
+  border-radius: 12px 12px 0 0 !important;
+  border-top: 1px solid rgba(34, 211, 238, 0.38);
   box-shadow: none;
 }
-[data-theme="dark"][data-palette="anime"][data-anime-style="mecha"] .erp-sheet {
-  background: rgba(4, 9, 18, 0.44);
-  border-top: 1px solid rgba(56, 189, 248, 0.4);
-  box-shadow: none;
+[data-theme="dark"][data-palette="anime"][data-anime-style="space"] .erp-sheet {
+  background: rgba(3, 8, 20, 0.46);
+  border-top: 1px solid rgba(34, 211, 238, 0.42);
 }
-[data-palette="anime"][data-anime-style="mecha"] .erp-card,
-[data-palette="anime"][data-anime-style="mecha"] .erp-list-item,
-[data-palette="anime"][data-anime-style="mecha"] .erp-modal {
-  border-radius: 6px;
-}
-[data-palette="anime"][data-anime-style="mecha"] .erp-btn,
-[data-palette="anime"][data-anime-style="mecha"] .erp-tab {
-  border-radius: 4px;
-}
-/* NERV Angular Targeting Dock */
-[data-palette="anime"][data-anime-style="mecha"] .erp-bottomnav.is-dock-mecha {
-  background: rgba(5, 11, 22, 0.94);
+[data-palette="anime"][data-anime-style="space"] .erp-bottomnav.is-dock-space {
+  background: rgba(4, 10, 24, 0.95);
   backdrop-filter: blur(8px);
-  border-top: 1.5px solid rgba(56, 189, 248, 0.42);
-  color: #bae6fd;
+  border-top: 1.5px solid rgba(34, 211, 238, 0.42);
+  color: #a5f3fc;
 }
-[data-palette="anime"][data-anime-style="mecha"] .erp-bottomnav .erp-bottom-btn {
-  color: #7dd3fc;
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
+[data-palette="anime"][data-anime-style="space"] .erp-bottomnav .erp-bottom-btn { color: #67e8f9; font-size: 9.5px; letter-spacing: 0.08em; }
+[data-palette="anime"][data-anime-style="space"] .erp-bottomnav .erp-bottom-btn.active { color: #22d3ee; }
+[data-palette="anime"][data-anime-style="space"] .erp-bottomnav.is-dock-space .erp-bottom-btn.active .erp-bottom-icon {
+  border-radius: 8px;
+  border: 1.5px solid #22d3ee;
+  background: rgba(34, 211, 238, 0.16);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
 }
-[data-palette="anime"][data-anime-style="mecha"] .erp-bottomnav .erp-bottom-btn.active {
-  color: #f59e0b;
-}
-[data-palette="anime"][data-anime-style="mecha"] .erp-bottomnav.is-dock-mecha .erp-bottom-btn.active .erp-bottom-icon {
-  border-radius: 4px;
-  border: 1.5px solid #38bdf8;
-  background: rgba(56, 189, 248, 0.16);
-  box-shadow: inset 0 0 8px rgba(56, 189, 248, 0.35), 0 0 10px rgba(245, 158, 11, 0.35);
-}
-
-/* Custom Mecha Gundam HUD Components */
-.erp-mecha-hud {
-  padding: 10px 14px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-.erp-mecha-hazard-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: 4px;
-  background: rgba(6, 14, 28, 0.9);
-  border: 1px solid rgba(245, 158, 11, 0.45);
-  border-left: 4px solid #f59e0b;
-}
-.erp-mecha-tag {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: #fbbf24;
-  flex-shrink: 0;
-}
-.erp-mecha-ticker {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-  border: none;
-  color: #e0f2fe;
-  font-size: 11px;
-  font-weight: 700;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  padding: 0;
-}
-.erp-mecha-split {
-  display: grid;
-  grid-template-columns: 1.18fr 1fr;
-  gap: 8px;
-}
-.erp-mecha-unit-card {
+/* Space Bridge & Playable Arcade Canvas */
+.erp-space-bridge { padding: 10px 14px 10px; display: flex; flex-direction: column; gap: 9px; }
+.erp-space-hero {
   position: relative;
-  min-height: 148px;
-  border-radius: 4px;
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  height: 158px;
+  border-radius: 14px;
   overflow: hidden;
-  background: #050d1a;
-  border: 1px solid rgba(56, 189, 248, 0.48);
-  padding: 0;
-  cursor: pointer;
-}
-.erp-mecha-unit-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 45%;
-}
-.erp-mecha-unit-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(4, 9, 18, 0.1) 30%, rgba(4, 9, 18, 0.92) 100%);
-}
-.erp-mecha-unit-hud {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
-  z-index: 2;
-  text-align: left;
-}
-.erp-mecha-mono {
-  display: block;
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: #38bdf8;
-}
-.erp-mecha-seg-bar {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 2.5px;
-  margin-top: 4px;
-}
-.erp-mecha-seg-bar i {
-  display: block;
-  height: 6px;
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 1px;
-}
-.erp-mecha-seg-bar i.is-on {
-  background: #38bdf8;
-  box-shadow: 0 0 6px #38bdf8;
-}
-.erp-mecha-right-col {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.erp-mecha-pod {
-  flex: 1;
-  border-radius: 4px;
-  background: rgba(7, 15, 28, 0.9);
-  border: 1px solid rgba(56, 189, 248, 0.36);
-  padding: 9px 10px;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  cursor: pointer;
-}
-.erp-mecha-pod-val { font-size: 12.5px; font-weight: 800; color: #ffffff; line-height: 1.2; }
-.erp-mecha-pod-sub { font-size: 10px; color: #94a3b8; }
-.erp-mecha-ops-deck {
-  display: grid;
-  grid-template-columns: 1.75fr 0.9fr 0.9fr;
-  gap: 8px;
-}
-.erp-mecha-op {
-  border-radius: 4px;
-  background: rgba(7, 16, 30, 0.9);
-  border: 1px solid rgba(56, 189, 248, 0.38);
-  color: #e0f2fe;
-  padding: 10px 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.erp-mecha-op.is-wide {
-  border-left: 3px solid #f59e0b;
-  justify-content: flex-start;
-  padding-left: 11px;
-}
-/* Mecha Sector Tactical Apps Console */
-.erp-menu-ops-wrap { display: flex; flex-direction: column; gap: 14px; }
-.erp-menu-ops-list { display: flex; flex-direction: column; gap: 6px; }
-.erp-app-tile.is-ops-row {
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 5px;
-  background: rgba(7, 15, 28, 0.92);
-  border: 1px solid rgba(56, 189, 248, 0.32);
-  text-align: left;
-}
-.erp-ops-code {
-  font-size: 10px;
-  font-weight: 800;
-  color: #f59e0b;
-  padding: 2px 6px;
-  border: 1px solid rgba(245, 158, 11, 0.45);
-  border-radius: 3px;
-}
-.erp-ops-name { flex: 1; font-size: 12.5px; font-weight: 700; color: #f0f9ff; }
-
-/* ---------------------------------------------------------
-   4. NINJA — TOKYO NOIR EDITORIAL SPLIT & RIGHT-EDGE SIDE RAIL
-   --------------------------------------------------------- */
-[data-palette="anime"][data-anime-style="ninja"] {
-  --studio-bg: #06080d;
-  --navy: rgba(10, 13, 20, 0.8);
-  --navy-2: rgba(18, 22, 34, 0.86);
-  --navy-tile: rgba(255, 255, 255, 0.09);
-  --navy-border: rgba(52, 211, 153, 0.32);
-  --electric: #059669;
-  --electric-hover: #047857;
-  --electric-soft: rgba(5, 150, 105, 0.24);
-  --primary: #059669;
-  --primary-hover: #047857;
-  --primary-soft: rgba(5, 150, 105, 0.22);
-  --accent: #818cf8;
-  --bg: transparent;
-  --bg-elev: rgba(250, 251, 252, 0.9);
-  --bg-soft: rgba(242, 244, 247, 0.84);
-  --bg-muted: rgba(226, 232, 240, 0.74);
-  --border: rgba(16, 185, 129, 0.28);
-  --text: #111827;
-  --text-muted: #4b5563;
-  --text-subtle: #6b7280;
-  --shadow-sm: 0 8px 24px rgba(15, 23, 42, 0.08);
-}
-[data-theme="dark"][data-palette="anime"][data-anime-style="ninja"] {
-  --studio-bg: #050609;
-  --navy: rgba(8, 10, 16, 0.84);
-  --navy-2: rgba(14, 17, 26, 0.9);
-  --electric: #34d399;
-  --electric-hover: #059669;
-  --electric-soft: rgba(52, 211, 153, 0.28);
-  --primary: #34d399;
-  --primary-soft: rgba(52, 211, 153, 0.24);
-  --accent: #818cf8;
-  --bg-elev: rgba(10, 12, 19, 0.88);
-  --bg-soft: rgba(15, 18, 28, 0.84);
-  --bg-muted: rgba(24, 28, 42, 0.78);
-  --border: rgba(52, 211, 153, 0.34);
-  --text: #f3f4f6;
-  --text-muted: #cbd5e1;
-  --text-subtle: #94a3b8;
-  --shadow-sm: 0 8px 26px rgba(0, 0, 0, 0.54), 0 0 14px rgba(52, 211, 153, 0.14);
-}
-[data-palette="anime"][data-anime-style="ninja"] .erp-topbar {
-  background: linear-gradient(180deg, rgba(7, 9, 14, 0.92), rgba(7, 9, 14, 0.7));
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgba(52, 211, 153, 0.26);
-}
-[data-palette="anime"][data-anime-style="ninja"] .erp-sheet {
-  background: rgba(243, 244, 247, 0.5);
-  border-radius: 20px 20px 0 0 !important;
-  border-top: 1px solid rgba(16, 185, 129, 0.3);
-  box-shadow: none;
-}
-[data-theme="dark"][data-palette="anime"][data-anime-style="ninja"] .erp-sheet {
-  background: rgba(6, 7, 12, 0.44);
-  border-top: 1px solid rgba(52, 211, 153, 0.34);
-  box-shadow: none;
-}
-[data-palette="anime"][data-anime-style="ninja"] .erp-btn,
-[data-palette="anime"][data-anime-style="ninja"] .erp-tab,
-[data-palette="anime"][data-anime-style="ninja"] .erp-pill {
-  border-radius: 999px;
-}
-/* Asymmetric Stealth Orb Dock + Elongated Menu Pill */
-[data-palette="anime"][data-anime-style="ninja"] .erp-bottomnav.is-dock-ninja {
-  margin: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
-  height: 58px;
-  padding: 0 8px;
-  gap: 6px;
-  background: rgba(9, 11, 17, 0.94);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(52, 211, 153, 0.34);
-  border-radius: 26px 10px 26px 10px;
-  color: #cbd5e1;
-}
-[data-palette="anime"][data-anime-style="ninja"] .erp-bottomnav.is-dock-ninja .erp-bottom-btn:not(.erp-dock-apps) span:last-child {
-  display: none;
-}
-[data-palette="anime"][data-anime-style="ninja"] .erp-bottomnav .erp-bottom-btn {
-  color: #94a3b8;
-}
-[data-palette="anime"][data-anime-style="ninja"] .erp-bottomnav .erp-bottom-btn.active {
-  color: #34d399;
-}
-[data-palette="anime"][data-anime-style="ninja"] .erp-bottomnav.is-dock-ninja .erp-dock-apps {
-  flex: 1.5;
-  flex-direction: row;
-  gap: 6px;
-  height: 40px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #059669, #10b981);
-  color: #04120c;
-  font-weight: 800;
-}
-[data-palette="anime"][data-anime-style="ninja"] .erp-bottomnav.is-dock-ninja .erp-dock-apps .erp-bottom-icon {
-  width: auto;
-  height: auto;
-  background: transparent;
-  color: #04120c;
-}
-/* Custom Tokyo Noir Split Hero & Right Side-Rail Drawer */
-.erp-noir-hero {
-  padding: 10px 14px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.erp-noir-split {
-  display: grid;
-  grid-template-columns: 1.25fr 0.95fr;
-  gap: 10px;
-  align-items: stretch;
-}
-.erp-noir-left {
-  border-left: 3px solid #34d399;
-  padding-left: 11px;
+  padding: 11px 13px;
+  background: #030712;
+  border: 1px solid rgba(34, 211, 238, 0.46);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 6px;
 }
-.erp-noir-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; color: #34d399; }
-.erp-noir-kpi-btn { background: transparent; border: none; padding: 0; text-align: left; cursor: pointer; display: flex; flex-direction: column; }
-.erp-noir-kpi { font-size: 30px; font-weight: 900; color: #ffffff; line-height: 1; text-shadow: 0 2px 12px rgba(0,0,0,0.85); }
-.erp-noir-kpi-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-.erp-noir-mini-card {
+.erp-space-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 45%; }
+.erp-space-hero-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(2, 6, 18, 0.9) 0%, rgba(2, 6, 18, 0.48) 54%, rgba(2, 6, 18, 0.16) 100%); }
+.erp-space-top, .erp-space-hero-copy { position: relative; z-index: 2; }
+.erp-space-top { display: flex; align-items: center; justify-content: space-between; }
+.erp-space-tag { font-size: 9px; font-weight: 900; letter-spacing: 0.12em; color: #22d3ee; padding: 3px 8px; border-radius: 4px; background: rgba(34, 211, 238, 0.16); border: 1px solid rgba(34, 211, 238, 0.4); }
+.erp-space-pill { font-size: 9.5px; font-weight: 800; color: #fde68a; background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.42); padding: 2px 8px; border-radius: 4px; }
+.erp-space-sub { font-size: 11px; color: #a5f3fc; font-weight: 700; }
+.erp-space-metric { margin: 2px 0; font-size: 18px; font-weight: 900; color: #ffffff; max-width: 72%; }
+.erp-space-meta { font-size: 11px; color: #cbd5e1; max-width: 75%; }
+
+.erp-space-arcade {
+  border-radius: 14px;
+  background: rgba(4, 10, 24, 0.94);
+  border: 1.5px solid rgba(34, 211, 238, 0.48);
+  padding: 9px 10px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(34, 211, 238, 0.12);
+}
+.erp-space-arcade-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.erp-space-mono { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #22d3ee; }
+.erp-space-mono b { color: #ffffff; }
+.erp-space-hi { font-size: 10.5px; font-weight: 900; color: #facc15; padding: 2px 7px; border-radius: 999px; background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.4); }
+.erp-space-canvas-wrap { border-radius: 10px; overflow: hidden; border: 1px solid rgba(34, 211, 238, 0.34); background: #030816; touch-action: none; }
+#erp-space-canvas { width: 100%; height: auto; display: block; }
+.erp-space-ctrl-bar { display: grid; grid-template-columns: 0.9fr 1fr 1.2fr 0.9fr; gap: 6px; margin-top: 7px; }
+.erp-space-ctrl {
+  border-radius: 8px;
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  background: rgba(34, 211, 238, 0.12);
+  color: #cffafe;
+  padding: 8px 4px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.erp-space-ctrl.is-fire { border-color: rgba(250, 204, 21, 0.55); background: rgba(250, 204, 21, 0.18); color: #fef08a; }
+.erp-space-ctrl.is-launch { border-color: #22d3ee; background: linear-gradient(135deg, #0284c7, #06b6d4); color: #ffffff; }
+.erp-space-ctrl.is-launch.is-on { background: linear-gradient(135deg, #be123c, #e11d48); border-color: #fda4af; }
+
+.erp-space-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.erp-space-pod {
   border-radius: 12px;
-  background: rgba(10, 13, 21, 0.86);
-  border: 1px solid rgba(52, 211, 153, 0.28);
-  padding: 8px 10px;
-  text-align: left;
+  background: rgba(6, 13, 28, 0.9);
+  border: 1px solid rgba(34, 211, 238, 0.34);
+  padding: 9px 10px;
   color: #f8fafc;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  cursor: pointer;
-}
-.erp-noir-mini-card b { font-size: 12px; }
-.erp-noir-mini-card span { font-size: 10.5px; color: #94a3b8; }
-.erp-noir-stat-row { display: flex; gap: 6px; flex-wrap: wrap; }
-.erp-noir-chip {
-  padding: 5px 9px;
-  border-radius: 999px;
-  background: rgba(10, 13, 21, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #cbd5e1;
-  font-size: 10.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.erp-noir-char-card {
-  position: relative;
-  border-radius: 20px;
-  overflow: hidden;
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  background: #06080d;
-  padding: 0;
-  min-height: 164px;
-  cursor: pointer;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.52), 0 0 16px rgba(52, 211, 153, 0.18);
-}
-.erp-noir-char-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 22%;
-  display: block;
-}
-.erp-noir-char-name {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: rgba(6, 8, 13, 0.82);
-  border: 1px solid rgba(52, 211, 153, 0.4);
-  color: #34d399;
-  font-size: 10.5px;
-  font-weight: 800;
-  text-align: center;
-}
-.erp-noir-pill-strip {
-  display: flex;
-  gap: 7px;
-  overflow-x: auto;
-  padding: 2px 0;
-}
-.erp-noir-pill {
-  flex-shrink: 0;
-  display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: rgba(10, 13, 21, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #e2e8f0;
-  font-size: 11.5px;
-  font-weight: 700;
+  gap: 9px;
+  text-align: left;
   cursor: pointer;
 }
-.erp-noir-pill.is-menu {
-  background: linear-gradient(135deg, #059669, #10b981);
-  border-color: #34d399;
-  color: #04120c;
+.erp-space-pod-ico { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; background: rgba(34, 211, 238, 0.14); border: 1px solid rgba(34, 211, 238, 0.4); color: #22d3ee; flex-shrink: 0; }
+.erp-space-pod-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.erp-space-pod-copy b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.erp-space-pod-copy small { font-size: 10px; color: #94a3b8; }
+.erp-space-deck { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 7px; }
+.erp-space-op {
+  border-radius: 8px; background: rgba(7, 15, 30, 0.9); border: 1px solid rgba(34, 211, 238, 0.36);
+  color: #cffafe; padding: 9px 6px; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;
+}
+.erp-space-op.is-star { background: linear-gradient(135deg, #0284c7, #22d3ee); color: #031525; border-color: #67e8f9; }
+.erp-menu-ops-wrap { display: flex; flex-direction: column; gap: 14px; }
+.erp-menu-ops-list { display: flex; flex-direction: column; gap: 6px; }
+.erp-app-tile.is-ops-row { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(7, 15, 28, 0.92); border: 1px solid rgba(34, 211, 238, 0.32); text-align: left; }
+.erp-ops-code { font-size: 10px; font-weight: 800; color: #f59e0b; padding: 2px 6px; border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 4px; }
+.erp-ops-name { flex: 1; font-size: 12.5px; font-weight: 700; color: #ecfeff; }
+
+/* ---------------------------------------------------------
+   3. MANGA — INK & HALFTONE PAPERED COMIC EDITION (FULL OVERHAUL)
+   --------------------------------------------------------- */
+[data-palette="anime"][data-anime-style="manga"] {
+  --studio-bg: #f7f3e8;
+  --navy: #111111;
+  --navy-2: #1f1f23;
+  --navy-tile: #ffffff;
+  --navy-border: #111111;
+  --electric: #111111;
+  --electric-hover: #27272a;
+  --electric-soft: rgba(17, 17, 17, 0.10);
+  --primary: #111111;
+  --primary-hover: #27272a;
+  --primary-soft: rgba(17, 17, 17, 0.10);
+  --accent: #dc2626;
+  --bg: #f7f3e8;
+  --bg-elev: #fffdf7;
+  --bg-soft: #efeadd;
+  --bg-muted: #e5dfd0;
+  --border: #111111;
+  --text: #111111;
+  --text-muted: #27272a;
+  --text-subtle: #52525b;
+  --shadow-sm: 3px 3px 0 #111111;
+  --shadow-md: 4px 4px 0 #111111;
+}
+[data-theme="dark"][data-palette="anime"][data-anime-style="manga"] {
+  --studio-bg: #0e0e11;
+  --navy: #0e0e11;
+  --navy-2: #1c1c21;
+  --electric: #f5f0e4;
+  --electric-hover: #e5dfd0;
+  --electric-soft: rgba(245, 240, 228, 0.16);
+  --primary: #f5f0e4;
+  --primary-hover: #e5dfd0;
+  --primary-soft: rgba(245, 240, 228, 0.16);
+  --accent: #ef4444;
+  --bg: #0e0e11;
+  --bg-elev: #16161a;
+  --bg-soft: #202026;
+  --bg-muted: #2a2a32;
+  --border: #f5f0e4;
+  --text: #faf7f0;
+  --text-muted: #e5e0d4;
+  --text-subtle: #a1a1aa;
+  --shadow-sm: 3px 3px 0 #f5f0e4;
+  --shadow-md: 4px 4px 0 #f5f0e4;
+}
+/* Papered Halftone Screentone Canvas across entire app when Manga active */
+[data-palette="anime"][data-anime-style="manga"] #skit-erp-plus-root {
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(17, 17, 17, 0.11) 1px, transparent 1px);
+  background-size: 7px 7px;
+}
+[data-theme="dark"][data-palette="anime"][data-anime-style="manga"] #skit-erp-plus-root {
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(245, 240, 228, 0.09) 1px, transparent 1px);
+  background-size: 7px 7px;
+}
+[data-palette="anime"][data-anime-style="manga"] .erp-topbar {
+  background: var(--bg-elev);
+  color: var(--text);
+  border-bottom: 2.5px solid var(--border);
+  backdrop-filter: none;
+}
+[data-palette="anime"][data-anime-style="manga"] .erp-top-title { color: var(--text); font-weight: 900; letter-spacing: -0.02em; text-transform: uppercase; }
+[data-palette="anime"][data-anime-style="manga"] .erp-icon-btn { background: var(--bg-soft); color: var(--text); border: 2px solid var(--border); border-radius: 3px; }
+[data-palette="anime"][data-anime-style="manga"] .erp-mode-pill { background: var(--bg-soft); color: var(--text); border: 2px solid var(--border); border-radius: 3px; }
+[data-palette="anime"][data-anime-style="manga"] .erp-sheet {
+  background: transparent;
+  border-radius: 0 !important;
+  border-top: none;
+  box-shadow: none;
+  padding: 6px 14px 20px;
+}
+[data-palette="anime"][data-anime-style="manga"] .erp-card,
+[data-palette="anime"][data-anime-style="manga"] .erp-list-item,
+[data-palette="anime"][data-anime-style="manga"] .erp-app-tile,
+[data-palette="anime"][data-anime-style="manga"] .erp-kv,
+[data-palette="anime"][data-anime-style="manga"] .erp-input,
+[data-palette="anime"][data-anime-style="manga"] .erp-btn,
+[data-palette="anime"][data-anime-style="manga"] .erp-pill {
+  border-radius: 3px;
+  border: 2px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+[data-palette="anime"][data-anime-style="manga"] .erp-btn-primary,
+[data-palette="anime"][data-anime-style="manga"] .erp-tab.active {
+  background: var(--text);
+  color: var(--bg);
+}
+[data-palette="anime"][data-anime-style="manga"] .erp-tabs {
+  background: var(--bg-soft);
+  border: 2px solid var(--border);
+  border-radius: 3px;
+  padding: 3px;
+}
+[data-palette="anime"][data-anime-style="manga"] .erp-tab { border-radius: 2px; border: none; box-shadow: none; color: var(--text); }
+[data-palette="anime"][data-anime-style="manga"] .erp-modal {
+  background: var(--bg);
+  border-top: 3px solid var(--border);
+  border-radius: 4px 4px 0 0;
+  box-shadow: none;
+}
+[data-palette="anime"][data-anime-style="manga"] .erp-bottomnav.is-dock-manga {
+  margin: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  height: 58px;
+  border-radius: 3px;
+  background: var(--bg-elev);
+  border: 2.5px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+[data-palette="anime"][data-anime-style="manga"] .erp-bottomnav .erp-bottom-btn { color: var(--text-subtle); font-weight: 800; }
+[data-palette="anime"][data-anime-style="manga"] .erp-bottomnav .erp-bottom-btn.active { color: var(--text); }
+[data-palette="anime"][data-anime-style="manga"] .erp-bottomnav .erp-bottom-btn.active .erp-bottom-icon {
+  background: var(--text);
+  color: var(--bg);
+  border-radius: 3px;
+  box-shadow: none;
 }
 
-/* Ninja Right-Edge Slide-In Side Drawer */
-.erp-modal-backdrop.is-side-rail {
-  align-items: stretch;
-  justify-content: flex-end;
+/* Manga Dashboard Comic Page Panels */
+.erp-manga-spread { padding: 8px 14px 4px; display: flex; flex-direction: column; gap: 9px; }
+.erp-manga-masthead {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 5px 10px; background: var(--text); color: var(--bg);
+  font-size: 10px; font-weight: 900; letter-spacing: 0.12em; border-radius: 2px;
 }
+.erp-manga-splash {
+  position: relative;
+  height: 176px;
+  border: 2.5px solid var(--border);
+  box-shadow: var(--shadow-md);
+  background: var(--bg-elev);
+  overflow: hidden;
+  border-radius: 3px;
+}
+.erp-manga-splash-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 25%;
+  filter: grayscale(100%) contrast(1.18);
+}
+[data-theme="dark"][data-palette="anime"][data-anime-style="manga"] .erp-manga-splash-img {
+  filter: grayscale(100%) invert(1) contrast(1.15);
+}
+.erp-manga-halftone {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, transparent 35%, rgba(17, 17, 17, 0.25) 100%);
+  pointer-events: none;
+}
+.erp-manga-sfx {
+  position: absolute; top: 8px; left: 10px; z-index: 2;
+  padding: 3px 8px; background: #dc2626; color: #ffffff;
+  border: 2px solid #111111; box-shadow: 2px 2px 0 #111111;
+  font-size: 11px; font-weight: 900; letter-spacing: 0.08em; transform: rotate(-4deg);
+}
+.erp-manga-bubble {
+  position: absolute; left: 10px; bottom: 10px; max-width: 72%; z-index: 2;
+  background: #fffdf7; color: #111111;
+  border: 2.5px solid #111111; box-shadow: 3px 3px 0 #111111;
+  border-radius: 14px 14px 14px 2px;
+  padding: 7px 11px; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.erp-manga-bubble b { font-size: 13px; font-weight: 900; line-height: 1.2; }
+.erp-manga-bubble span { font-size: 10.5px; font-weight: 700; color: #3f3f46; }
+.erp-manga-panels { display: grid; grid-template-columns: 0.92fr 1.15fr; gap: 9px; }
+.erp-manga-panel {
+  border: 2.5px solid var(--border); box-shadow: var(--shadow-sm); border-radius: 3px;
+  background: var(--bg-elev); color: var(--text); padding: 10px 11px; text-align: left;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 5px; cursor: pointer;
+}
+.erp-manga-panel-k { font-size: 9.5px; font-weight: 900; letter-spacing: 0.08em; display: flex; justify-content: space-between; align-items: center; }
+.erp-manga-stamp { padding: 1px 5px; border: 1.5px solid var(--border); font-size: 8.5px; font-weight: 900; }
+.erp-manga-stamp.is-alert { background: #dc2626; color: #ffffff; border-color: #111111; }
+.erp-manga-big { font-size: 26px; font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; }
+.erp-manga-hatch-bar { height: 8px; border: 1.5px solid var(--border); background: var(--bg-soft); }
+.erp-manga-hatch-bar i { display: block; height: 100%; background: repeating-linear-gradient(-45deg, var(--text), var(--text) 3px, transparent 3px, transparent 5px); }
+.erp-manga-quote { font-size: 12px; font-weight: 800; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.erp-manga-panel-s { font-size: 10px; color: var(--text-subtle); font-weight: 700; }
+.erp-manga-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.erp-manga-btn {
+  border: 2px solid var(--border); box-shadow: 2px 2px 0 var(--border); border-radius: 3px;
+  background: var(--bg-elev); color: var(--text); padding: 8px 4px;
+  font-size: 10.5px; font-weight: 900; display: inline-flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+}
+.erp-manga-btn.is-ink { background: var(--text); color: var(--bg); }
+
+/* Manga Right-Edge Chapter Directory Drawer */
+.erp-modal-backdrop.is-side-rail { align-items: stretch; justify-content: flex-end; }
 .erp-modal.is-side-rail {
-  width: min(86vw, 336px);
-  height: 100%;
-  max-height: 100dvh;
-  border-radius: 24px 0 0 24px;
-  border-left: 1.5px solid rgba(52, 211, 153, 0.42);
+  width: min(86vw, 336px); height: 100%; max-height: 100dvh;
+  border-radius: 4px 0 0 4px; border-left: 3px solid var(--border); border-top: none;
 }
-#skit-erp-plus-root.is-modal-anim .erp-modal.is-side-rail {
-  animation: erpNoirDrawerIn 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.1) both;
-}
-@keyframes erpNoirDrawerIn {
-  from { opacity: 0.2; transform: translate3d(100%, 0, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-.erp-menu-noir-list { display: flex; flex-direction: column; gap: 14px; }
-.erp-menu-noir-sec { display: flex; flex-direction: column; gap: 6px; }
-.erp-noir-cat { font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; color: #34d399; text-transform: uppercase; }
-.erp-app-tile.is-noir-row {
-  flex-direction: row;
-  justify-content: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(14, 17, 26, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  text-align: left;
-}
-.erp-noir-row-ico { color: #34d399; display: grid; place-items: center; }
-.erp-noir-row-title { flex: 1; font-size: 12.5px; font-weight: 700; color: #f8fafc; }
+#skit-erp-plus-root.is-modal-anim .erp-modal.is-side-rail { animation: erpNoirDrawerIn 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.1) both; }
+@keyframes erpNoirDrawerIn { from { opacity: 0.2; transform: translate3d(100%, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+.erp-menu-manga-list { display: flex; flex-direction: column; gap: 14px; }
+.erp-menu-manga-sec { display: flex; flex-direction: column; gap: 6px; }
+.erp-manga-cat { font-size: 10.5px; font-weight: 900; letter-spacing: 0.1em; color: var(--text); text-transform: uppercase; border-bottom: 2px solid var(--border); padding-bottom: 3px; }
+.erp-app-tile.is-manga-row { flex-direction: row; justify-content: flex-start; gap: 9px; padding: 9px 10px; border-radius: 3px; background: var(--bg-elev); border: 2px solid var(--border); box-shadow: 2px 2px 0 var(--border); text-align: left; }
+.erp-manga-ch-num { font-size: 9.5px; font-weight: 900; padding: 2px 5px; background: var(--text); color: var(--bg); }
+.erp-manga-row-ico { display: grid; place-items: center; color: var(--text); }
+.erp-manga-row-title { flex: 1; font-size: 12.5px; font-weight: 800; color: var(--text); }
 
 /* Shared Apps Menu Artwork Banner */
-.erp-menu-banner {
-  position: relative;
-  height: 78px;
-  border-radius: 14px;
-  overflow: hidden;
-  margin-bottom: 12px;
-  border: 1px solid var(--border);
-}
-.erp-menu-banner img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 24%;
-}
-.erp-menu-banner.is-cars img {
-  object-position: center 62%;
-}
-.erp-menu-banner-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(6, 8, 14, 0.9) 0%, rgba(6, 8, 14, 0.35) 65%, transparent 100%);
-}
-.erp-menu-banner-copy {
-  position: absolute;
-  left: 12px;
-  bottom: 10px;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-}
+.erp-menu-banner { position: relative; height: 78px; border-radius: 12px; overflow: hidden; margin-bottom: 12px; border: 1px solid var(--border); }
+.erp-menu-banner img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; }
+.erp-menu-banner-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6, 8, 14, 0.9) 0%, rgba(6, 8, 14, 0.35) 65%, transparent 100%); }
+.erp-menu-banner-copy { position: absolute; left: 12px; bottom: 10px; z-index: 2; display: flex; flex-direction: column; }
 .erp-menu-banner-copy b { font-size: 13.5px; font-weight: 900; color: #ffffff; }
 .erp-menu-banner-copy span { font-size: 10.5px; color: #cbd5e1; }
 
 /* ---------------------------------------------------------
-   GPU-COMPOSITED 60/120FPS SIGNATURE MOTION FX (clip-path & transform)
+   GPU-COMPOSITED 60/120FPS SIGNATURE MOTION FX
    --------------------------------------------------------- */
-.erp-anime-fx {
-  position: fixed;
-  inset: 0;
-  z-index: 110;
-  pointer-events: none;
-  overflow: hidden;
-  transform: translateZ(0);
-}
-
-/* SWORDS — Razor Blade Slash Gleam (GPU transform only) */
-.erp-anime-fx[data-fx="swords"] .fx-sw-slash {
-  position: absolute;
-  left: -25%;
-  width: 150%;
-  height: 5px;
-  background: linear-gradient(90deg, transparent 0%, #f43f5e 22%, #ffffff 50%, #fbbf24 78%, transparent 100%);
-  box-shadow: 0 0 14px #f43f5e;
-  will-change: transform, opacity;
-}
-.erp-anime-fx[data-fx="swords"] .s1 { top: 44%; animation: fxSlashDiag 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.15) forwards; }
-.erp-anime-fx[data-fx="swords"] .s2 { top: 51%; height: 2px; opacity: 0; animation: fxSlashCounter 0.34s 0.04s cubic-bezier(0.175, 0.885, 0.32, 1.15) forwards; }
-.erp-anime-fx[data-fx="swords"][data-variant="1"] .s1 { top: 36%; animation: fxSlashArch 0.32s ease-out forwards; }
-.erp-anime-fx[data-fx="swords"][data-variant="2"] .s1 { top: 32%; }
-.erp-anime-fx[data-fx="swords"][data-variant="2"] .s2 { top: 60%; }
-.erp-anime-fx[data-fx="swords"][data-variant="3"] .s1 { top: 48%; animation: fxSlashVert 0.32s ease-out forwards; }
-.erp-anime-fx .fx-sw-spark {
-  position: absolute;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #fef08a;
-  will-change: transform, opacity;
-}
-.erp-anime-fx[data-fx="swords"] .p1 { top: 44%; left: 46%; animation: fxSparkA 0.34s ease-out forwards; }
-.erp-anime-fx[data-fx="swords"] .p2 { top: 50%; left: 54%; background: #fda4af; animation: fxSparkB 0.34s ease-out forwards; }
-.erp-anime-fx[data-fx="swords"] .fx-sw-ring {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(251, 113, 133, 0.78);
-  will-change: transform, opacity;
-  animation: fxRingBurst 0.34s ease-out forwards;
-}
-
-/* CARS — Scarlet GT-R Wind-Tunnel Velocity Streaks */
-.erp-anime-fx .fx-car-streak {
-  position: absolute;
-  left: -30%;
-  width: 150%;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.7) 25%, #ef4444 58%, #ffffff 78%, transparent);
-  will-change: transform, opacity;
-}
-.erp-anime-fx[data-fx="cars"] .k1 { top: 26%; animation: fxAeroTrail 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-.erp-anime-fx[data-fx="cars"] .k2 { top: 52%; animation: fxAeroTrail 0.34s 0.04s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-.erp-anime-fx[data-fx="cars"] .k3 { top: 76%; animation: fxAeroTrail 0.34s 0.07s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-.erp-anime-fx .fx-car-sweep {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 35%, rgba(239, 68, 68, 0.14) 50%, transparent 65%);
-  will-change: transform, opacity;
-  animation: fxTelemetryWipe 0.34s ease-out forwards;
-}
-
-/* MECHA — Aerospace Orbital LIDAR Scan & Reticle */
-.erp-anime-fx .fx-mecha-scan {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, #38bdf8 30%, #ffffff 50%, #eab308 75%, transparent);
-  will-change: transform, opacity;
-  animation: fxHudScan 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-.erp-anime-fx[data-fx="mecha"] .fx-mecha-reticle {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 56px;
-  height: 56px;
-  margin: -28px 0 0 -28px;
-  border-radius: 50%;
-  border: 1.5px dashed rgba(56, 189, 248, 0.85);
-  will-change: transform, opacity;
-  animation: fxGundamLockSpin 0.35s ease-out forwards;
-}
-.erp-anime-fx[data-fx="mecha"] .fx-mecha-hex {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 96px;
-  height: 96px;
-  margin: -48px 0 0 -48px;
-  border-radius: 8px;
-  border: 1.5px solid rgba(56, 189, 248, 0.58);
-  will-change: transform, opacity;
-  animation: fxRingBurst 0.35s ease-out forwards;
-}
-.erp-anime-fx[data-fx="mecha"] .h2 { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-color: rgba(234, 179, 8, 0.65); animation-delay: 0.04s; }
-
-/* NINJA — Emerald Moonlight Eclipse Veil */
-.erp-anime-fx .fx-nin-veil {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 130px;
-  height: 130px;
-  margin: -65px 0 0 -65px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(52, 211, 153, 0.24), rgba(99, 102, 241, 0.1) 55%, transparent 72%);
-  will-change: transform, opacity;
-  animation: fxRingBurst 0.36s ease-out forwards;
-}
-.erp-anime-fx .fx-nin-streak {
-  position: absolute;
-  left: -20%;
-  width: 140%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #34d399, #818cf8, transparent);
-  will-change: transform, opacity;
-}
-.erp-anime-fx[data-fx="ninja"] .t1 { top: 38%; animation: fxAeroTrail 0.34s ease-out forwards; }
-.erp-anime-fx[data-fx="ninja"] .t2 { top: 60%; animation: fxAeroTrail 0.36s 0.04s ease-out forwards; }
-
-@keyframes fxSlashDiag {
-  0% { opacity: 0.95; transform: rotate(-18deg) translate3d(-28%, 0, 0) scaleX(0.15); }
-  55% { opacity: 1; transform: rotate(-18deg) translate3d(6%, 0, 0) scaleX(1.05); }
-  100% { opacity: 0; transform: rotate(-18deg) translate3d(48%, 0, 0) scaleX(0.5); }
-}
-@keyframes fxSlashCounter {
-  0% { opacity: 0.95; transform: rotate(18deg) translate3d(32%, 0, 0) scaleX(0.15); }
-  55% { opacity: 1; transform: rotate(18deg) translate3d(-6%, 0, 0) scaleX(1.05); }
-  100% { opacity: 0; transform: rotate(18deg) translate3d(-48%, 0, 0) scaleX(0.5); }
-}
-@keyframes fxSlashArch {
-  0% { opacity: 0.95; transform: rotate(-8deg) scaleX(0.2); }
-  55% { opacity: 1; transform: rotate(10deg) scaleX(1.05); }
-  100% { opacity: 0; transform: rotate(20deg) translate3d(0, -28px, 0) scaleX(0.6); }
-}
-@keyframes fxSlashVert {
-  0% { opacity: 0.95; transform: rotate(-76deg) translate3d(-35%, 0, 0) scaleX(0.2); }
-  55% { opacity: 1; transform: rotate(-76deg) translate3d(8%, 0, 0) scaleX(1.05); }
-  100% { opacity: 0; transform: rotate(-76deg) translate3d(45%, 0, 0) scaleX(0.5); }
-}
+.erp-anime-fx { position: fixed; inset: 0; z-index: 110; pointer-events: none; overflow: hidden; transform: translateZ(0); }
+.erp-anime-fx[data-fx="rpg"] .fx-sw-slash { position: absolute; left: -25%; width: 150%; height: 5px; background: linear-gradient(90deg, transparent 0%, #38bdf8 22%, #ffffff 50%, #a855f7 78%, transparent 100%); box-shadow: 0 0 14px #38bdf8; will-change: transform, opacity; }
+.erp-anime-fx[data-fx="rpg"] .s1 { top: 44%; animation: fxSlashDiag 0.32s cubic-bezier(0.175, 0.885, 0.32, 1.15) forwards; }
+.erp-anime-fx[data-fx="rpg"] .s2 { top: 51%; height: 2px; opacity: 0; animation: fxSlashCounter 0.34s 0.04s cubic-bezier(0.175, 0.885, 0.32, 1.15) forwards; }
+.erp-anime-fx .fx-sw-spark { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fde047; will-change: transform, opacity; }
+.erp-anime-fx[data-fx="rpg"] .p1 { top: 44%; left: 46%; animation: fxSparkA 0.34s ease-out forwards; }
+.erp-anime-fx[data-fx="rpg"] .p2 { top: 50%; left: 54%; background: #a855f7; animation: fxSparkB 0.34s ease-out forwards; }
+.erp-anime-fx[data-fx="rpg"] .fx-sw-ring { position: absolute; top: 50%; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; border: 1.5px solid rgba(56, 189, 248, 0.78); animation: fxRingBurst 0.34s ease-out forwards; }
+.erp-anime-fx .fx-mecha-scan { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, transparent, #22d3ee 30%, #ffffff 50%, #facc15 75%, transparent); animation: fxHudScan 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.erp-anime-fx[data-fx="space"] .fx-mecha-reticle { position: absolute; top: 50%; left: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; border: 1.5px dashed rgba(34, 211, 238, 0.85); animation: fxGundamLockSpin 0.35s ease-out forwards; }
+.erp-anime-fx[data-fx="space"] .fx-mecha-hex { position: absolute; top: 50%; left: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; border: 1.5px solid rgba(34, 211, 238, 0.58); animation: fxRingBurst 0.35s ease-out forwards; }
+.erp-anime-fx[data-fx="space"] .h2 { width: 64px; height: 64px; margin: -32px 0 0 -32px; border-color: rgba(250, 204, 21, 0.65); animation-delay: 0.04s; }
+.erp-anime-fx[data-fx="manga"] .fx-manga-speed { position: absolute; left: -25%; width: 150%; height: 4px; background: #111111; box-shadow: 0 0 0 1px #ffffff; will-change: transform, opacity; }
+.erp-anime-fx[data-fx="manga"] .s1 { top: 28%; animation: fxAeroTrail 0.28s ease-out forwards; }
+.erp-anime-fx[data-fx="manga"] .s2 { top: 52%; height: 6px; animation: fxAeroTrail 0.32s 0.03s ease-out forwards; }
+.erp-anime-fx[data-fx="manga"] .s3 { top: 74%; animation: fxAeroTrail 0.3s 0.05s ease-out forwards; }
+.erp-anime-fx[data-fx="manga"] .fx-manga-flash { position: absolute; inset: 0; border: 6px solid #111111; animation: fxRingBurst 0.3s ease-out forwards; }
+@keyframes fxSlashDiag { 0% { opacity: 0.95; transform: rotate(-18deg) translate3d(-28%, 0, 0) scaleX(0.15); } 55% { opacity: 1; transform: rotate(-18deg) translate3d(6%, 0, 0) scaleX(1.05); } 100% { opacity: 0; transform: rotate(-18deg) translate3d(48%, 0, 0) scaleX(0.5); } }
+@keyframes fxSlashCounter { 0% { opacity: 0.95; transform: rotate(18deg) translate3d(32%, 0, 0) scaleX(0.15); } 55% { opacity: 1; transform: rotate(18deg) translate3d(-6%, 0, 0) scaleX(1.05); } 100% { opacity: 0; transform: rotate(18deg) translate3d(-48%, 0, 0) scaleX(0.5); } }
 @keyframes fxSparkA { 0% { opacity: 1; transform: translate3d(0,0,0) scale(1); } 100% { opacity: 0; transform: translate3d(-50px,-40px,0) scale(0.2); } }
 @keyframes fxSparkB { 0% { opacity: 1; transform: translate3d(0,0,0) scale(1); } 100% { opacity: 0; transform: translate3d(55px,38px,0) scale(0.2); } }
 @keyframes fxRingBurst { 0% { opacity: 0.9; transform: scale3d(0.45,0.45,1); } 100% { opacity: 0; transform: scale3d(2.3,2.3,1); } }
-@keyframes fxAeroTrail {
-  0% { opacity: 0; transform: translate3d(-35%, 0, 0) scaleX(0.35); }
-  45% { opacity: 0.95; transform: translate3d(0%, 0, 0) scaleX(1); }
-  100% { opacity: 0; transform: translate3d(38%, 0, 0) scaleX(0.6); }
-}
-@keyframes fxTelemetryWipe {
-  0% { opacity: 0; transform: translate3d(-40%, 0, 0); }
-  40% { opacity: 1; }
-  100% { opacity: 0; transform: translate3d(45%, 0, 0); }
-}
-@keyframes fxHudScan {
-  0% { opacity: 0.9; transform: translate3d(0, 10vh, 0); }
-  80% { opacity: 0.85; transform: translate3d(0, 82vh, 0); }
-  100% { opacity: 0; transform: translate3d(0, 95vh, 0); }
-}
-@keyframes fxGundamLockSpin {
-  0% { opacity: 0.9; transform: scale3d(0.65,0.65,1) rotate(-45deg); }
-  55% { opacity: 1; transform: scale3d(1.1,1.1,1) rotate(12deg); }
-  100% { opacity: 0; transform: scale3d(1.3,1.3,1) rotate(45deg); }
-}
-@keyframes erpClipSlashIn {
-  0% { opacity: 0.2; transform: translate3d(-16px, 0, 0) scale3d(0.985, 0.985, 1); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
-}
-@keyframes erpApexGlide {
-  0% { opacity: 0.15; transform: translate3d(20px, 0, 0) scale3d(0.985, 0.985, 1); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
-}
-@keyframes erpOrbitalSnap {
-  0% { opacity: 0.15; transform: scale3d(0.96, 0.96, 1); }
-  100% { opacity: 1; transform: scale3d(1, 1, 1); }
-}
-@keyframes erpStealthFade {
-  0% { opacity: 0.1; transform: translate3d(0, 10px, 0) scale3d(0.985, 0.985, 1); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
-}
+@keyframes fxAeroTrail { 0% { opacity: 0; transform: translate3d(-35%, 0, 0) scaleX(0.35); } 45% { opacity: 0.95; transform: translate3d(0%, 0, 0) scaleX(1); } 100% { opacity: 0; transform: translate3d(38%, 0, 0) scaleX(0.6); } }
+@keyframes fxHudScan { 0% { opacity: 0.9; transform: translate3d(0, 10vh, 0); } 80% { opacity: 0.85; transform: translate3d(0, 82vh, 0); } 100% { opacity: 0; transform: translate3d(0, 95vh, 0); } }
+@keyframes fxGundamLockSpin { 0% { opacity: 0.9; transform: scale3d(0.65,0.65,1) rotate(-45deg); } 55% { opacity: 1; transform: scale3d(1.1,1.1,1) rotate(12deg); } 100% { opacity: 0; transform: scale3d(1.3,1.3,1) rotate(45deg); } }
+@keyframes erpClipSlashIn { 0% { opacity: 0.2; transform: translate3d(-16px, 0, 0) scale3d(0.985, 0.985, 1); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); } }
+@keyframes erpOrbitalSnap { 0% { opacity: 0.15; transform: scale3d(0.96, 0.96, 1); } 100% { opacity: 1; transform: scale3d(1, 1, 1); } }
+@keyframes erpStealthFade { 0% { opacity: 0.1; transform: translate3d(0, 8px, 0) scale3d(0.985, 0.985, 1); } 100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); } }
 
 [data-palette="anime"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-navy-hero,
-[data-palette="anime"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-sys-stage,
-[data-palette="anime"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-gtr-hero,
-[data-palette="anime"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-mecha-hud,
-[data-palette="anime"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-noir-hero,
+[data-palette="anime"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-rpg-stage,
+[data-palette="anime"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-space-bridge,
+[data-palette="anime"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-manga-spread,
 [data-palette="anime"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-sheet,
 [data-palette="anime"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-qr-screen {
   animation: erpClipSlashIn 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.15) both;
 }
-[data-palette="anime"][data-anime-style="cars"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-gtr-hero,
-[data-palette="anime"][data-anime-style="cars"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-sheet {
-  animation: erpApexGlide 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.18) both;
-}
-[data-palette="anime"][data-anime-style="mecha"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-mecha-hud,
-[data-palette="anime"][data-anime-style="mecha"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-sheet {
+[data-palette="anime"][data-anime-style="space"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-space-bridge,
+[data-palette="anime"][data-anime-style="space"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-sheet {
   animation: erpOrbitalSnap 0.23s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-[data-palette="anime"][data-anime-style="ninja"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-noir-hero,
-[data-palette="anime"][data-anime-style="ninja"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-sheet {
-  animation: erpStealthFade 0.26s cubic-bezier(0.175, 0.885, 0.32, 1.15) both;
+[data-palette="anime"][data-anime-style="manga"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-manga-spread,
+[data-palette="anime"][data-anime-style="manga"]#skit-erp-plus-root.is-route-anim .erp-main > .erp-sheet {
+  animation: erpStealthFade 0.22s ease-out both;
 }
 
 /* =========================================================
@@ -4593,65 +3960,36 @@ html, body {
   background: rgba(15, 23, 42, 0.24);
   color: #ffffff;
 }
-.erp-top-avatar[data-av-theme="swords"] {
+.erp-top-avatar[data-av-theme="rpg"] {
   background: radial-gradient(circle at 35% 30%, #1e1b4b, #05060e 84%);
   border: 1px solid rgba(56, 189, 248, 0.65);
   box-shadow: 0 4px 12px rgba(56, 189, 248, 0.32);
 }
-.erp-top-avatar[data-av-theme="cars"] {
-  background: radial-gradient(circle at 35% 30%, #2a0a10, #07080d 86%);
-  border: 1px solid rgba(239, 68, 68, 0.62);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+.erp-top-avatar[data-av-theme="space"] {
+  background: radial-gradient(circle at 35% 30%, #082038, #030712 86%);
+  border: 1px solid rgba(34, 211, 238, 0.58);
+  box-shadow: 0 4px 12px rgba(34, 211, 238, 0.28);
 }
-.erp-top-avatar[data-av-theme="mecha"] {
-  background: radial-gradient(circle at 35% 30%, #082038, #040912 86%);
-  border: 1px solid rgba(56, 189, 248, 0.55);
-  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
+.erp-top-avatar[data-av-theme="manga"] {
+  background: var(--bg-elev);
+  border: 2px solid var(--border);
+  color: var(--text);
+  box-shadow: 2px 2px 0 var(--border);
 }
-.erp-top-avatar[data-av-theme="ninja"] {
-  background: radial-gradient(circle at 35% 30%, #111827, #06070b 86%);
-  border: 1px solid rgba(52, 211, 153, 0.48);
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.24);
+.erp-top-avatar[data-av-theme="manga"] .erp-av-label {
+  color: var(--text);
 }
 
 #skit-erp-plus-root.is-minimal .erp-av-stage {
   display: none;
 }
 
-/* Awakened System Mana Crest pulse & orbit */
-.erp-av-sys-ring {
-  transform-origin: 18px 18px;
-  animation: erpAvSpinMedium 2.2s linear infinite;
-}
-.erp-av-sys-core {
-  transform-origin: 18px 18px;
-  animation: erpAvPulseScale 1.15s ease-in-out infinite alternate;
-}
-
-/* Cars Sport Chrono tachometer needle sweep */
-.erp-av-needle {
-  transform-origin: 18px 18px;
-  animation: erpAvTachNeedle 1.1s cubic-bezier(0.35, 0.9, 0.3, 1) infinite;
-}
-
-/* Mecha radar & LIDAR sweep */
-.erp-av-radar {
-  transform-origin: 18px 18px;
-  animation: erpAvSpinMedium 2.4s linear infinite;
-}
-.erp-av-visor {
-  animation: erpAvLidar 1.2s ease-in-out infinite alternate;
-}
-
-/* Ninja precision rotor & chakra */
-.erp-av-shuriken {
-  transform-origin: 18px 18px;
-  animation: erpAvSpinMedium 1s linear infinite;
-}
-.erp-av-chakra {
-  transform-origin: 18px 18px;
-  animation: erpAvPulseScale 1.2s ease-in-out infinite alternate;
-}
+.erp-av-sys-ring { transform-origin: 18px 18px; animation: erpAvSpinMedium 2.2s linear infinite; }
+.erp-av-sys-core { transform-origin: 18px 18px; animation: erpAvPulseScale 1.15s ease-in-out infinite alternate; }
+.erp-av-radar { transform-origin: 18px 18px; animation: erpAvSpinMedium 2.4s linear infinite; }
+.erp-av-ship { transform-origin: 18px 18px; animation: erpAvPulseScale 1.2s ease-in-out infinite alternate; }
+.erp-av-manga-ring { transform-origin: 18px 18px; animation: erpAvSpinMedium 3.2s linear infinite; }
+.erp-av-manga-star { transform-origin: 18px 18px; animation: erpAvPulseScale 1.2s ease-in-out infinite alternate; }
 
 /* Apple glass shimmer & orbit */
 .erp-av-apple-ring {

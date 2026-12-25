@@ -14,10 +14,13 @@
       return ['classic', 'apple', 'anime'].includes(saved) ? saved : 'classic';
     })(),
     animeStyle: (() => {
-      const saved = localStorage.getItem('skit_erp_anime_style') || 'swords';
-      return ['swords', 'cars', 'mecha', 'ninja'].includes(saved) ? saved : 'swords';
+      const saved = localStorage.getItem('skit_erp_anime_style') || 'rpg';
+      return ['rpg', 'space', 'manga'].includes(saved) ? saved : 'rpg';
     })(),
-    wallpaperId: localStorage.getItem('skit_erp_wallpaper') || 'swords',
+    wallpaperId: (() => {
+      const w = localStorage.getItem('skit_erp_wallpaper') || 'rpg';
+      return ['rpg', 'space', 'manga', 'own', 'custom'].includes(w) ? w : 'rpg';
+    })(),
     customWallpaper: localStorage.getItem('skit_erp_custom_bg') || '',
     lighterMode: localStorage.getItem('skit_erp_lighter') === '1',
     minimalMode: localStorage.getItem('skit_erp_minimal') === '1',
@@ -81,8 +84,20 @@
       editTileSlot: 0,
       wifiUnlocked: false,
       wifiShareWithId: true,
-      wifiShowDraft: false
+      wifiShowDraft: false,
+      spaceActive: false,
+      spaceScore: 0
     },
+    rpgSave: (() => {
+      try {
+        const r = JSON.parse(localStorage.getItem('skit_erp_rpg_save') || 'null');
+        return r && typeof r.stage === 'number' ? r : { stage: 1, xp: 0, gold: 50, wins: 0 };
+      } catch (_) { return { stage: 1, xp: 0, gold: 50, wins: 0 }; }
+    })(),
+    spaceHi: (() => {
+      const n = parseInt(localStorage.getItem('skit_erp_space_hi') || '0', 10);
+      return Number.isFinite(n) && n >= 0 ? n : 0;
+    })(),
     savedWifi: (() => {
       try {
         const s = JSON.parse(localStorage.getItem('skit_erp_wifi_saved') || 'null');
@@ -118,7 +133,7 @@
   function resolveActiveWallpaperCss(palette) {
     const palMeta = (ERP.THEMES || []).find((p) => p.id === palette);
     if (!palMeta || !palMeta.supportsWallpaper) return '';
-    const wpId = State.wallpaperId || State.animeStyle || 'swords';
+    const wpId = State.wallpaperId || State.animeStyle || 'rpg';
     if ((wpId === 'own' || wpId === 'custom') && State.customWallpaper) {
       return `url("${State.customWallpaper}")`;
     }
@@ -353,7 +368,7 @@
   function applyTheme() {
     const resolved = getResolvedTheme();
     const palette = ['classic', 'apple', 'anime'].includes(State.themePalette) ? State.themePalette : 'classic';
-    const animeStyle = ['swords', 'cars', 'mecha', 'ninja'].includes(State.animeStyle) ? State.animeStyle : 'swords';
+    const animeStyle = ['rpg', 'space', 'manga'].includes(State.animeStyle) ? State.animeStyle : 'rpg';
     State.themePalette = palette;
     State.animeStyle = animeStyle;
     ERP.iconPack = (palette === 'anime' && !State.minimalMode) ? animeStyle : 'default';
@@ -405,10 +420,10 @@
       lightNav = resolved !== 'dark';
     } else if (palette === 'anime') {
       const st = (ERP.ANIME_STYLES || []).find((s) => s.id === animeStyle);
-      const navLight = { swords: '#eef4ff', cars: '#f1f3f7', mecha: '#edf3f8', ninja: '#f3f4f6' };
-      const navDark = { swords: '#05060e', cars: '#07080d', mecha: '#040912', ninja: '#06080d' };
-      statusHex = (st && st.statusBar) || '#07080d';
-      navHex = resolved === 'dark' ? (navDark[animeStyle] || '#07080d') : (navLight[animeStyle] || '#f1f3f7');
+      const navLight = { rpg: '#eef4ff', space: '#eef6ff', manga: '#f7f3e8' };
+      const navDark = { rpg: '#05060e', space: '#030712', manga: '#0e0e11' };
+      statusHex = animeStyle === 'manga' ? (resolved === 'dark' ? '#0e0e11' : '#111111') : ((st && st.statusBar) || '#05060e');
+      navHex = resolved === 'dark' ? (navDark[animeStyle] || '#05060e') : (navLight[animeStyle] || '#f7f3e8');
       lightStatus = false;
       lightNav = resolved !== 'dark';
     }
@@ -433,7 +448,7 @@
     const resolved = getResolvedTheme();
     const isDark = resolved === 'dark';
     const pal = State.themePalette || 'classic';
-    const animeAccents = { swords: '#e11d48', cars: '#ea580c', mecha: '#0284c7', ninja: '#7c3aed' };
+    const animeAccents = { rpg: '#38bdf8', space: '#22d3ee', manga: '#111111' };
     let bg = isDark ? '#000000' : '#f4f7fc';
     let cardBg = isDark ? '#0e1017' : '#ffffff';
     let border = isDark ? '#27272a' : '#e2e8f0';
@@ -445,13 +460,12 @@
       border = isDark ? 'rgba(255,255,255,0.14)' : 'rgba(60,60,67,0.14)';
       accent = isDark ? '#0a84ff' : '#007aff';
     } else if (pal === 'anime') {
-      const sub = State.animeStyle || 'swords';
+      const sub = ['rpg', 'space', 'manga'].includes(State.animeStyle) ? State.animeStyle : 'rpg';
       const subCfg = {
-        swords: { accent: '#0284c7', dAccent: '#38bdf8', lBg: '#eef4ff', dBg: '#05060e', dCard: '#0c1020', lBor: '#bfdbfe', dBor: 'rgba(56,189,248,0.36)' },
-        cars: { accent: '#dc2626', dAccent: '#ef4444', lBg: '#f1f3f7', dBg: '#07080d', dCard: '#11121a', lBor: '#d1d5db', dBor: 'rgba(239,68,68,0.36)' },
-        mecha: { accent: '#0369a1', dAccent: '#38bdf8', lBg: '#edf3f8', dBg: '#040912', dCard: '#0b1526', lBor: '#cbd5e1', dBor: 'rgba(56,189,248,0.34)' },
-        ninja: { accent: '#059669', dAccent: '#34d399', lBg: '#f3f4f6', dBg: '#06080d', dCard: '#10121b', lBor: '#e2e8f0', dBor: 'rgba(52,211,153,0.32)' }
-      }[sub] || { accent: '#be123c', dAccent: '#f43f5e', lBg: '#f8f5f0', dBg: '#090609', dCard: '#140c10', lBor: '#e7d5d8', dBor: 'rgba(244,63,94,0.28)' };
+        rpg: { accent: '#0284c7', dAccent: '#38bdf8', lBg: '#eef4ff', dBg: '#05060e', dCard: '#0c1020', lBor: '#bfdbfe', dBor: 'rgba(56,189,248,0.36)' },
+        space: { accent: '#0284c7', dAccent: '#22d3ee', lBg: '#edf6ff', dBg: '#030712', dCard: '#081226', lBor: '#bae6fd', dBor: 'rgba(34,211,238,0.36)' },
+        manga: { accent: '#111111', dAccent: '#f5f0e4', lBg: '#f7f3e8', dBg: '#0e0e11', dCard: '#17171b', lBor: '#111111', dBor: '#e5e0d4' }
+      }[sub];
       accent = isDark ? subCfg.dAccent : subCfg.accent;
       bg = isDark ? subCfg.dBg : subCfg.lBg;
       cardBg = isDark ? subCfg.dCard : '#ffffff';
@@ -808,6 +822,8 @@
       else State.data.attendance = next;
       if (changed) {
         if (State.ui.attCalcOpen) State.ui.attCalcResult = recomputeAttendanceCalc();
+        checkAndNotifyAttendanceDrop();
+        syncAndroidWidgets();
         if (State.route === 'attendance' || State.route === 'attendance-all' || State.route === 'dashboard') {
           render();
         }
@@ -940,6 +956,7 @@
             if (!State.data.attendance && !State.loading.attendance) {
               ERP.Parser.fetchPage('/reports/student_aggregate').then((r) => {
                 State.data.attendance = ERP.Parser.parseAttendance(r.doc);
+                syncAndroidWidgets();
               }).catch(() => {});
             }
           }, 160);
@@ -1151,15 +1168,14 @@
     });
     const isAnimeMenu = State.themePalette === 'anime' && !State.minimalMode;
     const isAppleBrowse = State.themePalette === 'apple' && !State.minimalMode;
-    const st = State.animeStyle || 'cars';
+    const st = ['rpg', 'space', 'manga'].includes(State.animeStyle) ? State.animeStyle : 'rpg';
     const artUri = ((State.wallpaperId === 'own' || State.wallpaperId === 'custom') && State.customWallpaper)
       ? State.customWallpaper
       : (ERP.ANIME_ART && ERP.ANIME_ART[st]) || '';
     const menuTitles = {
-      cars: ['GT-R LAUNCHER', `${hits.length} Cockpit Modules`],
-      mecha: ['SYS // OPS CONSOLE', `${hits.length} Tactical Modules`],
-      swords: ['[ SKILL INVENTORY ]', `${hits.length} Active Skills`],
-      ninja: ['TOKYO NOIR RAIL', `${hits.length} Quick Routes`]
+      rpg: ['[ RPG SKILL TREE ]', `${hits.length} Guild Skills`],
+      space: ['STAR MAP // SECTORS', `${hits.length} Orbital Modules`],
+      manga: ['CHAPTER DIRECTORY', `VOL. 24 · ${hits.length} Chapters`]
     };
     const [mTitle, mSub] = menuTitles[st] || ['All Apps', `${hits.length} modules`];
     const ahCatColor = {
@@ -1203,43 +1219,45 @@
           `;
         }).join('')}</div>`;
       }
-      if (!isAnimeMenu || st === 'cars') {
+      if (!isAnimeMenu) {
         return `<div class="erp-app-grid">${hits.map((r) => `
           <button class="erp-app-tile" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
             ${ERP.icon(r.icon, 21)}
             <span>${esc(r.title)}</span>
           </button>`).join('')}</div>`;
       }
-      if (st === 'mecha') {
-        const cats = [...new Set(hits.map((r) => r.category))];
-        return `<div class="erp-menu-ops-wrap">${cats.map((cat) => `
-          <div class="erp-menu-ops-sec">
-            <div class="erp-mecha-mono" style="margin-bottom:6px;">SEC // ${esc(cat.toUpperCase())}</div>
-            <div class="erp-menu-ops-list">${hits.filter((r) => r.category === cat).map((r, i) => `
-              <button class="erp-app-tile is-ops-row" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
-                <span class="erp-ops-code">M${String(i + 1).padStart(2, '0')}</span>
-                ${ERP.icon(r.icon, 18)}
-                <span class="erp-ops-name">${esc(r.title)}</span>
-                ${ERP.icon('chevronRight', 14)}
-              </button>`).join('')}</div>
-          </div>`).join('')}</div>`;
-      }
-      if (st === 'swords') {
+      if (st === 'rpg') {
         return `<div class="erp-menu-skill-grid">${hits.map((r) => `
           <button class="erp-app-tile is-skill-orb" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
             <span class="erp-skill-orb-ring">${ERP.icon(r.icon, 20)}</span>
             <span>${esc(r.title)}</span>
           </button>`).join('')}</div>`;
       }
-      // ninja -> Right-edge sleek horizontal list rows
+      if (st === 'space') {
+        const cats = [...new Set(hits.map((r) => r.category))];
+        return `<div class="erp-menu-ops-wrap">${cats.map((cat) => `
+          <div class="erp-menu-ops-sec">
+            <div class="erp-space-mono" style="margin-bottom:6px;">SECTOR // ${esc(cat.toUpperCase())}</div>
+            <div class="erp-menu-ops-list">${hits.filter((r) => r.category === cat).map((r, i) => `
+              <button class="erp-app-tile is-ops-row" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
+                <span class="erp-ops-code">S${String(i + 1).padStart(2, '0')}</span>
+                ${ERP.icon(r.icon, 18)}
+                <span class="erp-ops-name">${esc(r.title)}</span>
+                ${ERP.icon('chevronRight', 14)}
+              </button>`).join('')}</div>
+          </div>`).join('')}</div>`;
+      }
+      // manga -> Volume Chapter Directory rows
       const cats = [...new Set(hits.map((r) => r.category))];
-      return `<div class="erp-menu-noir-list">${cats.map((cat) => `
-        <div class="erp-menu-noir-sec">
-          <div class="erp-noir-cat">${esc(cat)}</div>
+      let chNum = 1;
+      return `<div class="erp-menu-manga-list">${cats.map((cat) => `
+        <div class="erp-menu-manga-sec">
+          <div class="erp-manga-cat">${esc(cat)}</div>
           ${hits.filter((r) => r.category === cat).map((r) => `
-            <button class="erp-app-tile is-noir-row" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
-              <span class="erp-noir-row-ico">${ERP.icon(r.icon, 17)}</span>
-              <span class="erp-noir-row-title">${esc(r.title)}</span>
+            <button class="erp-app-tile is-manga-row" ${r.isActionModal ? `data-open-modal="${esc(r.isActionModal)}"` : `data-route="${esc(r.id)}"`}>
+              <span class="erp-manga-ch-num">CH.${String(chNum++).padStart(2, '0')}</span>
+              <span class="erp-manga-row-ico">${ERP.icon(r.icon, 16)}</span>
+              <span class="erp-manga-row-title">${esc(r.title)}</span>
               ${ERP.icon('chevronRight', 14)}
             </button>`).join('')}
         </div>`).join('')}</div>`;
@@ -1564,7 +1582,7 @@
       `;
     }
     if (m.type === 'search') {
-      const isSideRail = State.themePalette === 'anime' && State.animeStyle === 'ninja' && !State.minimalMode;
+      const isSideRail = State.themePalette === 'anime' && State.animeStyle === 'manga' && !State.minimalMode;
       return `
         <div class="erp-modal-backdrop ${isSideRail ? 'is-side-rail' : ''}" data-close-backdrop>
           <div class="erp-modal ${isSideRail ? 'is-side-rail' : ''}">
@@ -1998,43 +2016,28 @@
 
   function renderThemeProfileAvatar(labelHtml) {
     const pal = State.themePalette || 'classic';
-    const sub = pal === 'anime' ? (State.animeStyle || 'swords') : pal;
+    const sub = pal === 'anime' ? (['rpg', 'space', 'manga'].includes(State.animeStyle) ? State.animeStyle : 'rpg') : pal;
     if (State.minimalMode) {
       return `<span class="erp-av-label">${labelHtml}</span>`;
     }
     let stageSvg = '';
-    if (sub === 'swords') {
+    if (sub === 'rpg') {
       stageSvg = `
         <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle class="erp-av-sys-ring" cx="18" cy="18" r="15" stroke="#38bdf8" stroke-width="1.3" stroke-dasharray="10 4 3 4" opacity="0.88"/>
-          <polygon class="erp-av-sys-core" points="18,4 29,18 18,32 7,18" stroke="#a78bfa" stroke-width="1.2" fill="rgba(56,189,248,0.16)" opacity="0.9"/>
+          <circle class="erp-av-sys-ring" cx="18" cy="18" r="15" stroke="#38bdf8" stroke-width="1.3" stroke-dasharray="10 4 3 4" opacity="0.9"/>
+          <polygon class="erp-av-sys-core" points="18,4 29,18 18,32 7,18" stroke="#a855f7" stroke-width="1.2" fill="rgba(56,189,248,0.18)" opacity="0.92"/>
         </svg>`;
-    } else if (sub === 'cars') {
+    } else if (sub === 'space') {
       stageSvg = `
         <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle cx="18" cy="18" r="14.5" stroke="rgba(239,68,68,0.38)" stroke-width="1.2"/>
-          <circle cx="13" cy="22" r="3" stroke="#ef4444" stroke-width="1.2" opacity="0.85"/>
-          <circle cx="23" cy="22" r="3" stroke="#ef4444" stroke-width="1.2" opacity="0.85"/>
-          <g class="erp-av-needle">
-            <line x1="18" y1="18" x2="26.5" y2="10.5" stroke="#ef4444" stroke-width="1.7" stroke-linecap="round"/>
-            <circle cx="18" cy="18" r="2" fill="#f8fafc"/>
-          </g>
+          <circle class="erp-av-radar" cx="18" cy="18" r="14.5" stroke="#22d3ee" stroke-width="1.1" stroke-dasharray="6 3 2 3" opacity="0.82"/>
+          <polygon class="erp-av-ship" points="18,7 24,25 18,21 12,25" stroke="#7dd3fc" stroke-width="1.15" fill="rgba(34,211,238,0.22)" stroke-linejoin="round"/>
         </svg>`;
-    } else if (sub === 'mecha') {
+    } else if (sub === 'manga') {
       stageSvg = `
         <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle class="erp-av-radar" cx="18" cy="18" r="14.5" stroke="#38bdf8" stroke-width="1" stroke-dasharray="5 3 1.5 3" opacity="0.78"/>
-          <path d="M7 11V7h4M25 7h4v4M7 25v4h4M25 29h4v-4" stroke="#eab308" stroke-width="1.1" stroke-linecap="square" opacity="0.7"/>
-          <line class="erp-av-visor" x1="8" y1="18" x2="28" y2="18" stroke="#38bdf8" stroke-width="1.3" opacity="0.9"/>
-        </svg>`;
-    } else if (sub === 'ninja') {
-      stageSvg = `
-        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle class="erp-av-chakra" cx="18" cy="18" r="14" stroke="#34d399" stroke-width="1" stroke-dasharray="2 4" opacity="0.72"/>
-          <g class="erp-av-shuriken">
-            <path d="M18 4.5 20 15.5 31.5 18 20 20.5 18 31.5 16 20.5 4.5 18 16 15.5Z" fill="rgba(226,232,240,0.22)" stroke="#34d399" stroke-width="1.1" stroke-linejoin="round"/>
-            <circle cx="18" cy="18" r="2.5" fill="#06070b" stroke="#818cf8" stroke-width="1.1"/>
-          </g>
+          <circle class="erp-av-manga-ring" cx="18" cy="18" r="14.5" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2.5"/>
+          <polygon class="erp-av-manga-star" points="18,5 20.5,14 29.5,14 22,19.5 24.5,28.5 18,23 11.5,28.5 14,19.5 6.5,14 15.5,14" stroke="#dc2626" stroke-width="1.1" fill="rgba(220,38,38,0.16)" opacity="0.9"/>
         </svg>`;
     } else if (sub === 'apple') {
       stageSvg = `
@@ -2191,7 +2194,7 @@
     mount.innerHTML = `
       <header class="erp-topbar">
         <div class="erp-topbar-left">
-          <button class="erp-top-avatar" data-av-theme="${esc((State.themePalette === 'anime') ? (State.animeStyle || 'swords') : (State.themePalette || 'classic'))}" data-route="profile" aria-label="Profile" title="Profile">
+          <button class="erp-top-avatar" data-av-theme="${esc((State.themePalette === 'anime') ? (['rpg', 'space', 'manga'].includes(State.animeStyle) ? State.animeStyle : 'rpg') : (State.themePalette || 'classic'))}" data-route="profile" aria-label="Profile" title="Profile">
             ${renderThemeProfileAvatar(esc(ERP.UI.initials(topName)))}
           </button>
           <span class="erp-top-title">${esc(meta.title)}</span>
@@ -2240,6 +2243,8 @@
           attAlertThreshold: State.attAlertThreshold,
           appLockEnabled: State.appLockEnabled,
           savedWifi: State.savedWifi,
+          rpgSave: State.rpgSave,
+          spaceHi: State.spaceHi,
           updateRepo: State.updateRepo,
           updateState: State.updateState
         })}
@@ -2247,14 +2252,17 @@
 
       <nav class="erp-bottomnav ${State.themePalette === 'anime' && !State.minimalMode ? `is-dock-${esc(State.animeStyle)}` : ''}" aria-label="Primary Mobile Navigation">
         ${(() => {
+          const isRpgDock = State.themePalette === 'anime' && State.animeStyle === 'rpg' && !State.minimalMode;
+          const isSpaceDock = State.themePalette === 'anime' && State.animeStyle === 'space' && !State.minimalMode;
+          const isMangaDock = State.themePalette === 'anime' && State.animeStyle === 'manga' && !State.minimalMode;
           const appsBtn = `
             <button class="erp-bottom-btn erp-dock-apps ${State.modal && State.modal.type === 'search' ? 'active' : ''}" data-open-modal="search">
-              <span class="erp-bottom-icon">${ERP.icon(State.themePalette === 'anime' && State.animeStyle === 'swords' && !State.minimalMode ? 'sparkles' : (State.themePalette === 'anime' && State.animeStyle === 'ninja' && !State.minimalMode ? 'menu' : 'grid'), 20)}</span>
-              <span>${State.themePalette === 'anime' && State.animeStyle === 'swords' && !State.minimalMode ? 'Skills' : (State.themePalette === 'anime' && State.animeStyle === 'ninja' && !State.minimalMode ? 'Menu' : (State.themePalette === 'anime' && State.animeStyle === 'mecha' && !State.minimalMode ? 'OPS' : 'Apps'))}</span>
+              <span class="erp-bottom-icon">${ERP.icon(isRpgDock ? 'sparkles' : (isMangaDock ? 'book' : 'grid'), 20)}</span>
+              <span>${isRpgDock ? 'Skills' : (isMangaDock ? 'Chapters' : (isSpaceDock ? 'Sectors' : 'Apps'))}</span>
             </button>
           `;
           const routeBtns = bottomRoutes.map((r) => {
-            const lbl = r.title === 'Fee Statement' ? 'Fees' : (State.themePalette === 'anime' && State.animeStyle === 'mecha' && !State.minimalMode ? r.id.slice(0, 5).toUpperCase() : r.title);
+            const lbl = r.title === 'Fee Statement' ? 'Fees' : (isSpaceDock ? r.id.slice(0, 5).toUpperCase() : r.title);
             return `
               <button class="erp-bottom-btn ${State.route === r.id ? 'active' : ''}" data-route="${esc(r.id)}">
                 <span class="erp-bottom-icon">${ERP.icon(r.icon, 20)}</span>
@@ -2262,7 +2270,7 @@
               </button>
             `;
           });
-          if (State.themePalette === 'anime' && State.animeStyle === 'swords' && !State.minimalMode && routeBtns.length >= 2) {
+          if (isRpgDock && routeBtns.length >= 2) {
             const mid = Math.floor(routeBtns.length / 2);
             return [...routeBtns.slice(0, mid), appsBtn, ...routeBtns.slice(mid)].join('');
           }
@@ -2274,8 +2282,9 @@
     `;
 
     if (showKatanaSlash && document.body) {
-      spawnAnimeTransitionFx(State.animeStyle || 'swords');
+      spawnAnimeTransitionFx(State.animeStyle || 'rpg');
     }
+    syncSpaceGame();
 
     if (!routeChanged && prevScroll > 0) {
       const nextMain = mount.querySelector('.erp-main');
@@ -2349,7 +2358,7 @@
         closeModal();
         return render();
       }
-      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-download-latest],[data-share-app],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-toggle-haptics],[data-toggle-app-lock],[data-toggle-att-alerts],[data-set-att-threshold],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-person],[data-open-media],[data-media-zoom],[data-toggle-enlarge-modal],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-toggle-alert-min],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-clear-att-calc],[data-clear-att-sub],[data-toggle-calc],[data-check-network],[data-suggest-wifi-pw],[data-unlock-wifi-vault],[data-lock-wifi-vault],[data-share-wifi-creds],[data-copy-wifi-creds]');
+      const t = e.target.closest('[data-route],[data-google-nav],[data-check-update],[data-install-update],[data-download-latest],[data-share-app],[data-toggle-theme],[data-set-theme-mode],[data-set-palette],[data-set-anime-style],[data-set-wallpaper],[data-toggle-lighter],[data-toggle-minimal],[data-toggle-google-workspace],[data-toggle-haptics],[data-toggle-app-lock],[data-toggle-att-alerts],[data-set-att-threshold],[data-delete-notice],[data-restore-notices],[data-open-modal],[data-close-modal],[data-set-state],[data-toggle-state],[data-copy],[data-open-notice],[data-open-msg],[data-open-person],[data-open-media],[data-media-zoom],[data-toggle-enlarge-modal],[data-open-receipt],[data-receipt-download],[data-receipt-share],[data-load-folder],[data-classic-toggle],[data-toggle-alerts],[data-toggle-alert-min],[data-select-tile-slot],[data-assign-tile],[data-reset-tiles],[data-refresh-route],[data-calc-attendance],[data-clear-att-calc],[data-clear-att-sub],[data-toggle-calc],[data-check-network],[data-suggest-wifi-pw],[data-unlock-wifi-vault],[data-lock-wifi-vault],[data-share-wifi-creds],[data-copy-wifi-creds],[data-rpg-act],[data-space-toggle],[data-space-move],[data-space-fire]');
       if (!t) return;
       triggerHaptic('tap');
 
@@ -2540,8 +2549,26 @@
         if (th) toast(`Theme: ${th.name}`);
         return render();
       }
+      if (t.hasAttribute('data-rpg-act')) {
+        handleRpgAction(t.getAttribute('data-rpg-act'));
+        return;
+      }
+      if (t.hasAttribute('data-space-toggle')) {
+        State.ui.spaceActive = !State.ui.spaceActive;
+        triggerHaptic('tick');
+        return render();
+      }
+      if (t.hasAttribute('data-space-move')) {
+        const dir = parseInt(t.getAttribute('data-space-move') || '0', 10);
+        spaceSteer(dir);
+        return;
+      }
+      if (t.hasAttribute('data-space-fire')) {
+        spacePulseFire();
+        return;
+      }
       if (t.hasAttribute('data-set-anime-style')) {
-        const styleId = t.getAttribute('data-set-anime-style') || 'swords';
+        const styleId = t.getAttribute('data-set-anime-style') || 'rpg';
         State.animeStyle = styleId;
         State.wallpaperId = styleId;
         const st = (ERP.ANIME_STYLES || []).find((s) => s.id === styleId);
@@ -2551,7 +2578,7 @@
         return;
       }
       if (t.hasAttribute('data-set-wallpaper')) {
-        State.wallpaperId = t.getAttribute('data-set-wallpaper') || State.animeStyle || 'swords';
+        State.wallpaperId = t.getAttribute('data-set-wallpaper') || State.animeStyle || 'rpg';
         const wp = (ERP.ANIME_STYLES || []).find((w) => w.id === State.wallpaperId);
         toast(`Wallpaper: ${wp ? wp.name : 'Own'}`);
         return render();
@@ -3138,17 +3165,313 @@
     return rects;
   }
 
+  function handleRpgAction(act) {
+    const bosses = [
+      { name: '8AM Lecture Imp', maxHp: 65, atk: 9 },
+      { name: 'Crystal Cavern Wyvern', maxHp: 95, atk: 12 },
+      { name: 'Pop-Quiz Mimic Lord', maxHp: 125, atk: 15 },
+      { name: 'Viva Obsidian Dragon', maxHp: 165, atk: 18 },
+      { name: 'End-Sem Void Lich', maxHp: 210, atk: 21 }
+    ];
+    const save = State.rpgSave || { stage: 1, xp: 0, gold: 50, wins: 0 };
+    const stage = Math.max(1, save.stage || 1);
+    const bossDef = bosses[(stage - 1) % bosses.length];
+    const mult = 1 + Math.floor((stage - 1) / bosses.length) * 0.35;
+    const bMaxHp = Math.round(bossDef.maxHp * mult);
+    const bAtk = Math.round(bossDef.atk * mult);
+    const attStr = ((State.data.attendance && State.data.attendance.banner) || '').match(/Aggregate\s*:\s*([\d.]+)/i);
+    const attPct = attStr ? parseFloat(attStr[1]) : 75;
+    const heroAtk = 14 + Math.round(Math.max(0, Math.min(100, attPct)) / 6);
+
+    const cur = State.ui.rpgBattle || { stage, mHp: bMaxHp, pHp: 100, log: '' };
+    let mHp = Math.max(0, Math.min(bMaxHp, Number.isFinite(cur.mHp) ? cur.mHp : bMaxHp));
+    let pHp = Math.max(0, Math.min(100, Number.isFinite(cur.pHp) ? cur.pHp : 100));
+    let log = cur.log || '';
+    let flash = '';
+
+    if (act === 'next' && mHp <= 0) {
+      save.stage = stage + 1;
+      save.xp = (save.xp || 0) + 35;
+      save.gold = (save.gold || 0) + 25;
+      save.wins = (save.wins || 0) + 1;
+      State.rpgSave = { ...save };
+      try { localStorage.setItem('skit_erp_rpg_save', JSON.stringify(State.rpgSave)); } catch (_) {}
+      const nBoss = bosses[(save.stage - 1) % bosses.length];
+      const nMult = 1 + Math.floor((save.stage - 1) / bosses.length) * 0.35;
+      State.ui.rpgBattle = {
+        stage: save.stage,
+        mHp: Math.round(nBoss.maxHp * nMult),
+        pHp: Math.min(100, pHp + 20),
+        log: `Entered Floor ${save.stage}! ${nBoss.name} appeared!`,
+        flash: 'win'
+      };
+      triggerHaptic('heavy');
+      return render();
+    }
+    if (act === 'revive') {
+      State.ui.rpgBattle = { stage, mHp: bMaxHp, pHp: 100, log: `Revived at Guild Shrine! Ready vs ${bossDef.name}.`, flash: 'heal' };
+      return render();
+    }
+    if (mHp <= 0 || pHp <= 0) return;
+
+    if (act === 'heal') {
+      const healed = Math.min(100 - pHp, 34);
+      pHp = Math.min(100, pHp + 34);
+      const chip = Math.max(2, Math.round(bAtk * 0.55));
+      pHp = Math.max(0, pHp - chip);
+      log = `Potion +${healed} HP! ${bossDef.name} grazed you (-${chip} HP).`;
+      flash = 'heal';
+    } else {
+      const isCrit = act === 'skill';
+      const dmg = isCrit
+        ? Math.round(heroAtk * 1.85) + Math.floor(Math.random() * 5)
+        : Math.max(6, heroAtk + Math.floor(Math.random() * 7) - 3);
+      mHp = Math.max(0, mHp - dmg);
+      if (mHp <= 0) {
+        log = `${isCrit ? 'Arcane Crit' : 'Strike'} dealt ${dmg} DMG! ${bossDef.name} defeated!`;
+        flash = 'win';
+        triggerHaptic('heavy');
+      } else {
+        const ret = Math.max(4, bAtk + Math.floor(Math.random() * 5) - 2);
+        pHp = Math.max(0, pHp - ret);
+        log = `${isCrit ? 'Arcane Crit' : 'Strike'} ${dmg} DMG · ${bossDef.name} hit -${ret} HP!`;
+        flash = 'hit';
+        triggerHaptic('tick');
+      }
+    }
+    State.ui.rpgBattle = { stage, mHp, pHp, log, flash };
+    render();
+  }
+
+  const SpaceGame = {
+    rafId: 0,
+    shipX: 180,
+    bullets: [],
+    enemies: [],
+    stars: Array.from({ length: 34 }, (_, i) => ({
+      x: (i * 53) % 360,
+      y: (i * 37) % 176,
+      sp: 0.4 + (i % 3) * 0.45,
+      r: (i % 2) ? 1.4 : 0.9
+    })),
+    sparks: [],
+    lastTick: 0,
+    lastFire: 0,
+    lastSpawn: 0
+  };
+
+  function spaceSteer(dir) {
+    SpaceGame.shipX = Math.max(22, Math.min(338, SpaceGame.shipX + dir * 28));
+    if (!State.ui.spaceActive) drawSpaceFrame(0);
+  }
+
+  function spacePulseFire() {
+    if (!State.ui.spaceActive) {
+      State.ui.spaceActive = true;
+      render();
+    }
+    SpaceGame.bullets.push(
+      { x: SpaceGame.shipX, y: 140, vx: 0, vy: -5.4, gold: true },
+      { x: SpaceGame.shipX - 10, y: 146, vx: -1.1, vy: -5.1, gold: true },
+      { x: SpaceGame.shipX + 10, y: 146, vx: 1.1, vy: -5.1, gold: true }
+    );
+    triggerHaptic('tick');
+  }
+
+  function drawSpaceFrame(nowMs) {
+    const canvas = document.getElementById('erp-space-canvas');
+    if (!canvas || typeof canvas.getContext !== 'function') return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const W = 360, H = 176;
+
+    ctx.fillStyle = '#030816';
+    ctx.fillRect(0, 0, W, H);
+    for (const s of SpaceGame.stars) {
+      if (State.ui.spaceActive) {
+        s.y += s.sp;
+        if (s.y > H) { s.y = 0; s.x = (s.x + 73) % W; }
+      }
+      ctx.fillStyle = s.sp > 1 ? '#7dd3fc' : 'rgba(226,232,240,0.55)';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (State.ui.spaceActive) {
+      if (!SpaceGame.lastFire || nowMs - SpaceGame.lastFire > 230) {
+        SpaceGame.lastFire = nowMs;
+        SpaceGame.bullets.push({ x: SpaceGame.shipX, y: 140, vx: 0, vy: -5.0, gold: false });
+      }
+      if (!SpaceGame.lastSpawn || nowMs - SpaceGame.lastSpawn > Math.max(460, 920 - Math.min(400, (State.ui.spaceScore || 0)))) {
+        SpaceGame.lastSpawn = nowMs;
+        SpaceGame.enemies.push({
+          x: 24 + Math.random() * (W - 48),
+          y: -14,
+          r: 10 + Math.random() * 6,
+          vy: 1.35 + Math.random() * 1.15
+        });
+      }
+
+      SpaceGame.bullets = SpaceGame.bullets.filter((b) => {
+        b.x += b.vx;
+        b.y += b.vy;
+        return b.y > -10 && b.x > -10 && b.x < W + 10;
+      });
+
+      const aliveEnemies = [];
+      for (const en of SpaceGame.enemies) {
+        en.y += en.vy;
+        let hit = false;
+        for (let bi = SpaceGame.bullets.length - 1; bi >= 0; bi--) {
+          const b = SpaceGame.bullets[bi];
+          const dx = b.x - en.x;
+          const dy = b.y - en.y;
+          if (dx * dx + dy * dy <= (en.r + 5) * (en.r + 5)) {
+            SpaceGame.bullets.splice(bi, 1);
+            hit = true;
+            break;
+          }
+        }
+        if (hit) {
+          State.ui.spaceScore = (State.ui.spaceScore || 0) + 10;
+          if (State.ui.spaceScore > (State.spaceHi || 0)) {
+            State.spaceHi = State.ui.spaceScore;
+            try { localStorage.setItem('skit_erp_space_hi', String(State.spaceHi)); } catch (_) {}
+          }
+          const sLbl = document.getElementById('erp-space-score-lbl');
+          const hLbl = document.getElementById('erp-space-hi-lbl');
+          if (sLbl) sLbl.textContent = `SCORE ${State.ui.spaceScore}`;
+          if (hLbl) hLbl.textContent = `HI ${State.spaceHi}`;
+          for (let k = 0; k < 6; k++) {
+            SpaceGame.sparks.push({ x: en.x, y: en.y, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, life: 14 });
+          }
+        } else if (en.y < H + 18) {
+          if (Math.abs(en.x - SpaceGame.shipX) < en.r + 12 && Math.abs(en.y - 150) < en.r + 12) {
+            State.ui.spaceScore = Math.max(0, (State.ui.spaceScore || 0) - 20);
+            const sLbl = document.getElementById('erp-space-score-lbl');
+            if (sLbl) sLbl.textContent = `SCORE ${State.ui.spaceScore}`;
+            for (let k = 0; k < 8; k++) {
+              SpaceGame.sparks.push({ x: SpaceGame.shipX, y: 150, vx: (Math.random() - 0.5) * 5, vy: (Math.random() - 0.5) * 5, life: 16 });
+            }
+          } else {
+            aliveEnemies.push(en);
+          }
+        }
+      }
+      SpaceGame.enemies = aliveEnemies;
+      SpaceGame.sparks = SpaceGame.sparks.filter((p) => { p.x += p.vx; p.y += p.vy; p.life -= 1; return p.life > 0; });
+    }
+
+    // Draw bullets
+    for (const b of SpaceGame.bullets) {
+      ctx.fillStyle = b.gold ? '#facc15' : '#22d3ee';
+      ctx.fillRect(b.x - 1.5, b.y - 6, 3, 10);
+    }
+    // Draw enemies (orbital drones/asteroids)
+    for (const en of SpaceGame.enemies) {
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.25)';
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(en.x, en.y + en.r);
+      ctx.lineTo(en.x - en.r, en.y - en.r * 0.5);
+      ctx.lineTo(en.x, en.y - en.r);
+      ctx.lineTo(en.x + en.r, en.y - en.r * 0.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Draw sparks
+    for (const p of SpaceGame.sparks) {
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(p.x, p.y, 2.5, 2.5);
+    }
+    // Draw player starfighter ship
+    const sx = SpaceGame.shipX;
+    ctx.fillStyle = '#22d3ee';
+    ctx.beginPath();
+    ctx.moveTo(sx - 5, 162);
+    ctx.lineTo(sx, 173);
+    ctx.lineTo(sx + 5, 162);
+    ctx.fill();
+
+    ctx.fillStyle = '#e0f2fe';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(sx, 134);
+    ctx.lineTo(sx + 16, 158);
+    ctx.lineTo(sx + 5, 155);
+    ctx.lineTo(sx, 161);
+    ctx.lineTo(sx - 5, 155);
+    ctx.lineTo(sx - 16, 158);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (!State.ui.spaceActive) {
+      ctx.fillStyle = 'rgba(3, 8, 22, 0.56)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('TAP LAUNCH OR DRAG SHIP TO FLY', W / 2, H / 2 - 4);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px sans-serif';
+      ctx.fillText('Defend Orbit · Earn High Score', W / 2, H / 2 + 16);
+    }
+  }
+
+  function syncSpaceGame() {
+    if (SpaceGame.rafId) {
+      try { cancelAnimationFrame(SpaceGame.rafId); } catch (_) {}
+      SpaceGame.rafId = 0;
+    }
+    const canvas = document.getElementById('erp-space-canvas');
+    if (!canvas || State.themePalette !== 'anime' || State.animeStyle !== 'space' || State.route !== 'dashboard' || State.minimalMode) {
+      State.ui.spaceActive = false;
+      return;
+    }
+    if (!canvas.dataset.spaceBound) {
+      canvas.dataset.spaceBound = '1';
+      const moveShip = (clientX) => {
+        const rect = canvas.getBoundingClientRect();
+        if (rect && rect.width > 0) {
+          SpaceGame.shipX = Math.max(22, Math.min(338, ((clientX - rect.left) / rect.width) * 360));
+          if (!State.ui.spaceActive) drawSpaceFrame(0);
+        }
+      };
+      canvas.addEventListener('pointermove', (ev) => {
+        if (ev.buttons > 0 || ev.pointerType === 'touch') moveShip(ev.clientX);
+      });
+      canvas.addEventListener('pointerdown', (ev) => moveShip(ev.clientX));
+    }
+    drawSpaceFrame(0);
+    if (State.ui.spaceActive && typeof requestAnimationFrame === 'function') {
+      const loop = (ts) => {
+        if (!State.ui.spaceActive || !document.getElementById('erp-space-canvas')) {
+          SpaceGame.rafId = 0;
+          return;
+        }
+        drawSpaceFrame(ts);
+        SpaceGame.rafId = requestAnimationFrame(loop);
+      };
+      SpaceGame.rafId = requestAnimationFrame(loop);
+    }
+  }
+
   function spawnAnimeTransitionFx(styleId) {
     if (typeof document === 'undefined' || !document.body) return;
     document.querySelectorAll('.erp-anime-fx').forEach((n) => { try { n.remove(); } catch (_) {} });
     const variant = Math.floor(Math.random() * 4);
     const el = document.createElement('div');
     el.className = 'erp-anime-fx';
-    el.setAttribute('data-fx', styleId || 'swords');
+    el.setAttribute('data-fx', styleId || 'rpg');
     el.setAttribute('data-variant', String(variant));
     el.setAttribute('aria-hidden', 'true');
 
-    if (styleId === 'swords') {
+    if (styleId === 'rpg') {
       el.innerHTML = `
         <div class="fx-sw-slash s1"></div>
         <div class="fx-sw-slash s2"></div>
@@ -3156,14 +3479,7 @@
         <div class="fx-sw-spark p2"></div>
         <div class="fx-sw-ring"></div>
       `;
-    } else if (styleId === 'cars') {
-      el.innerHTML = `
-        <div class="fx-car-streak k1"></div>
-        <div class="fx-car-streak k2"></div>
-        <div class="fx-car-streak k3"></div>
-        <div class="fx-car-sweep"></div>
-      `;
-    } else if (styleId === 'mecha') {
+    } else if (styleId === 'space') {
       el.innerHTML = `
         <div class="fx-mecha-scan"></div>
         <div class="fx-mecha-reticle"></div>
@@ -3172,9 +3488,10 @@
       `;
     } else {
       el.innerHTML = `
-        <div class="fx-nin-veil"></div>
-        <div class="fx-nin-streak t1"></div>
-        <div class="fx-nin-streak t2"></div>
+        <div class="fx-manga-speed s1"></div>
+        <div class="fx-manga-speed s2"></div>
+        <div class="fx-manga-speed s3"></div>
+        <div class="fx-manga-flash"></div>
       `;
     }
     document.body.appendChild(el);

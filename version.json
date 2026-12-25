@@ -1,7 +1,7 @@
 {
-  "versionCode": 22,
-  "versionName": "1.4.3",
+  "versionCode": 23,
+  "versionName": "1.4.4",
   "apkUrl": "https://raw.githubusercontent.com/JacobKing1000/Skit-Erp/main/SKIT-ERP-Plus.apk",
-  "notes": "Graphical home-screen widgets with Attendance pie+donut & subject breakdown bar charts, Next Classroom progress ring & timeline strip, and Timetable timeline + 6-day bar chart + Lect/Lab pie",
+  "notes": "Replaced Anime themes with playable RPG Dungeon Game, Space Starfighter Arcade, and Ink & Tone Manga UI",
   "publishedAt": "2026-12-24"
 }

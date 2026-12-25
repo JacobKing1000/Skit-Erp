@@ -367,210 +367,132 @@
     };
 
     if (ctx.themePalette === 'anime' && !minimal) {
-      const st = ctx.animeStyle || 'cars';
+      const st = ['rpg', 'space', 'manga'].includes(ctx.animeStyle) ? ctx.animeStyle : 'rpg';
+      const evalDay = simMin != null ? realToday : todayName;
+      let endedCount = 0;
+      for (const sl of todaySlots) {
+        if (ERP.Schedule.evaluateSlot(sl, evalDay, simMin).state === 'ended') endedCount += 1;
+      }
+      const firstName = (d.profileSummary.name || 'Pilot').split(/\s+/)[0] || 'Student';
       const scheduleFeed = todaySlots.length
         ? renderScheduleCards(todaySlots, todayName, simMode)
         : `<div class="erp-empty" style="padding:14px 10px;"><div>No classes scheduled for <b>${esc(todayName)}</b>.</div>${mondayRow ? `<button class="erp-btn erp-btn-sm" style="margin-top:8px;" data-set-state="routineDay:MONDAY" data-route="routine">Preview Monday (${mondayRow.slots.length})</button>` : ''}</div>`;
 
-      // THEME 1: CARS — Midnight GT-R Cockpit (Exact Reference Layout)
-      if (st === 'cars') {
-        const carArt = artFor('cars');
-        const gtrTiles = [
-          { label: 'Attendance', icon: 'check', attr: 'data-route="attendance"' },
-          { label: 'Notices', icon: 'bell', attr: 'data-route="notice"' },
-          { label: 'Timetable', icon: 'clock', attr: 'data-route="routine"' },
-          { label: 'Marks', icon: 'award', attr: 'data-route="marks"' },
-          { label: 'Profile', icon: 'user', attr: 'data-route="profile"' },
-          { label: 'More', icon: 'grid', attr: 'data-open-modal="search"' }
+      // ANIME 1: RPG — Arcane Quest (Playable Turn-Based Dungeon + Hero Stats from ERP)
+      if (st === 'rpg') {
+        const rpgArt = artFor('rpg');
+        const bossArt = (ERP.ANIME_ART && ERP.ANIME_ART.rpgBoss) || rpgArt;
+        const rpgSave = ctx.rpgSave || { stage: 1, xp: 0, gold: 50, wins: 0 };
+        const bosses = [
+          { name: '8AM Lecture Imp', maxHp: 65, atk: 9 },
+          { name: 'Crystal Cavern Wyvern', maxHp: 95, atk: 12 },
+          { name: 'Pop-Quiz Mimic Lord', maxHp: 125, atk: 15 },
+          { name: 'Viva Obsidian Dragon', maxHp: 165, atk: 18 },
+          { name: 'End-Sem Void Lich', maxHp: 210, atk: 21 }
         ];
-        return `
-          <section class="erp-gtr-hero">
-            <div class="erp-car-dash-hood erp-gtr-showcase">
-              ${carArt ? `<img class="erp-gtr-hero-img" src="${carArt}" alt="GT-R Night Showcase"/>` : ''}
-              <div class="erp-gtr-hero-scrim"></div>
-              <div class="erp-gtr-hero-top">
-                <span class="erp-car-grill">SKIT // GT-R NIGHT</span>
-                <span class="erp-gtr-day-tag">${esc(todayName.slice(0, 3))}</span>
-              </div>
-              <div class="erp-gtr-hero-copy">
-                <div class="erp-gtr-hello">${esc(d.profileSummary.name || 'Student Portal')}</div>
-                <h1 class="erp-gtr-metric">${esc(heroTitle)}</h1>
-                <div class="erp-gtr-sub">${esc(heroSub)}</div>
-              </div>
-            </div>
-          </section>
-
-          <div class="erp-sheet erp-gtr-sheet">
-            ${renderOfflineBadge(ctx, 'dashboard')}
-            ${renderAttDropCard(ctx, true)}
-            <button class="erp-gtr-notice-bar" type="button" ${latestNotice ? `data-open-notice="${esc(latestNotice.href || '#notice')}" data-title="${esc(latestNotice.title || 'Notice')}" data-date="${esc(latestNotice.date || '')}"` : 'data-route="notice"'}>
-              <span class="erp-gtr-notice-ico">${ERP.icon('bell', 18)}</span>
-              <span class="erp-gtr-notice-copy">
-                <span class="erp-gtr-notice-k">Latest Notice</span>
-                <span class="erp-gtr-notice-v">${esc((latestNotice && latestNotice.title) || `${activeNotices.length} circular notices available`)}</span>
-              </span>
-              <span class="erp-gtr-chev">${ERP.icon('chevronRight', 16)}</span>
-            </button>
-
-            <div class="erp-gtr-bento">
-              ${gtrTiles.map((b) => `
-                <button class="erp-gtr-tile" type="button" ${b.attr}>
-                  <span class="erp-gtr-tile-ico">${ERP.icon(b.icon, 21)}</span>
-                  <span class="erp-gtr-tile-lbl">${esc(b.label)}</span>
-                </button>
-              `).join('')}
-            </div>
-
-            <button class="erp-gtr-att-card" type="button" data-route="attendance">
-              ${miniRingSvg(attNum, '#22c55e')}
-              <span class="erp-gtr-att-copy">
-                <span class="erp-gtr-att-title">Overall Attendance</span>
-                <span class="erp-gtr-att-meta">${todaySlots.length} Classes Today · Fees: ${esc(dueText)}</span>
-              </span>
-              <span class="erp-gtr-chev">${ERP.icon('chevronRight', 16)}</span>
-            </button>
-
-            <div class="erp-card">
-              <div class="erp-card-header">
-                <h3 class="erp-card-title">${ERP.icon('clock', 16)} Live Schedule</h3>
-                <button class="erp-btn erp-btn-sm" data-route="routine">Full Week</button>
-              </div>
-              ${scheduleFeed}
-            </div>
-          </div>
-        `;
-      }
-
-      // THEME 2: MECHA — Gundam / NERV Orbital Command HUD
-      if (st === 'mecha') {
-        const mechaArt = artFor('mecha');
-        const filledBars = Math.round((attNum / 100) * 10);
-        return `
-          <section class="erp-mecha-hud">
-            <div class="erp-mecha-hazard-strip">
-              <span class="erp-mecha-tag">UNIT // SKIT-01</span>
-              <button class="erp-mecha-ticker" type="button" data-route="notice">
-                [!] ${esc((latestNotice && latestNotice.title) || 'MAGI SYNC ACTIVE · VIEW DIRECTIVES')}
-              </button>
-            </div>
-
-            <div class="erp-mecha-split">
-              <button class="erp-mecha-unit-card" type="button" data-route="attendance">
-                ${mechaArt ? `<img class="erp-mecha-unit-img" src="${mechaArt}" alt="Orbital Mecha Unit"/>` : ''}
-                <div class="erp-mecha-unit-scrim"></div>
-                <div class="erp-mecha-unit-hud">
-                  <span class="erp-mecha-mono">SYNC RATIO // ${esc(attVal)}</span>
-                  <div class="erp-mecha-seg-bar" aria-hidden="true">
-                    ${Array.from({ length: 10 }, (_, idx) => `<i class="${idx < filledBars ? 'is-on' : ''}"></i>`).join('')}
-                  </div>
-                </div>
-              </button>
-
-              <div class="erp-mecha-right-col">
-                <button class="erp-mecha-pod" type="button" data-route="routine">
-                  <span class="erp-mecha-mono">MISSION // TODAY</span>
-                  <span class="erp-mecha-pod-val">${esc(heroTitle)}</span>
-                  <span class="erp-mecha-pod-sub">${esc(heroSub)}</span>
-                </button>
-                <button class="erp-mecha-pod" type="button" data-route="fees">
-                  <span class="erp-mecha-mono">LOGISTICS // FEES</span>
-                  <span class="erp-mecha-pod-val">${esc(dueText)}</span>
-                  <span class="erp-mecha-pod-sub">${activeNotices.length} INTEL · ${msgCount} MSG</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="erp-mecha-ops-deck">
-              <button class="erp-mecha-op is-wide" type="button" data-route="routine">
-                ${ERP.icon('clock', 18)}
-                <span>TIMETABLE MATRIX (${todaySlots.length})</span>
-              </button>
-              <button class="erp-mecha-op" type="button" data-route="marks">
-                ${ERP.icon('award', 17)}
-                <span>MARKS</span>
-              </button>
-              <button class="erp-mecha-op" type="button" data-open-modal="search">
-                ${ERP.icon('grid', 17)}
-                <span>OPS</span>
-              </button>
-            </div>
-          </section>
-
-          <div class="erp-sheet erp-mecha-sheet">
-            ${renderOfflineBadge(ctx, 'dashboard')}
-            ${renderAttDropCard(ctx, true)}
-            <div class="erp-card">
-              <div class="erp-card-header">
-                <h3 class="erp-card-title">${ERP.icon('shield', 16)} DEPLOYMENT TIMELINE (${esc(todayName.slice(0, 3))})</h3>
-                <button class="erp-btn erp-btn-sm" data-route="routine">SECTOR MAP</button>
-              </div>
-              ${scheduleFeed}
-            </div>
-          </div>
-        `;
-      }
-
-      // THEME 3: SWORDS — Solo Leveling [ SYSTEM ] Awakening UI
-      if (st === 'swords') {
-        const swordArt = artFor('swords');
+        const stage = Math.max(1, rpgSave.stage || 1);
+        const bossDef = bosses[(stage - 1) % bosses.length];
+        const floorMult = 1 + Math.floor((stage - 1) / bosses.length) * 0.35;
+        const bMaxHp = Math.round(bossDef.maxHp * floorMult);
+        const bState = ctx.ui.rpgBattle || { stage, mHp: bMaxHp, pHp: 100, log: `${bossDef.name} blocks Floor ${stage}!` };
+        const mHp = Math.max(0, Math.min(bMaxHp, Number.isFinite(bState.mHp) ? bState.mHp : bMaxHp));
+        const pHp = Math.max(0, Math.min(100, Number.isFinite(bState.pHp) ? bState.pHp : 100));
+        const lv = Math.max(1, 1 + Math.floor((rpgSave.xp || 0) / 100) + Math.floor(attNum / 15));
+        const playerAtk = 14 + Math.round(attNum / 6);
         const hpWidth = Math.max(8, Math.min(100, attNum));
+        const bossWon = mHp <= 0;
+        const playerKO = pHp <= 0;
         const skills = [
           { id: 'routine', label: 'Quest Time Table', icon: 'clock' },
           { id: 'attendance', label: 'HP Attendance', icon: 'check' },
           { id: 'marks', label: 'Rank & Marks', icon: 'award' },
-          { id: 'notice', label: 'Directives', icon: 'bell' },
-          { id: 'fees', label: 'Treasury', icon: 'wallet' },
-          { id: 'profile', label: 'Player Card', icon: 'user' }
+          { id: 'fees', label: 'Guild Treasury', icon: 'wallet' },
+          { id: 'profile', label: 'Character Sheet', icon: 'user' }
         ];
         return `
-          <section class="erp-sys-stage">
-            <div class="erp-sys-window">
-              <div class="erp-sys-head">
-                <span class="erp-sys-bang">!</span>
-                <span>SYSTEM // AWAKENED STATUS</span>
-                <span class="erp-sys-lvl">${esc(todayName.slice(0, 3))}</span>
+          <section class="erp-rpg-stage">
+            <div class="erp-rpg-banner">
+              ${rpgArt ? `<img class="erp-rpg-banner-img" src="${rpgArt}" alt="Arcane Guild Portal"/>` : ''}
+              <div class="erp-rpg-banner-scrim"></div>
+              <div class="erp-rpg-head">
+                <span class="erp-rpg-badge">GUILD // LV.${lv}</span>
+                <span class="erp-rpg-gold">${(rpgSave.gold || 0)} G · ${rpgSave.xp || 0} XP</span>
+                <span class="erp-rpg-day">${esc(todayName.slice(0, 3))}</span>
               </div>
-              <div class="erp-sys-body">
-                <div class="erp-sys-info">
-                  <div class="erp-sys-player">${esc(d.profileSummary.name || 'PLAYER ONE')}</div>
-                  <div class="erp-sys-job">${esc(d.profileSummary.subtitle || 'SKIT SYSTEM USER')}</div>
-                  <div class="erp-sys-hp-label"><span>HP (ATTENDANCE)</span><b>${esc(attVal)}</b></div>
-                  <div class="erp-sys-hp-track"><div class="erp-sys-hp-fill" style="width:${hpWidth}%;"></div></div>
-                  <div class="erp-sys-mini-stats">
-                    <span data-route="fees">GOLD: <b>${esc(dueText)}</b></span>
-                    <span data-route="notice">QUESTS: <b>${activeNotices.length}</b></span>
+              <div class="erp-rpg-hero-info">
+                <div class="erp-rpg-player">${esc(d.profileSummary.name || 'ADVENTURER')}</div>
+                <div class="erp-rpg-class">${esc(d.profileSummary.subtitle || 'SKIT Arcane Blade')} · ATK ${playerAtk}</div>
+                <div class="erp-rpg-bars">
+                  <div class="erp-rpg-bar-row">
+                    <span>ATT HP <b>${esc(attVal)}</b></span>
+                    <div class="erp-rpg-track"><div class="erp-rpg-fill is-hp" style="width:${hpWidth}%;"></div></div>
+                  </div>
+                  <div class="erp-rpg-bar-row">
+                    <span>MP TODAY <b>${endedCount}/${todaySlots.length}</b></span>
+                    <div class="erp-rpg-track"><div class="erp-rpg-fill is-mp" style="width:${todaySlots.length ? Math.round((endedCount / todaySlots.length) * 100) : 100}%;"></div></div>
                   </div>
                 </div>
-                ${swordArt ? `<div class="erp-sys-char-frame"><img src="${swordArt}" alt="Awakened Swordsman"/></div>` : ''}
               </div>
             </div>
 
-            <div class="erp-sys-split">
-              <button class="erp-sys-quest-box" type="button" data-route="routine">
-                <span class="erp-sys-k">[ DAILY QUEST ]</span>
-                <span class="erp-sys-v">${esc(heroTitle)}</span>
-                <span class="erp-sys-s">${esc(heroSub)}</span>
+            <!-- Playable RPG Dungeon Arena -->
+            <div class="erp-rpg-arena ${bState.flash ? `is-${esc(bState.flash)}` : ''}" id="erp-rpg-arena">
+              <div class="erp-rpg-arena-top">
+                <span class="erp-rpg-floor">FLOOR ${stage} · ${bossWon ? 'CLEARED!' : (playerKO ? 'FALLEN' : 'ENCOUNTER')}</span>
+                <span class="erp-rpg-wins">${rpgSave.wins || 0} BOSSES SLAIN</span>
+              </div>
+              <div class="erp-rpg-battle-row">
+                <div class="erp-rpg-boss-pic">
+                  ${bossArt ? `<img src="${bossArt}" alt="${esc(bossDef.name)}"/>` : ''}
+                </div>
+                <div class="erp-rpg-battle-stats">
+                  <div class="erp-rpg-boss-name">${esc(bossDef.name)}</div>
+                  <div class="erp-rpg-hp-lbl"><span>BOSS HP</span><b>${mHp}/${bMaxHp}</b></div>
+                  <div class="erp-rpg-track is-boss"><div class="erp-rpg-fill is-boss" style="width:${Math.round((mHp / bMaxHp) * 100)}%;"></div></div>
+                  <div class="erp-rpg-hp-lbl" style="margin-top:6px;"><span>HERO HP</span><b>${pHp}/100</b></div>
+                  <div class="erp-rpg-track"><div class="erp-rpg-fill is-hero" style="width:${pHp}%;"></div></div>
+                </div>
+              </div>
+              <div class="erp-rpg-log">${esc(bState.log || 'Choose your combat action!')}</div>
+              <div class="erp-rpg-controls">
+                ${bossWon ? `
+                  <button class="erp-rpg-cmd is-win" type="button" data-rpg-act="next">Next Floor → (+35 XP)</button>
+                ` : (playerKO ? `
+                  <button class="erp-rpg-cmd is-heal" type="button" data-rpg-act="revive">Revive at Shrine (Full HP)</button>
+                ` : `
+                  <button class="erp-rpg-cmd" type="button" data-rpg-act="strike">Strike</button>
+                  <button class="erp-rpg-cmd is-crit" type="button" data-rpg-act="skill">Arcane Crit</button>
+                  <button class="erp-rpg-cmd is-heal" type="button" data-rpg-act="heal">Heal Potion</button>
+                `)}
+              </div>
+            </div>
+
+            <div class="erp-rpg-split">
+              <button class="erp-rpg-quest-box" type="button" data-route="routine">
+                <span class="erp-rpg-qk">[ DAILY QUEST ]</span>
+                <span class="erp-rpg-qv">${esc(heroTitle)}</span>
+                <span class="erp-rpg-qs">${esc(heroSub)}</span>
               </button>
-              <button class="erp-sys-quest-box" type="button" ${latestNotice ? `data-open-notice="${esc(latestNotice.href || '#notice')}" data-title="${esc(latestNotice.title || 'Notice')}" data-date="${esc(latestNotice.date || '')}"` : 'data-route="notice"'}>
-                <span class="erp-sys-k">[ ! ] DIRECTIVE</span>
-                <span class="erp-sys-v">${esc((latestNotice && latestNotice.title) || 'Check System Notices')}</span>
-                <span class="erp-sys-s">Tap to inspect log</span>
+              <button class="erp-rpg-quest-box" type="button" ${latestNotice ? `data-open-notice="${esc(latestNotice.href || '#notice')}" data-title="${esc(latestNotice.title || 'Notice')}" data-date="${esc(latestNotice.date || '')}"` : 'data-route="notice"'}>
+                <span class="erp-rpg-qk">[ GUILD SCROLL ]</span>
+                <span class="erp-rpg-qv">${esc((latestNotice && latestNotice.title) || 'All Directives Clear')}</span>
+                <span class="erp-rpg-qs">Fees: ${esc(dueText)} · ${activeNotices.length} notices</span>
               </button>
             </div>
 
-            <div class="erp-sys-skill-rail">
+            <div class="erp-rpg-skill-rail">
               ${skills.map((sk) => `
-                <button class="erp-sys-skill-pill" type="button" data-route="${esc(sk.id)}">
+                <button class="erp-rpg-skill-pill" type="button" data-route="${esc(sk.id)}">
                   ${ERP.icon(sk.icon, 14)} <span>${esc(sk.label)}</span>
                 </button>
               `).join('')}
-              <button class="erp-sys-skill-pill is-accent" type="button" data-open-modal="search">
+              <button class="erp-rpg-skill-pill is-accent" type="button" data-open-modal="search">
                 ${ERP.icon('grid', 14)} <span>Skill Tree</span>
               </button>
             </div>
           </section>
 
-          <div class="erp-sheet erp-sys-sheet">
+          <div class="erp-sheet erp-rpg-sheet">
             ${renderOfflineBadge(ctx, 'dashboard')}
             ${renderAttDropCard(ctx, true)}
             <div class="erp-card">
@@ -584,70 +506,139 @@
         `;
       }
 
-      // THEME 4: NINJA — Tokyo Noir Editorial Asymmetric Split
-      const ninjaArt = artFor('ninja');
-      return `
-        <section class="erp-noir-hero">
-          <div class="erp-noir-split">
-            <div class="erp-noir-left">
-              <div class="erp-noir-kicker">TOKYO NOIR // ${esc(todayName.slice(0, 3))}</div>
-              <button class="erp-noir-kpi-btn" type="button" data-route="attendance">
-                <span class="erp-noir-kpi">${esc(attVal)}</span>
-                <span class="erp-noir-kpi-lbl">Attendance Sync</span>
-              </button>
-              <button class="erp-noir-mini-card" type="button" data-route="routine">
-                <b>${esc(heroTitle)}</b>
-                <span>${esc(heroSub)}</span>
-              </button>
-              <div class="erp-noir-stat-row">
-                <button class="erp-noir-chip" type="button" data-route="fees">Fees: ${esc(dueText)}</button>
-                <button class="erp-noir-chip" type="button" data-route="notice">${activeNotices.length} Notices</button>
+      // ANIME 2: SPACE — Starfighter Odyssey (Orbital Telemetry + Playable Shooter Game)
+      if (st === 'space') {
+        const spaceArt = artFor('space');
+        const spActive = !!ctx.ui.spaceActive;
+        const spHi = ctx.spaceHi || 0;
+        const spScore = Number(ctx.ui.spaceScore) || 0;
+        return `
+          <section class="erp-space-bridge">
+            <div class="erp-space-hero">
+              ${spaceArt ? `<img class="erp-space-hero-img" src="${spaceArt}" alt="Interstellar Starfighter"/>` : ''}
+              <div class="erp-space-hero-scrim"></div>
+              <div class="erp-space-top">
+                <span class="erp-space-tag">USS ${esc(firstName.toUpperCase())} // ORBITAL HUD</span>
+                <span class="erp-space-pill">${esc(todayName.slice(0, 3))} SECTOR</span>
+              </div>
+              <div class="erp-space-hero-copy">
+                <div class="erp-space-sub">${esc(d.profileSummary.name || 'Commander')} · Shields ${esc(attVal)}</div>
+                <h1 class="erp-space-metric">${esc(heroTitle)}</h1>
+                <div class="erp-space-meta">${esc(heroSub)}</div>
               </div>
             </div>
-            ${ninjaArt ? `
-              <button class="erp-noir-char-card" type="button" data-route="profile" aria-label="Profile">
-                <img src="${ninjaArt}" alt="Tokyo Cyber Shinobi"/>
-                <span class="erp-noir-char-name">${esc((d.profileSummary.name || 'Profile').split(' ')[0])}</span>
+
+            <!-- Live Playable Starfighter Space Shooter Console -->
+            <div class="erp-space-arcade">
+              <div class="erp-space-arcade-bar">
+                <span class="erp-space-mono">STARFIGHTER // <b id="erp-space-score-lbl">SCORE ${spScore}</b></span>
+                <span class="erp-space-hi" id="erp-space-hi-lbl">HI ${spHi}</span>
+              </div>
+              <div class="erp-space-canvas-wrap">
+                <canvas id="erp-space-canvas" width="360" height="176" aria-label="Space Starfighter Arcade"></canvas>
+              </div>
+              <div class="erp-space-ctrl-bar">
+                <button class="erp-space-ctrl" type="button" data-space-move="-1" aria-label="Move Left">◀</button>
+                <button class="erp-space-ctrl is-fire" type="button" data-space-fire>PULSE</button>
+                <button class="erp-space-ctrl is-launch ${spActive ? 'is-on' : ''}" type="button" data-space-toggle>${spActive ? 'PAUSE' : 'LAUNCH'}</button>
+                <button class="erp-space-ctrl" type="button" data-space-move="1" aria-label="Move Right">▶</button>
+              </div>
+            </div>
+
+            <!-- Starship Telemetry Modules -->
+            <div class="erp-space-grid">
+              <button class="erp-space-pod" type="button" data-route="attendance">
+                ${miniRingSvg(attNum, '#22d3ee')}
+                <span class="erp-space-pod-copy">
+                  <span class="erp-space-mono">SHIELD CORE</span>
+                  <b>${esc(attVal)} Attendance</b>
+                  <small>Goal ${ctx.attAlertThreshold || 75}%</small>
+                </span>
               </button>
-            ` : ''}
+              <button class="erp-space-pod" type="button" data-route="fees">
+                <span class="erp-space-pod-ico">${ERP.icon('wallet', 20)}</span>
+                <span class="erp-space-pod-copy">
+                  <span class="erp-space-mono">CREDITS / COMMS</span>
+                  <b>${esc(dueText)}</b>
+                  <small>${activeNotices.length} Signals · ${msgCount} Msg</small>
+                </span>
+              </button>
+            </div>
+
+            <div class="erp-space-deck">
+              <button class="erp-space-op" type="button" data-route="routine">${ERP.icon('clock', 15)} Flight Plan (${todaySlots.length})</button>
+              <button class="erp-space-op" type="button" data-route="marks">${ERP.icon('award', 15)} Marks</button>
+              <button class="erp-space-op is-star" type="button" data-open-modal="search">${ERP.icon('grid', 15)} Star Map</button>
+            </div>
+          </section>
+
+          <div class="erp-sheet erp-space-sheet">
+            ${renderOfflineBadge(ctx, 'dashboard')}
+            ${renderAttDropCard(ctx, true)}
+            <div class="erp-card">
+              <div class="erp-card-header">
+                <h3 class="erp-card-title">${ERP.icon('sparkles', 16)} Orbital Flight Plan (${esc(todayName.slice(0, 3))})</h3>
+                <button class="erp-btn erp-btn-sm" data-route="routine">Week</button>
+              </div>
+              ${scheduleFeed}
+            </div>
+          </div>
+        `;
+      }
+
+      // ANIME 3: MANGA — Ink & Halftone Screentone Paper Spread
+      const mangaArt = artFor('manga');
+      const isAlertAtt = attMatch && attNum < (ctx.attAlertThreshold || 75);
+      return `
+        <section class="erp-manga-spread">
+          <div class="erp-manga-masthead">
+            <span class="erp-manga-vol">SKIT WEEKLY // VOL. 24</span>
+            <span class="erp-manga-ch">${esc(todayName)} · ${todaySlots.length} CH</span>
           </div>
 
-          <div class="erp-noir-pill-strip">
-            <button class="erp-noir-pill" type="button" data-route="routine">${ERP.icon('clock', 14)} Schedule</button>
-            <button class="erp-noir-pill" type="button" data-route="attendance">${ERP.icon('check', 14)} Attendance</button>
-            <button class="erp-noir-pill" type="button" data-route="marks">${ERP.icon('award', 14)} Marks</button>
-            <button class="erp-noir-pill" type="button" data-route="subject">${ERP.icon('book', 14)} Subjects</button>
-            <button class="erp-noir-pill" type="button" data-route="laundry">${ERP.icon('shirt', 14)} Laundry</button>
-            <button class="erp-noir-pill is-menu" type="button" data-open-modal="search">${ERP.icon('menu', 14)} Side Menu →</button>
+          <div class="erp-manga-splash">
+            ${mangaArt ? `<img class="erp-manga-splash-img" src="${mangaArt}" alt="Manga Scholar Ink Art"/>` : ''}
+            <div class="erp-manga-halftone"></div>
+            <span class="erp-manga-sfx">${heroTitle.startsWith('Live:') ? 'LIVE!!' : 'NEXT!!'}</span>
+            <button class="erp-manga-bubble" type="button" data-route="routine">
+              <b>${esc(heroTitle)}</b>
+              <span>${esc(heroSub)}</span>
+            </button>
+          </div>
+
+          <div class="erp-manga-panels">
+            <button class="erp-manga-panel is-att" type="button" data-route="attendance">
+              <div class="erp-manga-panel-k">ATTENDANCE <span class="erp-manga-stamp ${isAlertAtt ? 'is-alert' : ''}">${isAlertAtt ? 'WARN!' : 'SAFE!'}</span></div>
+              <div class="erp-manga-big">${esc(attVal)}</div>
+              <div class="erp-manga-hatch-bar"><i style="width:${Math.max(4, Math.min(100, attNum))}%;"></i></div>
+              <div class="erp-manga-panel-s">Target ${ctx.attAlertThreshold || 75}% · Tap details</div>
+            </button>
+
+            <button class="erp-manga-panel is-quote" type="button" ${latestNotice ? `data-open-notice="${esc(latestNotice.href || '#notice')}" data-title="${esc(latestNotice.title || 'Notice')}" data-date="${esc(latestNotice.date || '')}"` : 'data-route="notice"'}>
+              <div class="erp-manga-panel-k">ISSUE #${activeNotices.length} · COMICS</div>
+              <div class="erp-manga-quote">"${esc((latestNotice && latestNotice.title) || 'No urgent notices in this issue.')}"</div>
+              <div class="erp-manga-panel-s">Fees: <b>${esc(dueText)}</b> · ${msgCount} Msg</div>
+            </button>
+          </div>
+
+          <div class="erp-manga-actions">
+            <button class="erp-manga-btn" type="button" data-route="routine">${ERP.icon('clock', 15)} Schedule</button>
+            <button class="erp-manga-btn" type="button" data-route="attendance">${ERP.icon('check', 15)} Attendance</button>
+            <button class="erp-manga-btn" type="button" data-route="marks">${ERP.icon('award', 15)} Marks</button>
+            <button class="erp-manga-btn is-ink" type="button" data-open-modal="search">${ERP.icon('book', 15)} Chapters →</button>
           </div>
         </section>
 
-        <div class="erp-sheet erp-noir-sheet">
+        <div class="erp-sheet erp-manga-sheet">
           ${renderOfflineBadge(ctx, 'dashboard')}
           ${renderAttDropCard(ctx, true)}
           <div class="erp-card">
             <div class="erp-card-header">
-              <h3 class="erp-card-title">${ERP.icon('clock', 16)} Tonight &amp; Today's Run</h3>
-              <button class="erp-btn erp-btn-sm" data-route="routine">Week</button>
+              <h3 class="erp-card-title">${ERP.icon('clock', 16)} Today's Chapter (${esc(todayName.slice(0, 3))})</h3>
+              <button class="erp-btn erp-btn-sm" data-route="routine">Full Vol</button>
             </div>
             ${scheduleFeed}
           </div>
-          ${activeNotices.length ? `
-            <div class="erp-card">
-              <div class="erp-card-header">
-                <h3 class="erp-card-title">${ERP.icon('bell', 16)} Intel Feed (${activeNotices.length})</h3>
-                <button class="erp-btn erp-btn-sm" data-route="notice">All</button>
-              </div>
-              <div class="erp-list">
-                ${activeNotices.slice(0, 3).map((n) => `
-                  <div class="erp-list-item clickable" data-open-notice="${esc(n.href || '#notice')}" data-title="${esc(n.title || 'Notice')}" data-date="${esc(n.date || '')}" data-notice-key="${esc(noticeKey(n))}">
-                    <div class="erp-item-main"><div class="erp-item-title">${esc(n.title)}</div>${n.date ? `<div class="erp-item-meta">${esc(n.date)}</div>` : ''}</div>
-                    ${ERP.icon('chevronRight', 15)}
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
         </div>
       `;
     }
